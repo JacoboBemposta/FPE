@@ -15,8 +15,108 @@
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    
-    <!-- Bootstrap 5 CSS (carga asíncrona; el CSS crítico del layout va inline abajo) -->
+
+    <style>
+        /* Fallback de métricas de fuentes para evitar CLS al cargar Google Fonts */
+        @font-face {
+            font-family: 'Poppins-fallback';
+            src: local('Arial');
+            size-adjust: 112%;
+            ascent-override: 93%;
+            descent-override: 31%;
+            line-gap-override: 9%;
+        }
+        @font-face {
+            font-family: 'Roboto-fallback';
+            src: local('Arial');
+            size-adjust: 100%;
+            ascent-override: 92.8%;
+            descent-override: 24.4%;
+            line-gap-override: 0%;
+        }
+
+        /* CSS Crítico de Layout (ubicado antes de Bootstrap para no sobrescribir sus clases .col-*) */
+        *, ::after, ::before { box-sizing: border-box; }
+        body { margin: 0; font-size: 1rem; font-weight: 400; line-height: 1.5; }
+        h1, h2, h3, h4, h5, h6, .h4, .h5 { margin-top: 0; margin-bottom: 0.5rem; line-height: 1.2; }
+        .h4, h4 { font-size: 1.5rem; }
+        .h5, h5 { font-size: 1.25rem; }
+        p { margin-top: 0; margin-bottom: 1rem; }
+        ul { margin-top: 0; margin-bottom: 1rem; padding-left: 2rem; }
+        a { color: #0d6efd; text-decoration: underline; }
+        img, svg { vertical-align: middle; }
+        button { font-family: inherit; font-size: inherit; line-height: inherit; margin: 0; }
+        hr { margin: 1rem 0; color: inherit; border: 0; border-top: 1px solid; opacity: .25; }
+        .container, .container-fluid { width: 100%; padding-right: 0.75rem; padding-left: 0.75rem; margin-right: auto; margin-left: auto; }
+        .row { --bs-gutter-x: 1.5rem; --bs-gutter-y: 0; display: flex; flex-wrap: wrap; margin-top: calc(-1 * var(--bs-gutter-y)); margin-right: calc(-.5 * var(--bs-gutter-x)); margin-left: calc(-.5 * var(--bs-gutter-x)); }
+        .row > * { flex-shrink: 0; width: 100%; max-width: 100%; padding-right: calc(var(--bs-gutter-x) * .5); padding-left: calc(var(--bs-gutter-x) * .5); margin-top: var(--bs-gutter-y); }
+        .col { flex: 1 0 0%; }
+        .col-auto { flex: 0 0 auto; width: auto; }
+        .col-6 { flex: 0 0 auto; width: 50%; }
+        .col-12 { flex: 0 0 auto; width: 100%; }
+        @media (min-width: 576px) {
+            .container { max-width: 540px; }
+            .col-sm-6 { flex: 0 0 auto; width: 50%; }
+        }
+        @media (min-width: 768px) {
+            .container { max-width: 720px; }
+            .col-md-2 { flex: 0 0 auto; width: 16.66666667%; }
+            .col-md-3 { flex: 0 0 auto; width: 25%; }
+            .col-md-4 { flex: 0 0 auto; width: 33.33333333%; }
+            .col-md-6 { flex: 0 0 auto; width: 50%; }
+            .col-md-8 { flex: 0 0 auto; width: 66.66666667%; }
+            .col-md-9 { flex: 0 0 auto; width: 75%; }
+            .col-md-10 { flex: 0 0 auto; width: 83.33333333%; }
+            .col-md-12 { flex: 0 0 auto; width: 100%; }
+            .text-md-end { text-align: right !important; }
+        }
+        @media (min-width: 992px) {
+            .container { max-width: 960px; }
+            .col-lg-2 { flex: 0 0 auto; width: 16.66666667%; }
+            .col-lg-3 { flex: 0 0 auto; width: 25%; }
+            .col-lg-4 { flex: 0 0 auto; width: 33.33333333%; }
+            .col-lg-6 { flex: 0 0 auto; width: 50%; }
+            .col-lg-8 { flex: 0 0 auto; width: 66.66666667%; }
+            .col-lg-10 { flex: 0 0 auto; width: 83.33333333%; }
+            .navbar-expand-lg { flex-wrap: nowrap; justify-content: flex-start; }
+            .navbar-expand-lg .navbar-nav { flex-direction: row; }
+            .navbar-expand-lg .navbar-collapse { display: flex !important; flex-basis: auto; }
+            .navbar-expand-lg .navbar-toggler { display: none; }
+        }
+        @media (min-width: 1200px) {
+            .container { max-width: 1140px; }
+            .col-xl-3 { flex: 0 0 auto; width: 25%; }
+            .col-xl-4 { flex: 0 0 auto; width: 33.33333333%; }
+            .col-xl-5 { flex: 0 0 auto; width: 41.66666667%; }
+            .col-xl-6 { flex: 0 0 auto; width: 50%; }
+        }
+        @media (min-width: 1400px) { .container { max-width: 1320px; } }
+        .g-2 { --bs-gutter-x: 0.5rem; --bs-gutter-y: 0.5rem; }
+        .g-3 { --bs-gutter-x: 1rem; --bs-gutter-y: 1rem; }
+        .g-4 { --bs-gutter-x: 1.5rem; --bs-gutter-y: 1.5rem; }
+        .navbar { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+        .navbar > .container { display: flex; flex-wrap: inherit; align-items: center; justify-content: space-between; }
+        .navbar-brand { text-decoration: none; white-space: nowrap; }
+        .navbar-nav { display: flex; flex-direction: column; padding-left: 0; margin-bottom: 0; list-style: none; }
+        .nav-link { display: block; text-decoration: none; }
+        .navbar-collapse { flex-basis: 100%; flex-grow: 1; align-items: center; }
+        .collapse:not(.show) { display: none; }
+        .navbar-toggler { padding: 0.25rem 0.75rem; font-size: 1.25rem; line-height: 1; background-color: transparent; border: 1px solid rgba(255,255,255,0.15); border-radius: 0.375rem; cursor: pointer; }
+        .navbar-toggler-icon { display: inline-block; width: 1.5em; height: 1.5em; vertical-align: middle; background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%2833, 37, 41, 0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e"); background-repeat: no-repeat; background-position: center; background-size: 100%; }
+        .d-flex { display: flex !important; } .d-block { display: block !important; }
+        .align-items-center { align-items: center !important; } .align-items-start { align-items: flex-start !important; }
+        .justify-content-start { justify-content: flex-start !important; } .justify-content-center { justify-content: center !important; }
+        .ms-auto { margin-left: auto !important; } .me-1 { margin-right: 0.25rem !important; } .me-2 { margin-right: 0.5rem !important; } .me-3 { margin-right: 1rem !important; }
+        .mb-0 { margin-bottom: 0 !important; } .mb-2 { margin-bottom: 0.5rem !important; } .mb-3 { margin-bottom: 1rem !important; } .mb-4 { margin-bottom: 1.5rem !important; }
+        .mt-1 { margin-top: 0.25rem !important; } .mt-3 { margin-top: 1rem !important; } .mt-4 { margin-top: 1.5rem !important; } .mt-5 { margin-top: 3rem !important; } .my-5 { margin-top: 3rem !important; margin-bottom: 3rem !important; }
+        .py-4 { padding-top: 1.5rem !important; padding-bottom: 1.5rem !important; } .py-5 { padding-top: 3rem !important; padding-bottom: 3rem !important; } .p-2 { padding: 0.5rem !important; } .p-3 { padding: 1rem !important; }
+        .text-white { color: #fff !important; } .text-light { color: #f8f9fa !important; } .text-info { color: #0dcaf0 !important; }
+        .text-decoration-none { text-decoration: none !important; } .text-start { text-align: left !important; } .text-center { text-align: center !important; }
+        .fw-bold { font-weight: 700 !important; } .list-unstyled { padding-left: 0; list-style: none; } .rounded { border-radius: 0.375rem !important; } .rounded-circle { border-radius: 50% !important; }
+        .fas, .fab, .far, .fa { display: inline-block; min-width: 1em; text-align: center; }
+    </style>
+
+    <!-- Bootstrap 5 CSS (carga asíncrona; el CSS crítico del layout va inline arriba) -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" 
         rel="stylesheet" 
         integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" 
@@ -45,7 +145,7 @@
     </noscript>
     
     <!-- Activador temprano de CSS asíncrono y configuración -->
-    <script src="{{ asset('public/js/config.js?v=3') }}" defer></script>
+    <script src="{{ asset('public/js/config.js?v=4') }}" defer></script>
 
     <!-- Bootstrap 5 JS Bundle (defer) -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
@@ -59,66 +159,6 @@
     @endif
     
     <style>
-        /* Fallback de métricas de fuentes para evitar CLS al cargar Google Fonts */
-        @font-face {
-            font-family: 'Poppins-fallback';
-            src: local('Arial');
-            size-adjust: 112%;
-            ascent-override: 93%;
-            descent-override: 31%;
-            line-gap-override: 9%;
-        }
-        @font-face {
-            font-family: 'Roboto-fallback';
-            src: local('Arial');
-            size-adjust: 100%;
-            ascent-override: 92.8%;
-            descent-override: 24.4%;
-            line-gap-override: 0%;
-        }
-
-        /* CSS Crítico de Layout (Bootstrap Reboot + Grid + Navbar + Utilidades esenciales) */
-        *, ::after, ::before { box-sizing: border-box; }
-        body { margin: 0; font-size: 1rem; font-weight: 400; line-height: 1.5; }
-        h1, h2, h3, h4, h5, h6, .h4, .h5 { margin-top: 0; margin-bottom: 0.5rem; line-height: 1.2; }
-        .h4, h4 { font-size: 1.5rem; }
-        .h5, h5 { font-size: 1.25rem; }
-        p { margin-top: 0; margin-bottom: 1rem; }
-        ul { margin-top: 0; margin-bottom: 1rem; padding-left: 2rem; }
-        a { color: #0d6efd; text-decoration: underline; }
-        img, svg { vertical-align: middle; }
-        button { font-family: inherit; font-size: inherit; line-height: inherit; margin: 0; }
-        hr { margin: 1rem 0; color: inherit; border: 0; border-top: 1px solid; opacity: .25; }
-        .container { width: 100%; padding-right: 0.75rem; padding-left: 0.75rem; margin-right: auto; margin-left: auto; }
-        @media (min-width: 576px) { .container { max-width: 540px; } }
-        @media (min-width: 768px) { .container { max-width: 720px; } .col-md-4 { flex: 0 0 auto; width: 33.33333333%; } .col-md-6 { flex: 0 0 auto; width: 50%; } .text-md-end { text-align: right !important; } }
-        @media (min-width: 992px) { .container { max-width: 960px; } .col-lg-2 { flex: 0 0 auto; width: 16.66666667%; } .col-lg-4 { flex: 0 0 auto; width: 33.33333333%; } .navbar-expand-lg { flex-wrap: nowrap; justify-content: flex-start; } .navbar-expand-lg .navbar-nav { flex-direction: row; } .navbar-expand-lg .navbar-collapse { display: flex !important; flex-basis: auto; } .navbar-expand-lg .navbar-toggler { display: none; } }
-        @media (min-width: 1200px) { .container { max-width: 1140px; } }
-        @media (min-width: 1400px) { .container { max-width: 1320px; } }
-        .row { --bs-gutter-x: 1.5rem; --bs-gutter-y: 0; display: flex; flex-wrap: wrap; margin-top: calc(-1 * var(--bs-gutter-y)); margin-right: calc(-.5 * var(--bs-gutter-x)); margin-left: calc(-.5 * var(--bs-gutter-x)); }
-        .row > * { flex-shrink: 0; width: 100%; max-width: 100%; padding-right: calc(var(--bs-gutter-x) * .5); padding-left: calc(var(--bs-gutter-x) * .5); margin-top: var(--bs-gutter-y); }
-        .g-4 { --bs-gutter-x: 1.5rem; --bs-gutter-y: 1.5rem; }
-        .navbar { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-        .navbar > .container { display: flex; flex-wrap: inherit; align-items: center; justify-content: space-between; }
-        .navbar-brand { text-decoration: none; white-space: nowrap; }
-        .navbar-nav { display: flex; flex-direction: column; padding-left: 0; margin-bottom: 0; list-style: none; }
-        .nav-link { display: block; text-decoration: none; }
-        .navbar-collapse { flex-basis: 100%; flex-grow: 1; align-items: center; }
-        .collapse:not(.show) { display: none; }
-        .navbar-toggler { padding: 0.25rem 0.75rem; font-size: 1.25rem; line-height: 1; background-color: transparent; border: 1px solid rgba(255,255,255,0.15); border-radius: 0.375rem; cursor: pointer; }
-        .navbar-toggler-icon { display: inline-block; width: 1.5em; height: 1.5em; vertical-align: middle; background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%2833, 37, 41, 0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e"); background-repeat: no-repeat; background-position: center; background-size: 100%; }
-        .d-flex { display: flex !important; } .d-block { display: block !important; }
-        .align-items-center { align-items: center !important; } .align-items-start { align-items: flex-start !important; }
-        .justify-content-start { justify-content: flex-start !important; } .justify-content-center { justify-content: center !important; }
-        .ms-auto { margin-left: auto !important; } .me-1 { margin-right: 0.25rem !important; } .me-2 { margin-right: 0.5rem !important; } .me-3 { margin-right: 1rem !important; }
-        .mb-0 { margin-bottom: 0 !important; } .mb-2 { margin-bottom: 0.5rem !important; } .mb-3 { margin-bottom: 1rem !important; } .mb-4 { margin-bottom: 1.5rem !important; }
-        .mt-1 { margin-top: 0.25rem !important; } .mt-3 { margin-top: 1rem !important; } .mt-5 { margin-top: 3rem !important; } .my-5 { margin-top: 3rem !important; margin-bottom: 3rem !important; }
-        .py-5 { padding-top: 3rem !important; padding-bottom: 3rem !important; } .p-2 { padding: 0.5rem !important; } .p-3 { padding: 1rem !important; }
-        .text-white { color: #fff !important; } .text-light { color: #f8f9fa !important; } .text-info { color: #0dcaf0 !important; }
-        .text-decoration-none { text-decoration: none !important; } .text-start { text-align: left !important; } .text-center { text-align: center !important; }
-        .fw-bold { font-weight: 700 !important; } .list-unstyled { padding-left: 0; list-style: none; } .rounded { border-radius: 0.375rem !important; } .rounded-circle { border-radius: 50% !important; }
-        .fas, .fab, .far, .fa { display: inline-block; min-width: 1em; text-align: center; }
-
         :root {
             --primary-color: #4361ee;
             --secondary-color: #3a0ca3;
@@ -644,6 +684,8 @@
             color: white !important;
         }    
     </style>
+    @yield('styles')
+    @stack('styles')
 </head>
 <body>
     <div id="app">

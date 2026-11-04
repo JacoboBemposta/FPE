@@ -124,7 +124,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var clearBtn = document.getElementById('clearBtn');
     if (clearBtn) {
         clearBtn.addEventListener('click', function () {
-            window.location.href = this.getAttribute('data-clear-url') || '/academia/docentes';
+            window.location.href = this.getAttribute('data-clear-url') || '/academia/ver-docentes';
         });
     }
 

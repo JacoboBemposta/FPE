@@ -393,9 +393,9 @@
     }
 </style>
 
+<div class="container">
 <div class="register-container">
 
-```
 <div class="register-card">
 
     <!-- CABECERA -->
@@ -792,8 +792,8 @@
     </div>
 
 </div>
-```
 
+</div>
 </div>
 
 @endsection

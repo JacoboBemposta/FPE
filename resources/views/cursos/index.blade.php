@@ -2,17 +2,48 @@
 
 @section('content')
 
-<div class="container mt-4">
+<div class="container py-4">
     <!-- Header moderno -->
     <div class="page-header-modern bg-primary rounded-3 p-4 mb-4 shadow-sm">
         <h1 class="text-white mb-2">Cursos Disponibles para Asignar</h1>
         <p class="text-white-50 mb-0">Explora y selecciona entre todas las opciones formativas disponibles</p>
     </div>
 
+    <!-- Panel de filtro rápido compacto -->
+    <div class="filter-panel p-3 mb-4 shadow-sm">
+        <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-5">
+                <label for="filtroCursoTexto" class="form-label small fw-semibold text-secondary mb-1">
+                    <i class="fas fa-search text-primary me-1"></i>Buscar por código o nombre del curso
+                </label>
+                <input type="text" id="filtroCursoTexto" class="form-control form-control-sm" placeholder="Ej: ADGD0108, Gestión contable...">
+            </div>
+            <div class="col-12 col-md-4">
+                <label for="filtroFamiliaSelect" class="form-label small fw-semibold text-secondary mb-1">
+                    <i class="fas fa-folder-open text-primary me-1"></i>Familia Profesional
+                </label>
+                <select id="filtroFamiliaSelect" class="form-select form-select-sm">
+                    <option value="">Todas las familias profesionales</option>
+                    @foreach($familias_profesionales as $familia)
+                        <option value="{{ $familia->id }}">{{ $familia->codigo }} - {{ $familia->nombre }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-12 col-md-3 d-flex justify-content-md-end gap-2 mt-2 mt-md-0">
+                <button type="button" id="toggleAllFamiliasBtn" class="btn btn-outline-primary btn-sm px-3">
+                    <i class="fas fa-expand-alt me-1"></i>Expandir todo
+                </button>
+                <button type="button" id="limpiarFiltroCursosBtn" class="btn btn-outline-secondary btn-sm px-3">
+                    <i class="fas fa-broom me-1"></i>Limpiar
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Listado de Familias Profesionales con Cursos y Módulos -->
     <div class="accordion" id="familiasAccordion">
         @foreach($familias_profesionales as $index => $familia)
-        <div class="card family-card-modern mb-3">
+        <div class="card family-card-modern mb-3" data-familia-id="{{ $familia->id }}">
             <div class="card-header family-header-modern p-0" id="familiaHeading{{ $familia->id }}">
                 <h2 class="mb-0">
                     <button class="btn btn-link btn-block text-left d-flex justify-content-between align-items-center p-3 w-100 collapsed" 
@@ -28,7 +59,7 @@
                             </span>
                         </span>
                         <span class="d-flex align-items-center">
-                            <span class="badge bg-primary rounded-pill me-2">{{ $familia->cursos->count() }} cursos</span>
+                            <span class="badge bg-primary rounded-pill me-2 family-course-count">{{ $familia->cursos->count() }} cursos</span>
                             <i class="fas fa-chevron-down accordion-icon-modern"></i>
                         </span>
                     </button>
@@ -39,38 +70,42 @@
                  aria-labelledby="familiaHeading{{ $familia->id }}" 
                  data-bs-parent="#familiasAccordion">
                 <div class="card-body p-3">
-                    @foreach($familia->cursos as $curso)
-                    <div class="card course-card-modern mb-2 course-expanded">
-                        <div class="card-body">
-                            <div class="row align-items-center">
-                                <div class="col-md-8">
-                                    <h5 class="mb-1">
-                                        <span class="course-code-modern">{{ $curso->codigo }}</span> - {{ $curso->nombre }}
-                                    </h5>
-                                    <p class="text-muted mb-0">
-                                        <i class="far fa-clock me-1"></i> {{ $curso->horas }} horas
-                                        @if(isset($curso->modulos) && $curso->modulos->count() > 0)
-                                        <span class="ms-2">
-                                            <i class="fas fa-layer-group me-1"></i> {{ $curso->modulos->count() }} módulos
-                                        </span>
-                                        @endif
-                                    </p>
-                                </div>
-                                <div class="col-md-4 text-md-end mt-2 mt-md-0">
-                                    <form action="{{ Auth::user()?->rol == 'academia' 
-                                        ? route('academia.asignar_curso', $curso->id) 
-                                        : route('profesor.asignar_curso', $curso->id) }}" 
-                                    method="POST" class="d-inline">
-                                    @csrf
-                                    <button type="submit" class="btn btn-success btn-modern-action">
-                                        <i class="fas fa-plus-circle me-1"></i> Asignar Curso
-                                    </button>
-                                    </form>
+                    <div class="row g-2">
+                        @foreach($familia->cursos as $curso)
+                        <div class="col-12 col-lg-6 course-item-col" data-course-search="{{ strtolower($curso->codigo . ' ' . $curso->nombre) }}">
+                            <div class="card course-card-modern h-100 mb-0 course-expanded">
+                                <div class="card-body py-2 px-3 d-flex align-items-center">
+                                    <div class="row align-items-center w-100 g-2 m-0">
+                                        <div class="col-12 col-sm-8 p-0 pe-sm-2">
+                                            <h5 class="mb-1">
+                                                <span class="course-code-modern">{{ $curso->codigo }}</span> - {{ $curso->nombre }}
+                                            </h5>
+                                            <p class="text-muted mb-0 small">
+                                                <i class="far fa-clock me-1"></i> {{ $curso->horas }} horas
+                                                @if(isset($curso->modulos) && $curso->modulos->count() > 0)
+                                                <span class="ms-2">
+                                                    <i class="fas fa-layer-group me-1"></i> {{ $curso->modulos->count() }} módulos
+                                                </span>
+                                                @endif
+                                            </p>
+                                        </div>
+                                        <div class="col-12 col-sm-4 text-sm-end p-0 mt-2 mt-sm-0">
+                                            <form action="{{ Auth::user()?->rol == 'academia' 
+                                                ? route('academia.asignar_curso', $curso->id) 
+                                                : route('profesor.asignar_curso', $curso->id) }}" 
+                                            method="POST" class="d-inline">
+                                            @csrf
+                                            <button type="submit" class="btn btn-success btn-sm btn-modern-action text-nowrap">
+                                                <i class="fas fa-plus-circle me-1"></i> Asignar
+                                            </button>
+                                            </form>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
+                        @endforeach
                     </div>
-                    @endforeach
                 </div>
             </div>
         </div>
@@ -98,6 +133,12 @@
 <style>
     .page-header-modern {
         background: linear-gradient(135deg, #4361ee, #3a0ca3) !important;
+    }
+
+    .filter-panel {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
     }
     
     .family-card-modern {
@@ -176,23 +217,23 @@
     
     /* Estilos específicos para cursos cuando están expandidos */
     .accordion-collapse.show .course-card-modern {
-        transform: scale(0.98);
-        margin: 0.5rem 0.5rem;
-        background-color: #f8f9fa;
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
         border-left: 4px solid #3a56d4;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-        padding: 0.75rem 1rem;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+        padding: 0.25rem 0.5rem;
     }
     
     .accordion-collapse.show .course-card-modern:hover {
-        transform: scale(0.99);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.09);
     }
     
     /* Ajustar tamaño de los elementos dentro de cursos expandidos */
     .accordion-collapse.show .course-card-modern h5 {
-        font-size: 1rem;
-        margin-bottom: 0.5rem;
+        font-size: 0.92rem;
+        line-height: 1.3;
+        margin-bottom: 0.25rem;
     }
     
     .accordion-collapse.show .course-card-modern .text-muted {

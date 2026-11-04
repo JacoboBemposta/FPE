@@ -70,8 +70,8 @@
                 <h2 class="fw-bold display-5 mb-2" style="color: #7209b7;">€0</h2>
                 <p class="text-muted mb-0">Coste actual</p>
             </div>
-        </div>
-    </div> --}}
+        </div> --}}
+    </div>
 
     <!-- Beneficios Principales -->
     <div class="row mb-6">

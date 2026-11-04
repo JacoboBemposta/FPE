@@ -16,73 +16,77 @@
         </div>
 
         <div class="card-body">
-            <!-- Buscador Avanzado con diseño moderno -->
-            <form id="searchForm" method="GET" action="{{ route('alumno.index') }}" class="mb-5">
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <div class="form-floating">
-                            <input type="text" name="academia_nombre" class="form-control" id="academiaInput" placeholder="Academia" value="{{ request('academia_nombre') }}">
-                            <label for="academiaInput"><i class="fas fa-school me-2"></i>Academia</label>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="form-floating">
-                            <input type="text" name="curso_codigo" class="form-control" id="codigoInput" placeholder="Código" value="{{ request('curso_codigo') }}">
-                            <label for="codigoInput"><i class="fas fa-hashtag me-2"></i>Código del Curso</label>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="form-floating">
-                            <input type="text" name="curso_nombre" class="form-control" id="nombreCursoInput" placeholder="Nombre" value="{{ request('curso_nombre') }}">
-                            <label for="nombreCursoInput"><i class="fas fa-book me-2"></i>Nombre del Curso</label>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="form-floating">
-                            <input type="text" name="provincia" class="form-control" id="provinciaInput" placeholder="Provincia" value="{{ request('provincia') }}">
-                            <label for="provinciaInput"><i class="fas fa-map-marked-alt me-2"></i>Provincia</label>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="form-floating">
-                            <input type="text" name="municipio" class="form-control" id="municipioInput" placeholder="Municipio" value="{{ request('municipio') }}">
-                            <label for="municipioInput"><i class="fas fa-map-marker-alt me-2"></i>Municipio</label>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="form-floating">
-                            <select name="familia" class="form-control" id="familiaSelect">
-                                <option value="">Todas las familias</option>
-                                @foreach($familias as $familia)
-                                    <option value="{{ $familia->id }}" {{ request('familia') == $familia->id ? 'selected' : '' }}>
-                                        {{ $familia->nombre }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <label for="familiaSelect"><i class="fas fa-layer-group me-2"></i>Familia Profesional</label>
-                        </div>
-                    </div>
-                    <!-- Selector de elementos por página -->
-                    <div class="col-md-4">
-                        <div class="form-floating">
-                            <select name="per_page" class="form-control" id="perPageSelect">
-                                <option value="10" {{ request('per_page', 10) == 10 ? 'selected' : '' }}>10 por página</option>
-                                <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25 por página</option>
-                                <option value="50" {{ request('per_page') == 50 ? 'selected' : '' }}>50 por página</option>
-                                <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100 por página</option>
-                            </select>
-                            <label for="perPageSelect">Resultados por página</label>
-                        </div>
-                    </div>
+            <!-- Buscador Avanzado Compacto y Agrupado -->
+            <form id="searchForm" method="GET" action="{{ route('alumno.index') }}" class="filter-panel p-3 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                    <span class="fw-semibold text-primary small text-uppercase">
+                        <i class="fas fa-filter me-1"></i>Filtros de búsqueda
+                    </span>
                 </div>
-                
-                <div class="d-flex justify-content-end mt-4">
-                    <button type="submit" class="btn btn-primary me-2 px-4">
-                        <i class="fas fa-search me-2"></i>Buscar
-                    </button>
-                    <button type="button" id="clearBtn" class="btn btn-outline-secondary px-4">
-                        <i class="fas fa-broom me-2"></i>Limpiar
-                    </button>
+                <div class="row g-2 align-items-end">
+                    <div class="col-6 col-md-2">
+                        <label for="codigoInput" class="form-label small fw-semibold text-secondary mb-1">
+                            <i class="fas fa-hashtag text-primary me-1"></i>Código
+                        </label>
+                        <input type="text" name="curso_codigo" class="form-control form-control-sm" id="codigoInput" placeholder="Código" value="{{ request('curso_codigo') }}">
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label for="nombreCursoInput" class="form-label small fw-semibold text-secondary mb-1">
+                            <i class="fas fa-book text-primary me-1"></i>Nombre del Curso
+                        </label>
+                        <input type="text" name="curso_nombre" class="form-control form-control-sm" id="nombreCursoInput" placeholder="Nombre del curso" value="{{ request('curso_nombre') }}">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label for="academiaInput" class="form-label small fw-semibold text-secondary mb-1">
+                            <i class="fas fa-school text-primary me-1"></i>Academia
+                        </label>
+                        <input type="text" name="academia_nombre" class="form-control form-control-sm" id="academiaInput" placeholder="Academia" value="{{ request('academia_nombre') }}">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label for="familiaSelect" class="form-label small fw-semibold text-secondary mb-1">
+                            <i class="fas fa-layer-group text-primary me-1"></i>Familia Profesional
+                        </label>
+                        <select name="familia" class="form-select form-select-sm" id="familiaSelect">
+                            <option value="">Todas las familias</option>
+                            @foreach($familias as $familia)
+                                <option value="{{ $familia->id }}" {{ request('familia') == $familia->id ? 'selected' : '' }}>
+                                    {{ $familia->nombre }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-6 col-md-3">
+                        <label for="provinciaInput" class="form-label small fw-semibold text-secondary mb-1">
+                            <i class="fas fa-map-marked-alt text-primary me-1"></i>Provincia
+                        </label>
+                        <input type="text" name="provincia" class="form-control form-control-sm" id="provinciaInput" placeholder="Provincia" value="{{ request('provincia') }}">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label for="municipioInput" class="form-label small fw-semibold text-secondary mb-1">
+                            <i class="fas fa-map-marker-alt text-primary me-1"></i>Municipio
+                        </label>
+                        <input type="text" name="municipio" class="form-control form-control-sm" id="municipioInput" placeholder="Municipio" value="{{ request('municipio') }}">
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label for="perPageSelect" class="form-label small fw-semibold text-secondary mb-1">
+                            <i class="fas fa-list-ol text-primary me-1"></i>Mostrar
+                        </label>
+                        <select name="per_page" class="form-select form-select-sm" id="perPageSelect">
+                            <option value="10" {{ request('per_page', 10) == 10 ? 'selected' : '' }}>10 por pág.</option>
+                            <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25 por pág.</option>
+                            <option value="50" {{ request('per_page') == 50 ? 'selected' : '' }}>50 por pág.</option>
+                            <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100 por pág.</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-4 d-flex justify-content-end gap-2 mt-2 mt-md-0">
+                        <button type="submit" class="btn btn-primary btn-sm px-3">
+                            <i class="fas fa-search me-1"></i>Buscar
+                        </button>
+                        <button type="button" id="clearBtn" class="btn btn-outline-secondary btn-sm px-3">
+                            <i class="fas fa-broom me-1"></i>Limpiar
+                        </button>
+                    </div>
                 </div>
             </form>
 
@@ -312,20 +316,14 @@
         border-radius: 0.35rem 0.35rem 0 0 !important;
     }
     
-    .form-floating label {
-        padding-left: 2.5rem;
+    .filter-panel {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
     }
     
-    .form-floating i {
-        position: absolute;
-        left: 1rem;
-        top: 50%;
-        transform: translateY(-50%);
-        color: #6c757d;
-    }
-    
-    .form-control:focus {
-        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    .form-control:focus, .form-select:focus {
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.2);
         border-color: #86b7fe;
     }
     

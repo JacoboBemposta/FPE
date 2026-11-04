@@ -451,64 +451,54 @@
                             name="curso_id"
                         >
 
-                        <div class="mb-3">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="municipio" class="form-label small fw-semibold">
+                                    Municipio
+                                </label>
+                                <input
+                                    type="text"
+                                    class="form-control form-control-sm"
+                                    id="municipio"
+                                    name="municipio"
+                                >
+                            </div>
 
-                            <label for="municipio" class="form-label">
-                                Municipio
-                            </label>
+                            <div class="col-md-6">
+                                <label for="provincia" class="form-label small fw-semibold">
+                                    Provincia
+                                </label>
+                                <input
+                                    type="text"
+                                    class="form-control form-control-sm"
+                                    id="provincia"
+                                    name="provincia"
+                                >
+                            </div>
 
-                            <input
-                                type="text"
-                                class="form-control"
-                                id="municipio"
-                                name="municipio"
-                            >
+                            <div class="col-md-6">
+                                <label for="inicio" class="form-label small fw-semibold">
+                                    Fecha de Inicio
+                                </label>
+                                <input
+                                    type="date"
+                                    class="form-control form-control-sm"
+                                    id="inicio"
+                                    name="inicio"
+                                >
+                            </div>
 
-                        </div>
-
-                        <div class="mb-3">
-
-                            <label for="provincia" class="form-label">
-                                Provincia
-                            </label>
-
-                            <input
-                                type="text"
-                                class="form-control"
-                                id="provincia"
-                                name="provincia"
-                            >
-
-                        </div>
-
-                        <div class="mb-3">
-
-                            <label for="inicio" class="form-label">
-                                Fecha de Inicio
-                            </label>
-
-                            <input
-                                type="date"
-                                class="form-control"
-                                id="inicio"
-                                name="inicio"
-                            >
-
-                        </div>
-
-                        <div class="mb-3">
-
-                            <label for="fin" class="form-label">
-                                Fecha de Fin
-                            </label>
-
-                            <input
-                                type="date"
-                                class="form-control"
-                                id="fin"
-                                name="fin"
-                            >
-
+                            <div class="col-md-6">
+                                <label for="fin" class="form-label small fw-semibold">
+                                    Fecha de Fin
+                                </label>
+                                <input
+                                    type="date"
+                                    class="form-control form-control-sm"
+                                    id="fin"
+                                    name="fin"
+                                >
+                            </div>
                         </div>
 
                     </div>

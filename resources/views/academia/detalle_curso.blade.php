@@ -234,24 +234,23 @@
                 @csrf
                 <input type="hidden" name="curso_academico_id" value="{{ $cursoAcademico->id }}">
 
-                <div class="mb-3">
-                    <label for="dni" class="form-label">DNI / NIE</label>
-                    <input type="text" class="form-control" id="dni" name="dni" maxlength="15">
-                </div>
-
-                <div class="mb-3">
-                    <label for="nombre" class="form-label">Nombre completo</label>
-                    <input type="text" class="form-control" id="nombre" name="nombre" required maxlength="255">
-                </div>
-
-                <div class="mb-3">
-                    <label for="email" class="form-label">Correo Electrónico</label>
-                    <input type="email" class="form-control" id="email" name="email">
-                </div>
-
-                <div class="mb-3">
-                    <label for="telefono" class="form-label">Teléfono</label>
-                    <input type="text" class="form-control" id="telefono" name="telefono" maxlength="20">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-5">
+                        <label for="dni" class="form-label small fw-semibold">DNI / NIE</label>
+                        <input type="text" class="form-control form-control-sm" id="dni" name="dni" maxlength="15">
+                    </div>
+                    <div class="col-md-7">
+                        <label for="nombre" class="form-label small fw-semibold">Nombre completo</label>
+                        <input type="text" class="form-control form-control-sm" id="nombre" name="nombre" required maxlength="255">
+                    </div>
+                    <div class="col-md-7">
+                        <label for="email" class="form-label small fw-semibold">Correo Electrónico</label>
+                        <input type="email" class="form-control form-control-sm" id="email" name="email">
+                    </div>
+                    <div class="col-md-5">
+                        <label for="telefono" class="form-label small fw-semibold">Teléfono</label>
+                        <input type="text" class="form-control form-control-sm" id="telefono" name="telefono" maxlength="20">
+                    </div>
                 </div>
 
                 <div class="form-check mb-3">
@@ -350,25 +349,27 @@
             @csrf
             @method('PUT')
             <input type="hidden" name="curso_academico_id" value="{{ $cursoAcademico->id }}">
-            <div class="mb-3">
-                <label for="edit_dni_{{ $alumno->id }}" class="form-label">DNI</label>
-                <input type="text" class="form-control" id="edit_dni_{{ $alumno->id }}" 
-                       name="dni" value="{{ $alumno->dni }}" readonly>
-            </div>
-            <div class="mb-3">
-                <label for="edit_nombre_{{ $alumno->id }}" class="form-label">Nombre</label>
-                <input type="text" class="form-control" id="edit_nombre_{{ $alumno->id }}" 
-                       name="nombre" value="{{ $alumno->nombre }}" maxlength="255" required>
-            </div>
-            <div class="mb-3">
-                <label for="edit_email_{{ $alumno->id }}" class="form-label">Correo Electrónico</label>
-                <input type="email" class="form-control" id="edit_email_{{ $alumno->id }}" 
-                       name="email" value="{{ $alumno->email }}" required>
-            </div>
-            <div class="mb-3">
-                <label for="edit_telefono_{{ $alumno->id }}" class="form-label">Teléfono</label>
-                <input type="text" class="form-control" id="edit_telefono_{{ $alumno->id }}" 
-                       name="telefono" value="{{ $alumno->telefono }}" maxlength="20">
+            <div class="row g-2 mb-3">
+                <div class="col-md-5">
+                    <label for="edit_dni_{{ $alumno->id }}" class="form-label small fw-semibold">DNI</label>
+                    <input type="text" class="form-control form-control-sm" id="edit_dni_{{ $alumno->id }}" 
+                           name="dni" value="{{ $alumno->dni }}" readonly>
+                </div>
+                <div class="col-md-7">
+                    <label for="edit_nombre_{{ $alumno->id }}" class="form-label small fw-semibold">Nombre</label>
+                    <input type="text" class="form-control form-control-sm" id="edit_nombre_{{ $alumno->id }}" 
+                           name="nombre" value="{{ $alumno->nombre }}" maxlength="255" required>
+                </div>
+                <div class="col-md-7">
+                    <label for="edit_email_{{ $alumno->id }}" class="form-label small fw-semibold">Correo Electrónico</label>
+                    <input type="email" class="form-control form-control-sm" id="edit_email_{{ $alumno->id }}" 
+                           name="email" value="{{ $alumno->email }}" required>
+                </div>
+                <div class="col-md-5">
+                    <label for="edit_telefono_{{ $alumno->id }}" class="form-label small fw-semibold">Teléfono</label>
+                    <input type="text" class="form-control form-control-sm" id="edit_telefono_{{ $alumno->id }}" 
+                           name="telefono" value="{{ $alumno->telefono }}" maxlength="20">
+                </div>
             </div>
             <div class="form-check mb-3">
                 <input class="form-check-input" type="checkbox" id="edit_profesor_{{ $alumno->id }}" 

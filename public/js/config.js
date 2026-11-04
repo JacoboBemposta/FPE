@@ -1,26 +1,18 @@
 // public/js/config.js
-// Activar hojas de estilo cargadas de forma asíncrona una vez descargadas (sin bloquear el renderizado ni usar inline onload por CSP)
+// Activar hojas de estilo cargadas de forma asíncrona (al ser un script defer, el DOM ya está parseado)
 (function () {
-    function activateAsyncStylesheets(forceAll) {
+    function activateAsyncStylesheets() {
         document.querySelectorAll('link[data-async-css]').forEach(function (link) {
-            if (link.media === 'all') {
-                return;
-            }
-            if (forceAll || link.sheet) {
+            if (link.media !== 'all') {
                 link.media = 'all';
-            } else if (!link.dataset.asyncBound) {
-                link.dataset.asyncBound = '1';
-                link.addEventListener('load', function () {
-                    link.media = 'all';
-                }, { once: true });
             }
         });
     }
 
-    activateAsyncStylesheets(false);
+    activateAsyncStylesheets();
 
     document.addEventListener('DOMContentLoaded', function () {
-        activateAsyncStylesheets(false);
+        activateAsyncStylesheets();
 
         window.REDFPE = {
             csrfToken: document.querySelector('meta[name="csrf-token"]')?.content || '',
@@ -33,7 +25,5 @@
         };
     });
 
-    window.addEventListener('load', function () {
-        activateAsyncStylesheets(true);
-    });
+    window.addEventListener('load', activateAsyncStylesheets);
 })();

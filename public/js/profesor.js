@@ -205,7 +205,7 @@ document.addEventListener('DOMContentLoaded', function() {
         clearBtn.addEventListener('click', function() {
             var form = document.getElementById('searchForm');
             if (form) {
-                form.reset();
+                var clearUrl = clearBtn.getAttribute('data-clear-url'); if (clearUrl) { window.location.href = clearUrl; return; } form.querySelectorAll('input[type="text"]').forEach(function(input) { input.value = ''; }); form.querySelectorAll('select').forEach(function(select) { select.value = select.name === 'per_page' ? '10' : 'todos'; });
                 form.submit();
             }
         });

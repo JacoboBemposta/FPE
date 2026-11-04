@@ -9,58 +9,59 @@
         </div>
 
         <div class="card-body">
-            <!-- Buscador Avanzado con diseño moderno -->
-            <form id="searchForm" method="GET" action="{{ route('academia.ver_docentes') }}" class="mb-5">
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <div class="form-floating">
-                            <input type="text" name="codigo" class="form-control" id="codigoInput" placeholder="Código" value="{{ request('codigo') }}">
-                            <label for="codigoInput"><i class="fas fa-hashtag me-2"></i>Código del Curso</label>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="form-floating">
-                            <input type="text" name="nombre" class="form-control" id="nombreInput" placeholder="Nombre" value="{{ request('nombre') }}">
-                            <label for="nombreInput"><i class="fas fa-book me-2"></i>Nombre del Curso</label>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="form-floating">
-                            <input type="text" name="docente_nombre" class="form-control" id="docenteInput" placeholder="Docente" value="{{ request('docente_nombre') }}">
-                            <label for="docenteInput"><i class="fas fa-user-tie me-2"></i>Nombre del Docente</label>
-                        </div>
-                    </div>
-
-                    <div class="col-md-4">
-                        <div class="form-floating">
-                            <input type="text" name="provincia" class="form-control" id="provinciaInput" placeholder="Provincia" value="{{ request('provincia') }}">
-                            <label for="provinciaInput"><i class="fas fa-map-marked-alt me-2"></i>Provincia</label>
-                        </div>
-                    </div>
-                    
-
-                    
-                    <!-- Selector de elementos por página -->
-                    <div class="col-md-4">
-                        <div class="form-floating">
-                            <select name="per_page" class="form-control" id="perPageSelect">
-                                <option value="10" {{ request('per_page', 10) == 10 ? 'selected' : '' }}>10 por página</option>
-                                <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25 por página</option>
-                                <option value="50" {{ request('per_page') == 50 ? 'selected' : '' }}>50 por página</option>
-                                <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100 por página</option>
-                            </select>
-                            <label for="perPageSelect">Resultados por página</label>
-                        </div>
-                    </div>
+            <!-- Buscador Avanzado Compacto y Agrupado -->
+            <form id="searchForm" method="GET" action="{{ route('academia.ver_docentes') }}" class="filter-panel p-3 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                    <span class="fw-semibold text-primary small text-uppercase">
+                        <i class="fas fa-filter me-1"></i>Filtros de búsqueda
+                    </span>
                 </div>
-                
-                <div class="d-flex justify-content-end mt-4">
-                    <button type="submit" class="btn btn-primary me-2 px-4">
-                        <i class="fas fa-search me-2"></i>Buscar
-                    </button>
-                    <button type="button" id="clearBtn" class="btn btn-outline-secondary px-4">
-                        <i class="fas fa-broom me-2"></i>Limpiar
-                    </button>
+                <div class="row g-2 align-items-end">
+                    <div class="col-6 col-md-2">
+                        <label for="codigoInput" class="form-label small fw-semibold text-secondary mb-1">
+                            <i class="fas fa-hashtag text-primary me-1"></i>Código
+                        </label>
+                        <input type="text" name="codigo" class="form-control form-control-sm" id="codigoInput" placeholder="Ej: ADGD0108" value="{{ request('codigo') }}">
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label for="nombreInput" class="form-label small fw-semibold text-secondary mb-1">
+                            <i class="fas fa-book text-primary me-1"></i>Nombre del Curso
+                        </label>
+                        <input type="text" name="nombre" class="form-control form-control-sm" id="nombreInput" placeholder="Nombre del curso" value="{{ request('nombre') }}">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label for="docenteInput" class="form-label small fw-semibold text-secondary mb-1">
+                            <i class="fas fa-user-tie text-primary me-1"></i>Docente
+                        </label>
+                        <input type="text" name="docente_nombre" class="form-control form-control-sm" id="docenteInput" placeholder="Nombre del docente" value="{{ request('docente_nombre') }}">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label for="provinciaInput" class="form-label small fw-semibold text-secondary mb-1">
+                            <i class="fas fa-map-marked-alt text-primary me-1"></i>Provincia
+                        </label>
+                        <input type="text" name="provincia" class="form-control form-control-sm" id="provinciaInput" placeholder="Provincia" value="{{ request('provincia') }}">
+                    </div>
+
+                    <!-- Selector de elementos por página y acciones -->
+                    <div class="col-6 col-md-3">
+                        <label for="perPageSelect" class="form-label small fw-semibold text-secondary mb-1">
+                            <i class="fas fa-list-ol text-primary me-1"></i>Mostrar
+                        </label>
+                        <select name="per_page" class="form-select form-select-sm" id="perPageSelect">
+                            <option value="10" {{ request('per_page', 10) == 10 ? 'selected' : '' }}>10 por pág.</option>
+                            <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25 por pág.</option>
+                            <option value="50" {{ request('per_page') == 50 ? 'selected' : '' }}>50 por pág.</option>
+                            <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100 por pág.</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-9 d-flex justify-content-end gap-2 mt-2 mt-md-0">
+                        <button type="submit" class="btn btn-primary btn-sm px-3">
+                            <i class="fas fa-search me-1"></i>Buscar
+                        </button>
+                        <button type="button" id="clearBtn" data-clear-url="{{ route('academia.ver_docentes') }}" class="btn btn-outline-secondary btn-sm px-3">
+                            <i class="fas fa-broom me-1"></i>Limpiar
+                        </button>
+                    </div>
                 </div>
             </form>
 
@@ -342,16 +343,10 @@
         padding: 0.4em 0.65em;
     }
     
-    .form-floating label {
-        padding-left: 2.5rem;
-    }
-    
-    .form-floating i {
-        position: absolute;
-        left: 1rem;
-        top: 50%;
-        transform: translateY(-50%);
-        color: #6c757d;
+    .filter-panel {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
     }
 </style>
 @endsection

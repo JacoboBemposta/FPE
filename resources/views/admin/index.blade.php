@@ -57,7 +57,7 @@
 @endsection
 
 @section('content')
-<div class="container">
+<div class="container py-4">
     <!-- Tarjeta de estadísticas -->
     <div class="card mb-3">
         <div class="card-header">

@@ -11,7 +11,7 @@
             <p class="lead fs-4 text-dark mb-4">
                 Conecta con docentes y gestiona tus cursos de forma eficiente
             </p>
-            <p class="text-dark mb-4">100%
+            <p class="text-dark mb-4">
                 RedFPE es la plataforma que facilita la conexión entre academias y docentes. 
                 <strong class="text-primary">Actualmente gratuita para todas las academias.</strong>
                 Disfruta de todas las funcionalidades sin coste.
@@ -69,8 +69,8 @@
                 <h2 class="fw-bold display-5 mb-2" style="color: #7209b7;">€0</h2>
                 <p class="text-muted mb-0">Coste actual</p>
             </div>
-        </div>
-    </div> --}}
+        </div> --}}
+    </div>
 
     <!-- Beneficios Principales -->
     <div class="row mb-6">

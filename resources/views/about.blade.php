@@ -30,8 +30,8 @@
                     <h4 class="mb-0">+500 Academias</h4>
                     <small>Conectadas en nuestra red</small>
                 </div>
-            </div> --}}
-        </div>
+            </div>
+        </div> --}}
     </div>
 
     <!-- Nuestra Historia -->
