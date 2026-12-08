@@ -2,650 +2,394 @@
 
 @section('content')
 
-<style>
-    /* Estilos específicos para la página de inicio - Versión con degradado de texto */
-    .hero-section {
-        background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%);
-        color: white;
-        padding: 100px 0;
-        text-align: center;
-        position: relative;
-        overflow: hidden;
-        min-height: 80vh;
-        display: flex;
-        align-items: center;
-        height: 100vh;
-    }
-    
-    .hero-section::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M1200 120L0 16.48 0 0 1200 0 1200 120z" fill="%23f8fafc"/></svg>') bottom center no-repeat;
-        background-size: 100% auto;
-        opacity: 0.1; /* Reducir opacidad para mejor contraste */
-    }
-    
-    .hero-section .container {
-        position: relative;
-        z-index: 2;
-        max-width: 900px;
-    }
-    
-    .hero-title {
-        font-size: 3.5rem;
-        font-weight: 700;
-        margin-bottom: 1.5rem;
-        text-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-        background: linear-gradient(135deg, #ffffff 0%, #4cc9f0 100%); /* Texto con degradado */
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        position: relative;
-        display: inline-block;
-    }
-    
-    .hero-title::after {
-        content: '';
-        position: absolute;
-        bottom: -10px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 100px;
-        height: 4px;
-        background: linear-gradient(90deg, #4cc9f0, #ffffff);
-        border-radius: 2px;
-    }
-    
-    .hero-subtitle {
-        font-size: 1.8rem;
-        font-weight: 300;
-        margin-bottom: 2rem;
-        color: rgba(255, 255, 255, 0.95);
-        max-width: 800px;
-        margin-left: auto;
-        margin-right: auto;
-        line-height: 1.4;
-    }
-    
-    .hero-lead {
-        font-size: 1.2rem;
-        margin-bottom: 3rem;
-        color: rgba(255, 255, 255, 0.9);
-        max-width: 600px;
-        margin-left: auto;
-        margin-right: auto;
-        line-height: 1.6;
-        background: rgba(0, 0, 0, 0.2); /* Fondo sutil para mejor contraste */
-        padding: 15px 25px;
-        border-radius: 12px;
-        border-left: 4px solid #4cc9f0;
-    }
-    
-    .hero-btn {
-        background: #ffffff;
-        color: #4361ee;
-        border: 2px solid transparent;
-        padding: 16px 40px;
-        font-size: 1.2rem;
-        font-weight: 600;
-        border-radius: 50px;
-        transition: all 0.3s ease;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        position: relative;
-        overflow: hidden;
-        z-index: 1; text-decoration: none;
-    }
-    
-    .hero-btn::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: linear-gradient(135deg, #4cc9f0 0%, #4361ee 100%);
-        z-index: -1;
-        opacity: 0;
-        transition: opacity 0.3s ease;
-        border-radius: 50px;
-    }
-    
-    .hero-btn:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
-        color: white;
-        border-color: transparent;
-    }
-    
-    .hero-btn:hover::before {
-        opacity: 1;
-    }
-    
-    /* Estilos para las demás secciones */
-    .roles-section {
-        padding: 100px 0;
-        background: #f8fafc;
-        position: relative;
-    }
-    
-    .roles-section::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 1px;
-        background: linear-gradient(90deg, transparent, var(--primary-color), transparent);
-    }
-    
-    .section-title {
-        font-size: 2.5rem;
-        font-weight: 700;
-        margin-bottom: 1rem;
-        text-align: center;
-        color: var(--dark-color);
-        position: relative;
-        padding-bottom: 20px;
-    }
-    
-    .section-title::after {
-        content: '';
-        position: absolute;
-        bottom: 0;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 80px;
-        height: 4px;
-        background: var(--gradient-primary);
-        border-radius: 2px;
-    }
-    
-    .section-subtitle {
-        text-align: center;
-        color: #64748b;
-        font-size: 1.1rem;
-        margin-bottom: 4rem;
-        max-width: 600px;
-        margin-left: auto;
-        margin-right: auto;
-    }
-    
-    .role-card {
-        background: white;
-        border-radius: var(--border-radius-lg);
-        padding: 2.5rem;
-        height: 100%;
-        text-align: center;
-        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        border: 1px solid #e2e8f0;
-        position: relative;
-        overflow: hidden;
-        box-shadow: var(--shadow-sm);
-    }
-    
-    .role-card::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 5px;
-        background: var(--gradient-primary);
-        transform: scaleX(0);
-        transition: transform 0.3s ease;
-    }
-    
-    .role-card:hover {
-        transform: translateY(-15px);
-        box-shadow: var(--shadow-lg);
-        border-color: var(--primary-color);
-    }
-    
-    .role-card:hover::before {
-        transform: scaleX(1);
-    }
-    
-    .role-icon {
-        width: 120px;
-        height: 120px;
-        background: var(--gradient-primary);
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin: 0 auto 2rem;
-        box-shadow: 0 10px 20px rgba(67, 97, 238, 0.2);
-        transition: all 0.3s ease;
-    }
-    
-    .role-card:hover .role-icon {
-        transform: scale(1.1) rotate(5deg);
-        box-shadow: 0 15px 30px rgba(67, 97, 238, 0.3);
-    }
-    
-    .role-icon i {
-        font-size: 3.5rem;
-        color: white;
-    }
-    
-    .role-card h3, .role-card h4, .feature-card h3, .feature-card h4 {
-        font-size: 1.5rem;
-        font-weight: 600;
-        margin-bottom: 1rem;
-        color: var(--dark-color);
-    }
-    
-    .role-card p {
-        color: #64748b;
-        margin-bottom: 2rem;
-        line-height: 1.6;
-        font-size: 1rem;
-    }
-    
-    .role-btn {
-        background: var(--gradient-primary);
-        color: white;
-        border: none;
-        padding: 12px 32px;
-        font-size: 1rem;
-        font-weight: 600;
-        border-radius: 50px;
-        transition: all 0.3s ease;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        min-width: 160px;
-        margin: 0 auto;
-        box-shadow: 0 5px 15px rgba(67, 97, 238, 0.2); text-decoration: none;
-    }
-    
-    .role-btn:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 10px 25px rgba(67, 97, 238, 0.3);
-        color: white;
-    }
-    
-    .role-btn:disabled {
-        background: #94a3b8;
-        transform: none;
-        box-shadow: none;
-        cursor: not-allowed;
-    }
-    
-    .role-btn-secondary {
-        background: #64748b;
-    }
-    
-    .role-btn-secondary:hover {
-        background: #475569;
-    }
-    
-    .statistics-section {
-        padding: 80px 0;
-        background: white;
-    }
-    
-    .stat-card {
-        text-align: center;
-        padding: 2rem;
-        border-radius: var(--border-radius);
-        background: #f8fafc;
-        transition: all 0.3s ease;
-        border: 1px solid #e2e8f0;
-    }
-    
-    .stat-card:hover {
-        transform: translateY(-5px);
-        box-shadow: var(--shadow-md);
-        border-color: var(--primary-color);
-    }
-    
-    .stat-number {
-        font-size: 3rem;
-        font-weight: 700;
-        background: var(--gradient-primary);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        margin-bottom: 0.5rem;
-    }
-    
-    .stat-label {
-        color: #64748b;
-        font-size: 1rem;
-        font-weight: 500;
-    }
-    
-    .features-section {
-        padding: 80px 0;
-        background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
-    }
-    
-    .feature-card {
-        background: white;
-        border-radius: var(--border-radius);
-        padding: 2rem;
-        height: 100%;
-        text-align: center;
-        transition: all 0.3s ease;
-        border: 1px solid #e2e8f0;
-    }
-    
-    .feature-card:hover {
-        transform: translateY(-5px);
-        box-shadow: var(--shadow-lg);
-        border-color: var(--primary-color);
-    }
-    
-    .feature-icon {
-        width: 80px;
-        height: 80px;
-        background: var(--gradient-primary);
-        border-radius: 20px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin: 0 auto 1.5rem;
-    }
-    
-    .feature-icon i {
-        font-size: 2rem;
-        color: white;
-    }
-    
-    /* Animaciones */
-    @keyframes float {
-        0%, 100% { transform: translateY(0); }
-        50% { transform: translateY(-20px); }
-    }
-    
-    .floating {
-        animation: float 6s ease-in-out infinite;
-    }
-    
-    /* Responsive */
-    @media (max-width: 768px) {
-        .hero-title {
-            font-size: 2.5rem;
-        }
-        
-        .hero-subtitle {
-            font-size: 1.3rem;
-        }
-        
-        .section-title {
-            font-size: 2rem;
-        }
-        
-        .role-card {
-            padding: 2rem;
-            margin-bottom: 2rem;
-        }
-        
-        .role-icon {
-            width: 100px;
-            height: 100px;
-        }
-        
-        .role-icon i {
-            font-size: 2.5rem;
-        }
-    }
-    
-    @media (max-width: 576px) {
-        .hero-section {
-            padding: 60px 0;
-            min-height: 70vh;
-        }
-        
-        .hero-title {
-            font-size: 2rem;
-        }
-        
-        .hero-subtitle {
-            font-size: 1.1rem;
-        }
-        
-        .hero-btn {
-            padding: 14px 30px;
-            font-size: 1rem;
-        }
-    }
-</style>
-
-<!-- Hero Section Mejorada -->
-<section class="hero-section">
+<!-- 1. Hero Editorial Asimétrico -->
+<section class="rf-home-hero">
     <div class="container">
-        <h1 class="hero-title">Bienvenido a RedFPE</h1>
-        <h2 class="hero-subtitle">La plataforma inteligente que transforma la gestión académica</h2>
-        <p class="hero-lead">Conecta academias, docentes y alumnos en un ecosistema educativo completo y eficiente</p>
-        <a href="#roles" class="hero-btn">
-            <i class="fas fa-rocket me-1"></i> Comienza tu experiencia
-        </a>
-    </div>
-</section>
+        <div class="row align-items-center g-5">
+            <!-- Columna Editorial Principal -->
+            <div class="col-lg-7">
+                <span class="rf-eyebrow">
+                    <span class="rf-eyebrow-dot" aria-hidden="true"></span>
+                    Certificados de Profesionalidad · FPE
+                </span>
 
-<!-- Sección de Estadísticas (Opcional) -->
-{{-- <section class="statistics-section">
-    <div class="container">
-        <div class="row g-4">
-            <div class="col-md-3 col-6">
-                <div class="stat-card floating" style="animation-delay: 0s;">
-                    <div class="stat-number">500+</div>
-                    <div class="stat-label">Academias Activas</div>
+                <h1 class="rf-hero-title">
+                    El punto de encuentro entre <span>centros de formación, docentes y alumnado</span>.
+                </h1>
+
+                <p class="rf-hero-lead">
+                    RedFPE conecta en un entorno estructurado la programación académica de las academias, la disponibilidad de formadores acreditados y la búsqueda local de cursos oficiales para el empleo.
+                </p>
+
+                <div class="rf-hero-actions">
+                    @guest
+                        <a href="{{ route('register') }}" class="btn btn-primary btn-lg">
+                            Crear cuenta gratuita
+                            <i class="fas fa-arrow-right ms-1" style="font-size: 0.8rem;"></i>
+                        </a>
+                        <a href="#roles" class="btn btn-secondary btn-lg">
+                            Explorar espacios por perfil
+                        </a>
+                    @else
+                        @if(Auth::user()->rol === 'academia')
+                            <a href="{{ route('academia.miscursos') }}" class="btn btn-primary btn-lg">
+                                Ir a mi Panel de Academia
+                                <i class="fas fa-arrow-right ms-1" style="font-size: 0.8rem;"></i>
+                            </a>
+                        @elseif(Auth::user()->rol === 'profesor')
+                            <a href="{{ route('profesor.miscursos') }}" class="btn btn-primary btn-lg">
+                                Ir a mi Panel Docente
+                                <i class="fas fa-arrow-right ms-1" style="font-size: 0.8rem;"></i>
+                            </a>
+                        @elseif(Auth::user()->rol === 'alumno')
+                            <a href="{{ route('alumno.index') }}" class="btn btn-primary btn-lg">
+                                Explorar Cursos Disponibles
+                                <i class="fas fa-arrow-right ms-1" style="font-size: 0.8rem;"></i>
+                            </a>
+                        @elseif(Auth::user()->rol === 'admin')
+                            <a href="{{ route('admin.panel') }}" class="btn btn-primary btn-lg">
+                                Ir al Panel de Administración
+                                <i class="fas fa-arrow-right ms-1" style="font-size: 0.8rem;"></i>
+                            </a>
+                        @endif
+                        <a href="#roles" class="btn btn-secondary btn-lg">
+                            Ver perfiles de la red
+                        </a>
+                    @endguest
+                </div>
+
+                <div class="rf-hero-pillars">
+                    <div>
+                        <span class="rf-hero-pillar-label">Estructura Oficial</span>
+                        <span class="rf-hero-pillar-val">Familias, módulos y unidades formativas</span>
+                    </div>
+                    <div>
+                        <span class="rf-hero-pillar-label">Conexión Directa</span>
+                        <span class="rf-hero-pillar-val">Sin intermediarios ni comisiones</span>
+                    </div>
+                    <div>
+                        <span class="rf-hero-pillar-label">Compromiso Social</span>
+                        <span class="rf-hero-pillar-val">Acceso gratuito siempre para alumnado</span>
+                    </div>
                 </div>
             </div>
-            <div class="col-md-3 col-6">
-                <div class="stat-card floating" style="animation-delay: 0.2s;">
-                    <div class="stat-number">2,500+</div>
-                    <div class="stat-label">Docentes</div>
-                </div>
-            </div>
-            <div class="col-md-3 col-6">
-                <div class="stat-card floating" style="animation-delay: 0.4s;">
-                    <div class="stat-number">25,000+</div>
-                    <div class="stat-label">Alumnos</div>
-                </div>
-            </div>
-            <div class="col-md-3 col-6">
-                <div class="stat-card floating" style="animation-delay: 0.6s;">
-                    <div class="stat-number">98%</div>
-                    <div class="stat-label">Satisfacción</div>
+
+            <!-- Columna Derecha: Muestra Estructural del Ecosistema FPE -->
+            <div class="col-lg-5">
+                <div class="rf-specimen" aria-label="Vista estructural de convocatorias y perfiles en RedFPE">
+                    <div class="rf-specimen-top">
+                        <span class="rf-specimen-title">Repertorio FPE · Actividad en red</span>
+                        <span class="rf-status-badge rf-status-success">
+                            <span style="width:6px;height:6px;border-radius:50%;background:#166534;display:inline-block;"></span>
+                            Operativo
+                        </span>
+                    </div>
+
+                    <div class="rf-specimen-row">
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <span class="rf-code">ADGD0108</span>
+                            <span class="rf-status-badge rf-status-neutral">Nivel 3 · 630 h</span>
+                        </div>
+                        <div class="rf-specimen-course">
+                            Gestión contable y gestión administrativa para auditoría
+                        </div>
+                        <div class="rf-specimen-meta">
+                            <span><i class="fas fa-landmark me-1"></i>Academia</span>
+                            <span>·</span>
+                            <span>Cronograma modular y actas</span>
+                        </div>
+                    </div>
+
+                    <div class="rf-specimen-row">
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <span class="rf-code">SSCE0110</span>
+                            <span class="rf-status-badge rf-status-success">Docente acreditado</span>
+                        </div>
+                        <div class="rf-specimen-course">
+                            Docencia de la formación profesional para el empleo
+                        </div>
+                        <div class="rf-specimen-meta">
+                            <span><i class="fas fa-chalkboard-teacher me-1"></i>Docente</span>
+                            <span>·</span>
+                            <span>Candidatura directa por provincia</span>
+                        </div>
+                    </div>
+
+                    <div class="rf-specimen-row">
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <span class="rf-code">IFCD0210</span>
+                            <span class="rf-status-badge rf-status-warning">Inscripción abierta</span>
+                        </div>
+                        <div class="rf-specimen-course">
+                            Desarrollo de aplicaciones con tecnologías web
+                        </div>
+                        <div class="rf-specimen-meta">
+                            <span><i class="fas fa-user-graduate me-1"></i>Alumnado</span>
+                            <span>·</span>
+                            <span>Consulta por municipio sin coste</span>
+                        </div>
+                    </div>
+
+                    <div class="rf-specimen-footer">
+                        <span>Catálogo nacional por Familias Profesionales</span>
+                        <a href="{{ asset('pdfs/certificados.html') }}" target="_blank" rel="noopener" class="text-white text-decoration-underline fw-semibold">
+                            Ver catálogo ↗
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
-</section> --}}
+</section>
 
-<!-- Roles Section Mejorada -->
-<section id="roles" class="roles-section">
+<!-- 2. Matriz Editorial de Espacios por Perfil -->
+<section id="roles" class="rf-section-white">
     <div class="container">
-        <h2 class="section-title">Descubre tu Espacio Educativo</h2>
-        <p class="section-subtitle">Selecciona tu rol para acceder a herramientas personalizadas que potenciarán tu experiencia académica</p>
-        
-        <div class="row g-4">
-            <!-- Card para Academias -->
-            <div class="col-lg-4 col-md-6">
-                <div class="role-card">
-                    <div class="role-icon">
-                        <i class="fas fa-university"></i>
-                    </div>
-                    <h3>Academia</h3>
-                    <p>Crea cursos, asigna docentes, administra estudiantes.</p>
-                    
+        <div class="rf-section-header">
+            <span class="rf-eyebrow">
+                <span class="rf-eyebrow-dot" aria-hidden="true"></span>
+                Espacios de trabajo
+            </span>
+            <h2 class="rf-section-title">Un entorno adaptado a cada perfil formativo</h2>
+            <p class="rf-section-desc">
+                Selecciona tu ámbito de actividad para acceder a las herramientas de planificación académica, búsqueda de empleo docente o consulta de cursos en tu localidad.
+            </p>
+        </div>
+
+        <div class="rf-roles-matrix">
+            <!-- Columna: Academias -->
+            <article class="rf-role-col">
+                <div class="rf-role-top">
+                    <span class="rf-role-tag">Centros Formativos</span>
+                </div>
+
+                <h3 class="rf-role-title">Academias</h3>
+                <p class="rf-role-summary">
+                    Organiza tu oferta de Certificados de Profesionalidad, coordina el calendario de unidades formativas y localiza docentes cualificados.
+                </p>
+
+                <ul class="rf-role-list">
+                    <li>
+                        <i class="fas fa-check" aria-hidden="true"></i>
+                        <span>Asignación de cursos oficiales con desglose de módulos, unidades y fechas de examen.</span>
+                    </li>
+                    <li>
+                        <i class="fas fa-check" aria-hidden="true"></i>
+                        <span>Gestión de participantes (hasta 25 plazas por curso) y registro ágil de calificaciones.</span>
+                    </li>
+                    <li>
+                        <i class="fas fa-check" aria-hidden="true"></i>
+                        <span>Buscador directo de docentes disponibles filtrados por código de certificado y provincia.</span>
+                    </li>
+                </ul>
+
+                <div class="rf-role-actions">
                     @auth
                         @if(Auth::user()->rol === 'academia')
-                            <a href="{{ route('academia.miscursos') }}" class="role-btn">
-                                <i class="fas fa-sign-in-alt me-1"></i> Acceder al Panel
+                            <a href="{{ route('academia.miscursos') }}" class="btn btn-primary btn-sm">
+                                Acceder al Panel
                             </a>
                         @else
-                            <button class="role-btn role-btn-secondary" disabled>
-                                <i class="fas fa-lock me-1"></i> Acceso Restringido
+                            <button type="button" class="btn btn-secondary btn-sm" disabled title="Tu cuenta actual tiene otro rol asignado">
+                                <i class="fas fa-lock" style="font-size: 0.72rem;"></i>Solo Academias
                             </button>
                         @endif
                     @else
-                        <a href="{{ route('login') }}" class="role-btn">
-                            <i class="fas fa-sign-in-alt me-1"></i> Iniciar Sesión
+                        <a href="{{ route('login') }}" class="btn btn-primary btn-sm">
+                            Iniciar sesión
                         </a>
                     @endauth
+
+                    <a href="{{ route('academias') }}" class="rf-link-subtle">
+                        Ver detalles <i class="fas fa-arrow-right" style="font-size: 0.72rem;"></i>
+                    </a>
                 </div>
-            </div>
+            </article>
 
-            <!-- Card para Profesores -->
-            <div class="col-lg-4 col-md-6">
-                <div class="role-card">
-                    <div class="role-icon">
-                        <i class="fas fa-chalkboard-teacher"></i>
-                    </div>
-                    <h3>Docente</h3>
-                    <p>Gestiona tus cursos, contacta con las academias.</p>
+            <!-- Columna: Docentes -->
+            <article class="rf-role-col">
+                <div class="rf-role-top">
+                    <span class="rf-role-tag">Formadores</span>
+                </div>
 
+                <h3 class="rf-role-title">Docentes</h3>
+                <p class="rf-role-summary">
+                    Da visibilidad a las especialidades que estás habilitado para impartir y postúlate directamente ante centros de tu provincia.
+                </p>
+
+                <ul class="rf-role-list">
+                    <li>
+                        <i class="fas fa-check" aria-hidden="true"></i>
+                        <span>Configuración de tu cartera de certificados y ámbito geográfico de impartición.</span>
+                    </li>
+                    <li>
+                        <i class="fas fa-check" aria-hidden="true"></i>
+                        <span>Consulta de cursos próximos a iniciar con filtro por nivel de cualificación y vacante docente.</span>
+                    </li>
+                    <li>
+                        <i class="fas fa-check" aria-hidden="true"></i>
+                        <span>Envío directo de candidatura y currículum al centro responsable sin intermediación.</span>
+                    </li>
+                </ul>
+
+                <div class="rf-role-actions">
                     @auth
                         @if(Auth::user()->rol === 'profesor')
-                            <a href="{{ route('profesor.miscursos') }}" class="role-btn">
-                                <i class="fas fa-sign-in-alt me-1"></i> Acceder al Panel
+                            <a href="{{ route('profesor.miscursos') }}" class="btn btn-primary btn-sm">
+                                Acceder al Panel
                             </a>
                         @else
-                            <button class="role-btn role-btn-secondary" disabled>
-                                <i class="fas fa-lock me-1"></i> Acceso Restringido
+                            <button type="button" class="btn btn-secondary btn-sm" disabled title="Tu cuenta actual tiene otro rol asignado">
+                                <i class="fas fa-lock" style="font-size: 0.72rem;"></i>Solo Docentes
                             </button>
                         @endif
                     @else
-                        <a href="{{ route('login') }}" class="role-btn">
-                            <i class="fas fa-sign-in-alt me-1"></i> Iniciar Sesión
+                        <a href="{{ route('login') }}" class="btn btn-primary btn-sm">
+                            Iniciar sesión
                         </a>
                     @endauth
+
+                    <a href="{{ route('docentes') }}" class="rf-link-subtle">
+                        Ver detalles <i class="fas fa-arrow-right" style="font-size: 0.72rem;"></i>
+                    </a>
                 </div>
-            </div>
+            </article>
 
-            <!-- Card para Alumnos -->
-            <div class="col-lg-4 col-md-6">
-                <div class="role-card">
-                    <div class="role-icon">
-                        <i class="fas fa-user-graduate"></i>
-                    </div>
-                    <h3>Alumno</h3>
-                    <p>Accede a los cursos que te interesan en tu localidad.</p>
+            <!-- Columna: Alumnado -->
+            <article class="rf-role-col">
+                <div class="rf-role-top">
+                    <span class="rf-role-tag">Acceso Gratuito</span>
+                </div>
 
+                <h3 class="rf-role-title">Alumnos</h3>
+                <p class="rf-role-summary">
+                    Localiza convocatorias de Formación Profesional para el Empleo en tu municipio y solicita información directamente a la academia.
+                </p>
+
+                <ul class="rf-role-list">
+                    <li>
+                        <i class="fas fa-check" aria-hidden="true"></i>
+                        <span>Búsqueda filtrada por familia profesional, código oficial, academia, provincia y municipio.</span>
+                    </li>
+                    <li>
+                        <i class="fas fa-check" aria-hidden="true"></i>
+                        <span>Consulta abierta del repertorio completo de Certificados de Profesionalidad.</span>
+                    </li>
+                    <li>
+                        <i class="fas fa-check" aria-hidden="true"></i>
+                        <span>Uso 100 % gratuito de forma permanente, sin publicidad ni rastreo de datos.</span>
+                    </li>
+                </ul>
+
+                <div class="rf-role-actions">
                     @auth
                         @if(Auth::user()->rol === 'alumno')
-                            <a href="{{ route('alumno.index') }}" class="role-btn">
-                                <i class="fas fa-sign-in-alt me-1"></i> Acceder al Panel
+                            <a href="{{ route('alumno.index') }}" class="btn btn-primary btn-sm">
+                                Explorar Cursos
                             </a>
                         @else
-                            <button class="role-btn role-btn-secondary" disabled>
-                                <i class="fas fa-lock me-1"></i> Acceso Restringido
+                            <button type="button" class="btn btn-secondary btn-sm" disabled title="Tu cuenta actual tiene otro rol asignado">
+                                <i class="fas fa-lock" style="font-size: 0.72rem;"></i>Solo Alumnos
                             </button>
                         @endif
                     @else
-                        <a href="{{ route('login') }}" class="role-btn">
-                            <i class="fas fa-sign-in-alt me-1"></i> Iniciar Sesión
+                        <a href="{{ route('login') }}" class="btn btn-primary btn-sm">
+                            Iniciar sesión
                         </a>
                     @endauth
+
+                    <a href="{{ route('alumnos') }}" class="rf-link-subtle">
+                        Ver detalles <i class="fas fa-arrow-right" style="font-size: 0.72rem;"></i>
+                    </a>
                 </div>
-            </div>
+            </article>
         </div>
     </div>
 </section>
 
-<!-- Sección de Características -->
-<section class="features-section">
+<!-- 3. Arquitectura Funcional -->
+<section class="rf-section-canvas">
     <div class="container">
-        <h2 class="section-title">¿Por qué elegir RedFPE?</h2>
-        <p class="section-subtitle">Es la única plataforma diseñada específicamente para conectar academias, docentes y alumnos</p>
-        
-        <div class="row g-4">
-            <div class="col-md-4">
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="fas fa-bolt"></i>
-                    </div>
-                    <h3>Rápida Implementación</h3>
-                    <p>Comienza a usar la plataforma en minutos, sin necesidad de complejas configuraciones.</p>
-                </div>
+        <div class="row g-5 align-items-start">
+            <div class="col-lg-4">
+                <span class="rf-eyebrow">
+                    <span class="rf-eyebrow-dot" aria-hidden="true"></span>
+                    Criterio operativo
+                </span>
+                <h2 class="rf-section-title">Diseñada sobre la realidad de la gestión educativa</h2>
+                <p class="text-muted mb-4">
+                    Creada por profesionales del sector docente para resolver la fragmentación entre centros acreditados, formadores y estudiantes en España.
+                </p>
+                <a href="{{ route('about') }}" class="rf-link-subtle">
+                    Conocer la historia de RedFPE <i class="fas fa-arrow-right" style="font-size: 0.75rem;"></i>
+                </a>
             </div>
-            <div class="col-md-4">
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="fas fa-shield-alt"></i>
+
+            <div class="col-lg-8">
+                <div class="rf-editorial-list">
+                    <div class="rf-editorial-item">
+                        <h3>Fidelidad al catálogo oficial de cualificaciones</h3>
+                        <p>
+                            Cada acción formativa respeta la jerarquía real de Familias Profesionales, códigos de certificado, horas lectivas, módulos y unidades formativas, facilitando la planificación académica diaria.
+                        </p>
                     </div>
-                    <h3>Seguridad Garantizada</h3>
-                    <p>Tus datos están protegidos con los más altos estándares de encriptación y seguridad.</p>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="fas fa-headset"></i>
+
+                    <div class="rf-editorial-item">
+                        <h3>Cruce territorial por provincia y municipio</h3>
+                        <p>
+                            Tanto la búsqueda de docentes como la consulta de cursos para el alumnado priorizan la proximidad geográfica real, conectando oferta y demanda formativa en cada localidad.
+                        </p>
                     </div>
-                    <h3>Soporte Personalizado</h3>
-                    <p>Nuestro equipo está disponible para ayudarte en lo que necesites.</p>
+
+                    <div class="rf-editorial-item">
+                        <h3>Comunicación directa sin intermediarios</h3>
+                        <p>
+                            Las academias contactan directamente con los formadores habilitados y reciben consultas del alumnado en su correo institucional, sin comisiones por selección ni procesos opacos.
+                        </p>
+                    </div>
+
+                    <div class="rf-editorial-item">
+                        <h3>Privacidad por diseño y cumplimiento RGPD</h3>
+                        <p>
+                            Operamos sin cookies de seguimiento publicitario, con protección cifrada de la información académica sensible y herramientas transparentes de gestión y baja de cuenta en cualquier momento.
+                        </p>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </section>
 
-<script>
-// Animación para los elementos al hacer scroll
-document.addEventListener('DOMContentLoaded', function() {
-    // Animación para las tarjetas de roles al aparecer en pantalla
-    const roleCards = document.querySelectorAll('.role-card');
-    const observerOptions = {
-        threshold: 0.1,
-        rootMargin: '0px 0px -50px 0px'
-    };
-
-    const observer = new IntersectionObserver(function(entries) {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.style.opacity = '1';
-                entry.target.style.transform = 'translateY(0)';
-            }
-        });
-    }, observerOptions);
-
-    roleCards.forEach(card => {
-        card.style.opacity = '0';
-        card.style.transform = 'translateY(30px)';
-        card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-        observer.observe(card);
-    });
-
-    // Smooth scroll para el botón del hero
-    document.querySelector('.hero-btn').addEventListener('click', function(e) {
-        e.preventDefault();
-        const targetId = this.getAttribute('href');
-        const targetElement = document.querySelector(targetId);
-        if (targetElement) {
-            window.scrollTo({
-                top: targetElement.offsetTop - 80,
-                behavior: 'smooth'
-            });
-        }
-    });
-
-    // Efecto hover mejorado para las tarjetas
-    roleCards.forEach(card => {
-        card.addEventListener('mouseenter', function() {
-            const icon = this.querySelector('.role-icon i');
-            icon.style.transform = 'scale(1.1) rotate(5deg)';
-        });
-        
-        card.addEventListener('mouseleave', function() {
-            const icon = this.querySelector('.role-icon i');
-            icon.style.transform = 'scale(1) rotate(0deg)';
-        });
-    });
-});
-</script>
+<!-- 4. Franja Institucional de Cierre -->
+<section class="rf-section-white" style="border-bottom: none;">
+    <div class="container">
+        <div class="rf-cta-band">
+            <div>
+                <span class="rf-eyebrow text-white-50 mb-2">
+                    <span class="rf-eyebrow-dot" aria-hidden="true"></span>
+                    Incorporación inmediata
+                </span>
+                <h2>Empieza a operar hoy en RedFPE</h2>
+                <p>
+                    Registra tu centro de formación, configura tu perfil docente o consulta convocatorias abiertas en tu provincia en cuestión de minutos.
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                @guest
+                    <a href="{{ route('register') }}" class="btn rf-btn-light btn-lg">
+                        Crear cuenta gratuita
+                    </a>
+                    <a href="{{ route('ayuda') }}" class="btn rf-btn-outline-light btn-lg">
+                        Centro de ayuda
+                    </a>
+                @else
+                    <a href="{{ route('ayuda') }}" class="btn rf-btn-light btn-lg">
+                        Consultar guías y soporte
+                    </a>
+                @endguest
+            </div>
+        </div>
+    </div>
+</section>
 
 @endsection

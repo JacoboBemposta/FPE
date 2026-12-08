@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
 
                 this.classList.add('active');
-                this.style.borderColor = '#4361ee';
+                this.style.borderColor = '#0F2942';
             });
         });
 
@@ -50,7 +50,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     icon: 'warning',
                     title: 'Selección requerida',
                     text: 'Por favor, selecciona un tipo de cuenta para continuar.',
-                    confirmButtonColor: '#4361ee'
+                    confirmButtonColor: '#0F2942'
                 });
                 return;
             }
@@ -94,7 +94,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     icon: 'error',
                     title: 'Error',
                     text: error.message || 'Ocurrió un error al procesar la solicitud. Por favor, intenta nuevamente.',
-                    confirmButtonColor: '#4361ee'
+                    confirmButtonColor: '#0F2942'
                 });
                 this.innerHTML = originalText;
                 this.disabled = false;
@@ -110,7 +110,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     icon: 'warning',
                     title: 'Selección requerida',
                     text: 'Debes seleccionar un tipo de cuenta para continuar.',
-                    confirmButtonColor: '#4361ee'
+                    confirmButtonColor: '#0F2942'
                 });
             }
         });
@@ -129,24 +129,24 @@ document.addEventListener('DOMContentLoaded', function() {
                 const label = radio.nextElementSibling;
 
                 if (radio.checked) {
-                    label.style.backgroundColor = 'rgba(67, 97, 238, 0.1)';
-                    label.style.border = '2px solid #4361ee';
+                    label.style.backgroundColor = '#ECF2F7';
+                    label.style.border = '1px solid #0F2942';
                     label.style.borderRadius = '6px';
                 } else {
                     label.style.backgroundColor = '';
-                    label.style.border = '2px solid transparent';
+                    label.style.border = '';
                 }
 
                 radio.addEventListener('change', function() {
                     document.querySelectorAll('#editProfileForm .form-check-label').forEach(lbl => {
                         lbl.style.backgroundColor = '';
-                        lbl.style.border = '2px solid transparent';
+                        lbl.style.border = '';
                     });
 
                     if (this.checked) {
                         const selectedLabel = this.nextElementSibling;
-                        selectedLabel.style.backgroundColor = 'rgba(67, 97, 238, 0.1)';
-                        selectedLabel.style.border = '2px solid #4361ee';
+                        selectedLabel.style.backgroundColor = '#ECF2F7';
+                        selectedLabel.style.border = '1px solid #0F2942';
                         selectedLabel.style.borderRadius = '6px';
                     }
                 });
@@ -179,7 +179,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     icon: 'warning',
                     title: 'Nombre requerido',
                     text: 'Por favor, ingresa tu nombre.',
-                    confirmButtonColor: '#4361ee'
+                    confirmButtonColor: '#0F2942'
                 });
                 nameField.focus();
                 return;
@@ -190,7 +190,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     icon: 'warning',
                     title: 'Rol requerido',
                     text: 'Por favor, selecciona un rol.',
-                    confirmButtonColor: '#4361ee'
+                    confirmButtonColor: '#0F2942'
                 });
                 return;
             }
@@ -204,7 +204,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     showCancelButton: true,
                     confirmButtonText: 'Sí, cambiar rol',
                     cancelButtonText: 'Cancelar',
-                    confirmButtonColor: '#4361ee',
+                    confirmButtonColor: '#0F2942',
                     cancelButtonColor: '#6c757d',
                     reverseButtons: true
                 });
@@ -242,7 +242,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         icon: 'success',
                         title: '¡Éxito!',
                         text: data.message,
-                        confirmButtonColor: '#4361ee',
+                        confirmButtonColor: '#0F2942',
                         timer: 2000,
                         showConfirmButton: false
                     });
@@ -263,7 +263,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     icon: 'error',
                     title: 'Error',
                     text: error.message || 'Ocurrió un error al guardar los cambios. Por favor, intenta nuevamente.',
-                    confirmButtonColor: '#4361ee'
+                    confirmButtonColor: '#0F2942'
                 });
                 submitBtn.innerHTML = originalText;
                 submitBtn.disabled = false;

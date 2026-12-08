@@ -1,0 +1,1323 @@
+/* ==========================================================================
+   RedFPE — Sistema de Diseño Unificado
+   Dirección: Editorial Institucional & Precisión Funcional
+   ========================================================================== */
+
+:root {
+    /* Paleta Principal */
+    --rf-bg-canvas: #F7F7F5;
+    --rf-bg-surface: #FFFFFF;
+    --rf-bg-subtle: #F1F2EE;
+    --rf-bg-muted: #EAECE6;
+
+    /* Tinta y Tipografía */
+    --rf-ink-primary: #111827;
+    --rf-ink-secondary: #374151;
+    --rf-ink-muted: #6B7280;
+    --rf-ink-subtle: #9CA3AF;
+
+    /* Marca e Interacción */
+    --rf-brand: #0F2942;
+    --rf-brand-hover: #091B2D;
+    --rf-brand-soft: #ECF2F7;
+    --rf-accent: #1D5B79;
+    --rf-accent-hover: #15455C;
+    --rf-accent-soft: #EFF6FA;
+    --rf-highlight: #C25934;
+    --rf-highlight-soft: #FDF3EF;
+
+    /* Bordes y Líneas */
+    --rf-border: #E5E7EB;
+    --rf-border-strong: #D1D5DB;
+    --rf-border-dark: #1F3A54;
+
+    /* Estados Semánticos */
+    --rf-success: #166534;
+    --rf-success-bg: #DCFCE7;
+    --rf-success-border: #BBF7D0;
+
+    --rf-warning: #92400E;
+    --rf-warning-bg: #FEF3C7;
+    --rf-warning-border: #FDE68A;
+
+    --rf-danger: #991B1B;
+    --rf-danger-bg: #FEE2E2;
+    --rf-danger-border: #FECACA;
+
+    --rf-info: #1E3A8A;
+    --rf-info-bg: #EFF6FF;
+    --rf-info-border: #DBEAFE;
+
+    /* Tipografías */
+    --rf-font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --rf-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --rf-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* Geometría y Elevación */
+    --rf-radius-xs: 4px;
+    --rf-radius-sm: 6px;
+    --rf-radius-md: 10px;
+    --rf-radius-lg: 14px;
+
+    --rf-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --rf-shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+    --rf-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --rf-shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.12);
+
+    --rf-transition: 160ms cubic-bezier(0.2, 0, 0, 1);
+
+    /* Compatibilidad con variables previas y Bootstrap 5 */
+    --primary-color: #0F2942;
+    --secondary-color: #1D5B79;
+    --accent-color: #1D5B79;
+    --success-color: #166534;
+    --warning-color: #92400E;
+    --danger-color: #991B1B;
+    --light-color: #F7F7F5;
+    --dark-color: #111827;
+    --gradient-primary: #0F2942;
+    --gradient-accent: #1D5B79;
+    --shadow-sm: var(--rf-shadow-xs);
+    --shadow-md: var(--rf-shadow-sm);
+    --shadow-lg: var(--rf-shadow-md);
+    --border-radius: var(--rf-radius-sm);
+    --border-radius-lg: var(--rf-radius-md);
+
+    --bs-primary: #0F2942;
+    --bs-primary-rgb: 15, 41, 66;
+    --bs-secondary: #4B5563;
+    --bs-secondary-rgb: 75, 85, 99;
+    --bs-info: #1D5B79;
+    --bs-info-rgb: 29, 91, 121;
+    --bs-success: #166534;
+    --bs-warning: #B45309;
+    --bs-danger: #B91C1C;
+    --bs-body-bg: #F7F7F5;
+    --bs-body-color: #111827;
+    --bs-border-color: #E5E7EB;
+    --bs-link-color: #1D5B79;
+    --bs-link-hover-color: #0F2942;
+}
+
+/* --------------------------------------------------------------------------
+   1. Base y Tipografía
+   -------------------------------------------------------------------------- */
+html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+    font-family: var(--rf-font-sans);
+    background-color: var(--rf-bg-canvas);
+    color: var(--rf-ink-primary);
+    font-size: 0.96875rem;
+    line-height: 1.6;
+    min-height: 100vh;
+    margin: 0;
+}
+
+#app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1;
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+    font-family: var(--rf-font-display);
+    color: var(--rf-ink-primary);
+    font-weight: 600;
+    letter-spacing: -0.022em;
+    line-height: 1.22;
+}
+
+a {
+    color: var(--rf-accent);
+    text-decoration: none;
+    transition: color var(--rf-transition);
+}
+
+a:hover {
+    color: var(--rf-brand);
+}
+
+code, pre, .rf-mono {
+    font-family: var(--rf-font-mono);
+}
+
+/* Números tabulares en tablas, métricas y precios */
+table, .rf-tabular {
+    font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   2. Cabecera Principal y Navegación (Navbar)
+   -------------------------------------------------------------------------- */
+.rf-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    background-color: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rf-border);
+    padding: 0.65rem 0;
+}
+
+.rf-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    text-decoration: none !important;
+    color: var(--rf-ink-primary) !important;
+    padding: 0.2rem 0;
+}
+
+.rf-brand-logo {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.rf-brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+}
+
+.rf-brand-name {
+    font-family: var(--rf-font-display);
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: -0.03em;
+    color: var(--rf-brand);
+}
+
+.rf-brand-tag {
+    font-family: var(--rf-font-sans);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--rf-ink-muted);
+    letter-spacing: 0.01em;
+    margin-top: 2px;
+}
+
+.rf-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.rf-nav-link {
+    font-family: var(--rf-font-sans);
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--rf-ink-secondary) !important;
+    padding: 0.45rem 0.75rem !important;
+    border-radius: var(--rf-radius-sm);
+    text-decoration: none !important;
+    transition: color var(--rf-transition), background-color var(--rf-transition);
+}
+
+.rf-nav-link:hover {
+    color: var(--rf-brand) !important;
+    background-color: var(--rf-bg-subtle);
+}
+
+.rf-nav-link.active {
+    color: var(--rf-brand) !important;
+    background-color: var(--rf-brand-soft);
+    font-weight: 600;
+}
+
+.rf-navbar .navbar-toggler {
+    border: 1px solid var(--rf-border-strong);
+    border-radius: var(--rf-radius-sm);
+    padding: 0.4rem 0.6rem;
+    color: var(--rf-ink-primary);
+    box-shadow: none !important;
+}
+
+.rf-user-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.3rem 0.65rem 0.3rem 0.35rem !important;
+    border: 1px solid var(--rf-border);
+    border-radius: var(--rf-radius-sm);
+    background-color: var(--rf-bg-surface);
+    color: var(--rf-ink-primary) !important;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none !important;
+    transition: border-color var(--rf-transition), background-color var(--rf-transition);
+}
+
+.rf-user-trigger:hover {
+    border-color: var(--rf-border-strong);
+    background-color: var(--rf-bg-canvas);
+}
+
+.rf-user-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 5px;
+    background-color: var(--rf-brand);
+    color: #FFFFFF;
+    font-family: var(--rf-font-display);
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-transform: uppercase;
+}
+
+.rf-role-pill {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.12rem 0.42rem;
+    border-radius: var(--rf-radius-xs);
+    background-color: var(--rf-bg-subtle);
+    color: var(--rf-ink-secondary);
+}
+
+/* Dropdowns */
+.dropdown-menu {
+    border: 1px solid var(--rf-border);
+    border-radius: var(--rf-radius-md);
+    box-shadow: var(--rf-shadow-md);
+    padding: 0.4rem;
+    font-size: 0.875rem;
+    background-color: var(--rf-bg-surface);
+    z-index: 1100;
+}
+
+.dropdown-item {
+    border-radius: var(--rf-radius-sm);
+    padding: 0.5rem 0.75rem;
+    color: var(--rf-ink-secondary);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: background-color var(--rf-transition), color var(--rf-transition);
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+    background-color: var(--rf-bg-subtle);
+    color: var(--rf-ink-primary);
+}
+
+.dropdown-item.text-danger:hover {
+    background-color: var(--rf-danger-bg);
+    color: var(--rf-danger) !important;
+}
+
+.dropdown-divider {
+    border-top-color: var(--rf-border);
+    margin: 0.35rem 0;
+}
+
+/* --------------------------------------------------------------------------
+   3. Botones del Sistema y Sobrescritura Armónica de Bootstrap
+   -------------------------------------------------------------------------- */
+.btn,
+.rf-btn {
+    font-family: var(--rf-font-sans);
+    font-weight: 500;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    border-radius: var(--rf-radius-sm);
+    padding: 0.55rem 1.05rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    transition: background-color var(--rf-transition), border-color var(--rf-transition), color var(--rf-transition), box-shadow var(--rf-transition);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.btn-sm, .rf-btn-sm {
+    font-size: 0.8125rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--rf-radius-sm);
+}
+
+.btn-lg, .rf-btn-lg {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    padding: 0.75rem 1.4rem;
+    border-radius: var(--rf-radius-sm);
+}
+
+.btn-primary,
+.rf-btn-primary {
+    background-color: var(--rf-brand) !important;
+    border: 1px solid var(--rf-brand) !important;
+    color: #FFFFFF !important;
+    box-shadow: var(--rf-shadow-xs);
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.rf-btn-primary:hover {
+    background-color: var(--rf-brand-hover) !important;
+    border-color: var(--rf-brand-hover) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-secondary,
+.btn-outline-secondary,
+.rf-btn-secondary {
+    background-color: var(--rf-bg-surface) !important;
+    border: 1px solid var(--rf-border-strong) !important;
+    color: var(--rf-ink-primary) !important;
+}
+
+.btn-secondary:hover,
+.btn-outline-secondary:hover,
+.rf-btn-secondary:hover {
+    background-color: var(--rf-bg-subtle) !important;
+    border-color: #9CA3AF !important;
+    color: var(--rf-ink-primary) !important;
+}
+
+.btn-outline-primary,
+.rf-btn-outline {
+    background-color: transparent !important;
+    border: 1px solid var(--rf-brand) !important;
+    color: var(--rf-brand) !important;
+}
+
+.btn-outline-primary:hover,
+.rf-btn-outline:hover {
+    background-color: var(--rf-brand-soft) !important;
+    color: var(--rf-brand) !important;
+}
+
+.rf-btn-ghost {
+    background-color: transparent;
+    border: 1px solid transparent;
+    color: var(--rf-ink-secondary) !important;
+}
+
+.rf-btn-ghost:hover {
+    background-color: var(--rf-bg-subtle);
+    color: var(--rf-ink-primary) !important;
+}
+
+.btn-info {
+    background-color: var(--rf-accent) !important;
+    border: 1px solid var(--rf-accent) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-info:hover {
+    background-color: var(--rf-accent-hover) !important;
+    border-color: var(--rf-accent-hover) !important;
+    color: #FFFFFF !important;
+}
+
+.btn-success {
+    background-color: #166534 !important;
+    border: 1px solid #166534 !important;
+    color: #FFFFFF !important;
+}
+
+.btn-success:hover {
+    background-color: #14532D !important;
+    border-color: #14532D !important;
+}
+
+.btn-danger {
+    background-color: #B91C1C !important;
+    border: 1px solid #B91C1C !important;
+    color: #FFFFFF !important;
+}
+
+.btn-danger:hover {
+    background-color: #991B1B !important;
+    border-color: #991B1B !important;
+}
+
+.btn:disabled,
+.rf-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+/* --------------------------------------------------------------------------
+   4. Formularios, Controles y Badges Técnicos
+   -------------------------------------------------------------------------- */
+.form-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--rf-ink-secondary);
+    margin-bottom: 0.35rem;
+}
+
+.form-control,
+.form-select {
+    font-family: var(--rf-font-sans);
+    font-size: 0.9rem;
+    color: var(--rf-ink-primary);
+    background-color: var(--rf-bg-surface);
+    border: 1px solid var(--rf-border-strong);
+    border-radius: var(--rf-radius-sm);
+    padding: 0.55rem 0.8rem;
+    transition: border-color var(--rf-transition), box-shadow var(--rf-transition);
+}
+
+.form-control-sm,
+.form-select-sm {
+    font-size: 0.84rem;
+    padding: 0.4rem 0.65rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--rf-accent);
+    box-shadow: 0 0 0 3px rgba(29, 91, 121, 0.14);
+    background-color: var(--rf-bg-surface);
+    outline: none;
+}
+
+.form-control[readonly] {
+    background-color: var(--rf-bg-subtle);
+    color: var(--rf-ink-muted);
+}
+
+/* Chips monoespaciados para códigos oficiales FPE (ADGD0108, MF0231_3, etc.) */
+.rf-code {
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--rf-font-mono);
+    font-size: 0.775rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    padding: 0.18rem 0.5rem;
+    border-radius: var(--rf-radius-xs);
+    background-color: var(--rf-info-bg);
+    color: var(--rf-brand);
+    border: 1px solid var(--rf-info-border);
+    white-space: nowrap;
+}
+
+.rf-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--rf-font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--rf-ink-secondary);
+}
+
+.rf-eyebrow-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--rf-highlight);
+    display: inline-block;
+}
+
+.rf-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.2rem 0.55rem;
+    border-radius: var(--rf-radius-xs);
+    border: 1px solid transparent;
+}
+
+.rf-status-success {
+    background-color: var(--rf-success-bg);
+    color: var(--rf-success);
+    border-color: var(--rf-success-border);
+}
+
+.rf-status-warning {
+    background-color: var(--rf-warning-bg);
+    color: var(--rf-warning);
+    border-color: var(--rf-warning-border);
+}
+
+.rf-status-danger {
+    background-color: var(--rf-danger-bg);
+    color: var(--rf-danger);
+    border-color: var(--rf-danger-border);
+}
+
+.rf-status-neutral {
+    background-color: var(--rf-bg-subtle);
+    color: var(--rf-ink-secondary);
+    border-color: var(--rf-border);
+}
+
+/* --------------------------------------------------------------------------
+   5. Alertas, Tarjetas, Tablas y Modales Globales
+   -------------------------------------------------------------------------- */
+.rf-flash-wrap {
+    margin-top: 1.25rem;
+}
+
+.alert {
+    border-radius: var(--rf-radius-sm);
+    padding: 0.875rem 1.15rem;
+    font-size: 0.9rem;
+    border: 1px solid var(--rf-border);
+    box-shadow: var(--rf-shadow-xs);
+}
+
+.alert-success {
+    background-color: var(--rf-success-bg);
+    border-color: var(--rf-success-border);
+    border-left: 3px solid var(--rf-success);
+    color: var(--rf-success);
+}
+
+.alert-danger {
+    background-color: var(--rf-danger-bg);
+    border-color: var(--rf-danger-border);
+    border-left: 3px solid var(--rf-danger);
+    color: var(--rf-danger);
+}
+
+.alert-warning {
+    background-color: var(--rf-warning-bg);
+    border-color: var(--rf-warning-border);
+    border-left: 3px solid var(--rf-warning);
+    color: var(--rf-warning);
+}
+
+.alert-info {
+    background-color: var(--rf-info-bg);
+    border-color: var(--rf-info-border);
+    border-left: 3px solid var(--rf-accent);
+    color: var(--rf-info);
+}
+
+.card {
+    background-color: var(--rf-bg-surface);
+    border: 1px solid var(--rf-border);
+    border-radius: var(--rf-radius-md);
+    box-shadow: var(--rf-shadow-xs);
+}
+
+.card-header {
+    background-color: var(--rf-bg-surface);
+    border-bottom: 1px solid var(--rf-border);
+    padding: 1rem 1.25rem;
+}
+
+/* Modales limpios e institucionales */
+.modal-content {
+    border: 1px solid var(--rf-border);
+    border-radius: var(--rf-radius-lg);
+    box-shadow: var(--rf-shadow-lg);
+    background-color: var(--rf-bg-surface);
+    overflow: hidden;
+}
+
+.modal-header {
+    background-color: var(--rf-bg-surface);
+    border-bottom: 1px solid var(--rf-border);
+    padding: 1.25rem 1.5rem;
+    color: var(--rf-ink-primary);
+}
+
+.modal-title {
+    font-family: var(--rf-font-display);
+    font-weight: 600;
+    font-size: 1.125rem;
+    color: var(--rf-ink-primary);
+}
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.modal-footer {
+    background-color: var(--rf-bg-canvas);
+    border-top: 1px solid var(--rf-border);
+    padding: 1rem 1.5rem;
+}
+
+/* Selección de rol en modal inicial y edición de perfil */
+.role-option {
+    border: 1px solid var(--rf-border-strong) !important;
+    border-radius: var(--rf-radius-md) !important;
+    cursor: pointer;
+    transition: border-color var(--rf-transition), background-color var(--rf-transition), box-shadow var(--rf-transition);
+    background-color: var(--rf-bg-surface);
+    position: relative;
+    overflow: hidden;
+}
+
+.role-option:hover {
+    border-color: var(--rf-accent) !important;
+    background-color: var(--rf-bg-canvas);
+}
+
+.role-option.active,
+.role-option:has(.form-check-input:checked) {
+    border-color: var(--rf-brand) !important;
+    box-shadow: 0 0 0 1px var(--rf-brand);
+    background-color: var(--rf-brand-soft);
+}
+
+.role-option .form-check-input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.role-option .card-body {
+    padding: 1.5rem 1.15rem;
+    text-align: left;
+    position: relative;
+}
+
+.role-option-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: var(--rf-radius-sm);
+    background-color: var(--rf-bg-subtle);
+    color: var(--rf-brand);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    margin-bottom: 0.85rem;
+    border: 1px solid var(--rf-border);
+}
+
+.role-option.active .role-option-icon,
+.role-option:has(.form-check-input:checked) .role-option-icon {
+    background-color: var(--rf-brand);
+    color: #FFFFFF;
+    border-color: var(--rf-brand);
+}
+
+#editProfileModal .rf-role-radio-wrap {
+    position: relative;
+}
+
+#editProfileModal .form-check-input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+#editProfileModal .form-check-label {
+    display: block;
+    cursor: pointer;
+    padding: 0.65rem 0.5rem;
+    border: 1px solid var(--rf-border-strong);
+    border-radius: var(--rf-radius-sm);
+    background-color: var(--rf-bg-surface);
+    color: var(--rf-ink-secondary);
+    font-weight: 500;
+    transition: all var(--rf-transition);
+}
+
+#editProfileModal .form-check-label:hover {
+    border-color: var(--rf-accent);
+    background-color: var(--rf-bg-canvas);
+}
+
+#editProfileModal .form-check-input:checked + .form-check-label {
+    border-color: var(--rf-brand) !important;
+    background-color: var(--rf-brand-soft) !important;
+    color: var(--rf-brand) !important;
+    box-shadow: 0 0 0 1px var(--rf-brand);
+}
+
+/* --------------------------------------------------------------------------
+   6. Pie de Página Institucional (Footer)
+   -------------------------------------------------------------------------- */
+.rf-footer {
+    background-color: #0D1B2A;
+    color: #CBD5E1;
+    border-top: 1px solid #1E293B;
+    padding: 4rem 0 2.25rem;
+    margin-top: 4.5rem;
+    font-size: 0.875rem;
+}
+
+.rf-footer-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: #FFFFFF;
+    text-decoration: none;
+    margin-bottom: 1rem;
+}
+
+.rf-footer-brand img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    filter: brightness(0) invert(1);
+}
+
+.rf-footer-brand span {
+    font-family: var(--rf-font-display);
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: -0.02em;
+    color: #FFFFFF;
+}
+
+.rf-footer-desc {
+    color: #94A3B8;
+    font-size: 0.875rem;
+    line-height: 1.65;
+    max-width: 340px;
+    margin-bottom: 1.25rem;
+}
+
+.rf-privacy-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: var(--rf-radius-sm);
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    max-width: 340px;
+}
+
+.rf-privacy-note i {
+    color: #7DD3FC;
+    margin-top: 0.15rem;
+    font-size: 0.9rem;
+}
+
+.rf-footer-heading {
+    font-family: var(--rf-font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #F8FAFC;
+    margin-bottom: 1rem;
+}
+
+.rf-footer-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.rf-footer-list a {
+    color: #94A3B8;
+    text-decoration: none;
+    transition: color var(--rf-transition);
+}
+
+.rf-footer-list a:hover {
+    color: #FFFFFF;
+}
+
+.rf-footer-contact-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: #94A3B8;
+}
+
+.rf-footer-contact-item i {
+    color: #64748B;
+    width: 16px;
+    text-align: center;
+}
+
+.rf-footer-social {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 1rem;
+}
+
+.rf-footer-social a {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--rf-radius-sm);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #CBD5E1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color var(--rf-transition), color var(--rf-transition), border-color var(--rf-transition);
+}
+
+.rf-footer-social a:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.25);
+    color: #FFFFFF;
+}
+
+.rf-footer-bottom {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    color: #64748B;
+    font-size: 0.8125rem;
+}
+
+.rf-footer-bottom-links {
+    display: flex;
+    gap: 1.25rem;
+}
+
+.rf-footer-bottom-links a {
+    color: #94A3B8;
+    text-decoration: none;
+}
+
+.rf-footer-bottom-links a:hover {
+    color: #FFFFFF;
+}
+
+/* --------------------------------------------------------------------------
+   7. Página Principal (welcome.blade.php) — Composición Editorial
+   -------------------------------------------------------------------------- */
+.rf-home-hero {
+    position: relative;
+    padding: 4.5rem 0 5rem;
+    background-color: var(--rf-bg-canvas);
+    border-bottom: 1px solid var(--rf-border);
+    background-image: radial-gradient(rgba(15, 41, 66, 0.06) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+.rf-hero-title {
+    font-size: clamp(2.1rem, 3.6vw, 3.15rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.032em;
+    color: var(--rf-ink-primary);
+    margin: 1.1rem 0 1.25rem;
+}
+
+.rf-hero-title span {
+    color: var(--rf-brand);
+}
+
+.rf-hero-lead {
+    font-size: 1.08rem;
+    line-height: 1.65;
+    color: var(--rf-ink-secondary);
+    max-width: 580px;
+    margin-bottom: 2rem;
+}
+
+.rf-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 2.5rem;
+}
+
+.rf-hero-pillars {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rf-border-strong);
+    max-width: 600px;
+}
+
+.rf-hero-pillar-label {
+    font-family: var(--rf-font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--rf-ink-muted);
+    display: block;
+    margin-bottom: 0.2rem;
+}
+
+.rf-hero-pillar-val {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--rf-ink-primary);
+    line-height: 1.35;
+}
+
+/* Panel arquitectónico de muestra FPE en el Hero */
+.rf-specimen {
+    background-color: var(--rf-bg-surface);
+    border: 1px solid var(--rf-border-strong);
+    border-radius: var(--rf-radius-md);
+    box-shadow: var(--rf-shadow-md);
+    overflow: hidden;
+}
+
+.rf-specimen-top {
+    background-color: var(--rf-bg-subtle);
+    border-bottom: 1px solid var(--rf-border);
+    padding: 0.75rem 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.rf-specimen-title {
+    font-family: var(--rf-font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--rf-ink-secondary);
+}
+
+.rf-specimen-row {
+    padding: 1rem 1.15rem;
+    border-bottom: 1px solid var(--rf-border);
+    transition: background-color var(--rf-transition);
+}
+
+.rf-specimen-row:last-of-type {
+    border-bottom: none;
+}
+
+.rf-specimen-row:hover {
+    background-color: #FAFBF9;
+}
+
+.rf-specimen-course {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--rf-ink-primary);
+    margin: 0.4rem 0 0.25rem;
+    line-height: 1.35;
+}
+
+.rf-specimen-meta {
+    font-size: 0.78rem;
+    color: var(--rf-ink-muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.rf-specimen-footer {
+    background-color: var(--rf-brand);
+    color: #E2E8F0;
+    padding: 0.75rem 1.15rem;
+    font-size: 0.78rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* Sección Matriz de Roles (01 / 02 / 03) */
+.rf-section-white {
+    background-color: var(--rf-bg-surface);
+    padding: 5rem 0;
+    border-bottom: 1px solid var(--rf-border);
+}
+
+.rf-section-canvas {
+    background-color: var(--rf-bg-canvas);
+    padding: 5rem 0;
+    border-bottom: 1px solid var(--rf-border);
+}
+
+.rf-section-header {
+    max-width: 660px;
+    margin-bottom: 3rem;
+}
+
+.rf-section-title {
+    font-size: clamp(1.6rem, 2.5vw, 2.15rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    margin: 0.6rem 0 0.75rem;
+    color: var(--rf-ink-primary);
+}
+
+.rf-section-desc {
+    color: var(--rf-ink-secondary);
+    font-size: 1rem;
+    margin-bottom: 0;
+}
+
+.rf-roles-matrix {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 1px solid var(--rf-border-strong);
+    border-radius: var(--rf-radius-md);
+    background-color: var(--rf-bg-surface);
+    overflow: hidden;
+}
+
+.rf-role-col {
+    padding: 2.25rem 2rem;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--rf-border);
+    transition: background-color var(--rf-transition);
+}
+
+.rf-role-col:last-child {
+    border-right: none;
+}
+
+.rf-role-col:hover {
+    background-color: #FAFBF9;
+}
+
+.rf-role-top {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.85rem;
+}
+
+.rf-role-tag {
+    font-family: var(--rf-font-mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--rf-ink-muted);
+    background-color: var(--rf-bg-subtle);
+    padding: 0.18rem 0.55rem;
+    border-radius: var(--rf-radius-xs);
+}
+
+.rf-role-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--rf-ink-primary);
+    margin-bottom: 0.65rem;
+    text-align: center;
+}
+
+.rf-role-summary {
+    color: var(--rf-ink-secondary);
+    font-size: 0.92rem;
+    margin-bottom: 1.35rem;
+    line-height: 1.55;
+    text-align: center;
+}
+
+.rf-role-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    flex: 1;
+}
+
+.rf-role-list li {
+    font-size: 0.85rem;
+    color: var(--rf-ink-secondary);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    line-height: 1.45;
+}
+
+.rf-role-list li i {
+    color: var(--rf-accent);
+    font-size: 0.75rem;
+    margin-top: 0.28rem;
+    flex-shrink: 0;
+}
+
+.rf-role-actions {
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rf-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.rf-link-subtle {
+    font-size: 0.825rem;
+    font-weight: 600;
+    color: var(--rf-accent);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.rf-link-subtle:hover {
+    color: var(--rf-brand);
+}
+
+/* Sección de Arquitectura Funcional */
+.rf-editorial-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+
+.rf-editorial-item {
+    background-color: var(--rf-bg-surface);
+    border: 1px solid var(--rf-border);
+    border-radius: var(--rf-radius-md);
+    padding: 1.6rem 1.5rem;
+}
+
+.rf-editorial-item h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-bottom: 0.65rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--rf-border);
+    color: var(--rf-ink-primary);
+    text-align: center;
+}
+
+.rf-editorial-item p {
+    font-size: 0.9rem;
+    color: var(--rf-ink-secondary);
+    margin-bottom: 0;
+    line-height: 1.6;
+}
+
+/* Franja institucional final */
+.rf-cta-band {
+    background-color: var(--rf-brand);
+    color: #FFFFFF;
+    border-radius: var(--rf-radius-md);
+    padding: 2.75rem 3rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+}
+
+.rf-cta-band h2 {
+    color: #FFFFFF;
+    font-size: clamp(1.4rem, 2.2vw, 1.8rem);
+    margin-bottom: 0.45rem;
+}
+
+.rf-cta-band p {
+    color: #CBD5E1;
+    margin-bottom: 0;
+    max-width: 540px;
+    font-size: 0.95rem;
+}
+
+.rf-btn-light {
+    background-color: #FFFFFF !important;
+    border: 1px solid #FFFFFF !important;
+    color: var(--rf-brand) !important;
+    font-weight: 600;
+}
+
+.rf-btn-light:hover {
+    background-color: var(--rf-bg-subtle) !important;
+    color: var(--rf-brand-hover) !important;
+}
+
+.rf-btn-outline-light {
+    background-color: transparent !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    color: #FFFFFF !important;
+}
+
+.rf-btn-outline-light:hover {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.6) !important;
+    color: #FFFFFF !important;
+}
+
+/* --------------------------------------------------------------------------
+   8. Adaptación Responsive (Móvil, Tablet, Portátil, Escritorio)
+   -------------------------------------------------------------------------- */
+@media (max-width: 991.98px) {
+    .rf-navbar .navbar-collapse {
+        margin-top: 0.75rem;
+        padding: 1rem;
+        background-color: var(--rf-bg-surface);
+        border: 1px solid var(--rf-border);
+        border-radius: var(--rf-radius-md);
+        box-shadow: var(--rf-shadow-md);
+    }
+
+    .rf-nav-links {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.2rem;
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--rf-border);
+    }
+
+    .rf-roles-matrix {
+        grid-template-columns: 1fr;
+    }
+
+    .rf-role-col {
+        border-right: none;
+        border-bottom: 1px solid var(--rf-border);
+        padding: 1.85rem 1.5rem;
+    }
+
+    .rf-role-col:last-child {
+        border-bottom: none;
+    }
+
+    .rf-home-hero {
+        padding: 3rem 0 3.5rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .rf-hero-pillars {
+        grid-template-columns: 1fr;
+        gap: 0.85rem;
+    }
+
+    .rf-cta-band {
+        padding: 2rem 1.5rem;
+    }
+
+    .rf-editorial-list {
+        grid-template-columns: 1fr;
+    }
+
+    .rf-footer {
+        padding: 3rem 0 2rem;
+        margin-top: 3rem;
+    }
+}
