@@ -59,6 +59,15 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * Verifica si el usuario es una academia.
      */
+    /**
+     * Las cuentas vinculadas a Google tienen el email verificado por Google,
+     * aunque se crearan antes de que se guardase email_verified_at.
+     */
+    public function hasVerifiedEmail()
+    {
+        return !is_null($this->email_verified_at) || !empty($this->google_id);
+    }
+
     public function isAcademia()
     {
         return $this->rol === 'academia';
