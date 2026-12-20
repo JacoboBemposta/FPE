@@ -72,12 +72,12 @@ echo "==> Cola y scheduler"
 sudo cp deploy/redfpe-queue.service /etc/systemd/system/redfpe-queue.service
 sudo systemctl daemon-reload
 sudo systemctl enable redfpe-queue
-( sudo crontab -u www-data -l 2>/dev/null | grep -v 'artisan schedule:run' ; \
+( { sudo crontab -u www-data -l 2>/dev/null | grep -v 'artisan schedule:run'; } || true ; \
   echo "* * * * * cd $APP_DIR && php artisan schedule:run >> /dev/null 2>&1" ) | sudo crontab -u www-data -
 
 echo "==> Backup diario (03:30)"
 chmod +x deploy/*.sh
-( crontab -l 2>/dev/null | grep -v 'deploy/backup.sh' ; \
+( { crontab -l 2>/dev/null | grep -v 'deploy/backup.sh'; } || true ; \
   echo "30 3 * * * $APP_DIR/deploy/backup.sh >> \$HOME/backup.log 2>&1" ) | crontab -
 
 cat <<EOF
