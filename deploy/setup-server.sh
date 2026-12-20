@@ -69,6 +69,8 @@ echo "==> Nginx"
 sed "s/__DOMAIN__/${DOMAIN}/g" deploy/nginx-redfpe.conf | sudo tee /etc/nginx/sites-available/redfpe >/dev/null
 sudo ln -sf /etc/nginx/sites-available/redfpe /etc/nginx/sites-enabled/redfpe
 sudo rm -f /etc/nginx/sites-enabled/default
+sed "s/__DOMAIN__/${DOMAIN}/g" deploy/nginx-default.conf | sudo tee /etc/nginx/sites-available/redfpe-default >/dev/null
+sudo ln -sf /etc/nginx/sites-available/redfpe-default /etc/nginx/sites-enabled/redfpe-default
 sudo nginx -t && sudo systemctl reload nginx
 
 echo "==> Cola y scheduler"
