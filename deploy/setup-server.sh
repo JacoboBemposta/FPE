@@ -28,8 +28,11 @@ fi
 
 echo "==> Zona horaria y firewall local (Oracle trae iptables restrictivo)"
 sudo timedatectl set-timezone Europe/Madrid
+# Las reglas deben ir ANTES del REJECT final (su posición cambia según la imagen)
 for p in 80 443; do
-  sudo iptables -C INPUT -p tcp --dport $p -j ACCEPT 2>/dev/null || sudo iptables -I INPUT 6 -p tcp --dport $p -j ACCEPT
+  sudo iptables -D INPUT -p tcp --dport $p -j ACCEPT 2>/dev/null || true
+  POS=$(sudo iptables -L INPUT -n --line-numbers | awk '$2=="REJECT"{print $1; exit}')
+  sudo iptables -I INPUT "${POS:-1}" -p tcp --dport $p -j ACCEPT
 done
 sudo netfilter-persistent save
 
