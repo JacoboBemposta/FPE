@@ -139,7 +139,7 @@
                     <div class="col-sm-6">
                         <div class="rf-panel">
                             <div class="rf-panel-head-center">
-                                <h4>Registro como Docente</h4>
+                                <h3>Registro como Docente</h3>
                             </div>
                             <p class="text-muted small mb-0">
                                 Crea tu cuenta gratuita mediante correo electrónico o acceso rápido con Google seleccionando el perfil Docente.
@@ -149,7 +149,7 @@
                     <div class="col-sm-6">
                         <div class="rf-panel">
                             <div class="rf-panel-head-center">
-                                <h4>Asignación de Cursos</h4>
+                                <h3>Asignación de Cursos</h3>
                             </div>
                             <p class="text-muted small mb-0">
                                 Añade desde el catálogo los Certificados de Profesionalidad que puedes impartir e indica tu provincia.
@@ -159,7 +159,7 @@
                     <div class="col-sm-6">
                         <div class="rf-panel">
                             <div class="rf-panel-head-center">
-                                <h4>Búsqueda de Vacantes</h4>
+                                <h3>Búsqueda de Vacantes</h3>
                             </div>
                             <p class="text-muted small mb-0">
                                 Revisa las acciones formativas próximas a comenzar y localiza aquellas pendientes de asignar formador.
@@ -169,7 +169,7 @@
                     <div class="col-sm-6">
                         <div class="rf-panel">
                             <div class="rf-panel-head-center">
-                                <h4>Envío de Candidatura</h4>
+                                <h3>Envío de Candidatura</h3>
                             </div>
                             <p class="text-muted small mb-0">
                                 Remite tu mensaje y CV al centro o recibe directamente las propuestas de academias que busquen tu perfil.

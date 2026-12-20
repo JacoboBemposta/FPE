@@ -87,7 +87,7 @@
     </noscript>
 
     <!-- Sistema de Diseño RedFPE -->
-    <link rel="stylesheet" href="{{ asset('css/redfpe.css?v=1.3') }}">
+    <link rel="stylesheet" href="{{ asset('css/redfpe.css?v=1.5') }}">
 
     <!-- Activador temprano de CSS asíncrono y configuración global -->
     <script src="{{ asset('public/js/config.js?v=4') }}" defer></script>
@@ -115,7 +115,7 @@
             <nav class="navbar navbar-expand-lg rf-navbar" aria-label="Navegación principal">
                 <div class="container">
                     <a class="rf-brand" href="{{ url('/') }}">
-                        <img src="{{ asset('logo.webp') }}" alt="Emblema RedFPE" width="36" height="36" fetchpriority="high" class="rf-brand-logo">
+                        <img src="{{ asset('logo.webp') }}" alt="" width="36" height="36" fetchpriority="high" class="rf-brand-logo">
                         <span class="rf-brand-text">
                             <span class="rf-brand-name">RedFPE</span>
                             <span class="rf-brand-tag d-none d-sm-inline">Formación para el Empleo</span>
@@ -280,7 +280,7 @@
                     <!-- Columna 1: Identidad y compromiso de privacidad -->
                     <div class="col-lg-4 col-md-6">
                         <a href="{{ url('/') }}" class="rf-footer-brand">
-                            <img src="{{ asset('logo.webp') }}" alt="RedFPE" width="34" height="34" loading="lazy">
+                            <img src="{{ asset('logo.webp') }}" alt="" width="34" height="34" loading="lazy">
                             <span>RedFPE</span>
                         </a>
                         <p class="rf-footer-desc">

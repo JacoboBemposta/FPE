@@ -37,6 +37,7 @@
 <!-- Áreas de Ayuda por Perfil -->
 <section class="rf-section-white">
     <div class="container">
+        <h2 class="visually-hidden">Áreas de ayuda por perfil</h2>
         <div class="row g-4">
             <div class="col-md-6 col-lg-3">
                 <div class="rf-panel d-flex flex-column">

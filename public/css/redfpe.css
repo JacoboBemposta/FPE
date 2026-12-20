@@ -888,7 +888,7 @@ table, .rf-tabular {
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    color: #64748B;
+    color: #94A3B8; /* contraste 6,8:1 sobre el fondo del footer (WCAG AA) */
     font-size: 0.8125rem;
 }
 
@@ -1110,7 +1110,7 @@ table, .rf-tabular {
     font-size: 0.68rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--rf-ink-muted);
+    color: #4B5563; /* contraste 6,7:1 sobre --rf-bg-subtle (WCAG AA) */
     background-color: var(--rf-bg-subtle);
     padding: 0.18rem 0.55rem;
     border-radius: var(--rf-radius-xs);
@@ -1602,7 +1602,7 @@ table, .rf-tabular {
     right: 0.85rem;
     padding: 0.1rem 0.5rem;
     border-radius: 999px;
-    background-color: var(--rf-highlight);
+    background-color: #A84A2A; /* contraste 5,7:1 con blanco (WCAG AA) */
     color: #FFFFFF;
     font-size: 0.68rem;
     font-weight: 600;
@@ -1684,6 +1684,13 @@ table, .rf-tabular {
 
 .rf-input-group .rf-password-toggle:hover {
     color: var(--rf-ink-primary);
+}
+
+/* Enlaces dentro de texto corrido: subrayados para no depender solo del color (WCAG 1.4.1) */
+main p a:not(.btn):not([class*="rf-"]),
+.accordion-body a:not(.btn) {
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
 
 /* Selector de rol en Registro */
