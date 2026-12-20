@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\CursoAcademico;
 use App\Models\FamiliaProfesional;
 use App\Models\Curso;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use App\Helpers\SistemaHelper;
 
@@ -73,11 +74,18 @@ class ProfesorController extends Controller
             return back()->withErrors(['error' => 'El curso no existe.']);
         }
 
+        $request->validate([
+            'municipio' => 'nullable|string|max:100',
+            'provincia' => 'nullable|string|max:100',
+            'inicio' => 'nullable|date',
+            'fin' => 'nullable|date',
+        ]);
+
         $cursoAcademico = new CursoAcademico();
         $cursoAcademico->curso_id = $curso->id;
         $cursoAcademico->academia_id = $user->id;
-        $cursoAcademico->municipio = $request->input('municipio');
-        $cursoAcademico->provincia = $request->input('provincia');
+        $cursoAcademico->municipio = strip_tags((string) $request->input('municipio')) ?: null;
+        $cursoAcademico->provincia = strip_tags((string) $request->input('provincia')) ?: null;
         $cursoAcademico->inicio = $request->input('inicio');
         $cursoAcademico->fin = $request->input('fin');
         $cursoAcademico->save();
@@ -87,7 +95,7 @@ class ProfesorController extends Controller
 
     public function verAcademias(Request $request)
     {
-        $perPage = $request->get('per_page', 10);
+        $perPage = min(max((int) $request->get('per_page', 10), 1), 100);
         $userId = Auth::id();
 
         $query = DB::table('users')
@@ -193,7 +201,7 @@ class ProfesorController extends Controller
             return back()->withErrors(['error' => 'Curso no encontrado.']);
         }
 
-        if ($curso->academia_id !== Auth::id()) {
+        if ((int) $curso->academia_id !== (int) Auth::id()) {
             return back()->withErrors(['error' => 'No tienes permiso para eliminar este curso.']);
         }
 
@@ -230,19 +238,29 @@ class ProfesorController extends Controller
     public function enviarCandidatura(Request $request)
     {
         $request->validate([
-            'email' => 'required|email',
+            'email' => 'nullable|email|max:255', // ignorado: el destinatario se resuelve en servidor
             'subject' => 'required|string|max:255',
-            'message' => 'required|string',
+            'message' => 'required|string|max:5000',
             'curso_acad_id' => 'required|integer|exists:curso_academicos,id',
             'attachment' => 'nullable|file|max:10240|mimes:pdf,doc,docx,jpg,jpeg,png',
         ]);
 
+        // El destinatario se obtiene del propio curso: solo la academia que lo publica puede recibir la candidatura
+        $academia = User::where('rol', 'academia')
+            ->whereKey(CursoAcademico::whereKey($request->curso_acad_id)->value('academia_id'))
+            ->first();
+
+        if (!$academia) {
+            return redirect()->back()->with('error', 'El curso indicado no pertenece a ninguna academia.');
+        }
+
         $exito = $this->enviarEmailRegistrado([
-            'destinatario_email' => $request->email,
+            'destinatario_email' => $academia->email,
             'asunto' => $request->subject,
             'mensaje' => $request->message,
             'contexto' => 'profesor_a_academia',
             'curso_id' => $request->curso_acad_id,
+            'permitir_adjunto' => true,
         ]);
 
         if ($exito) {

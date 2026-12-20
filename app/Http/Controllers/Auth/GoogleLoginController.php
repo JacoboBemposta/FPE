@@ -18,8 +18,9 @@ class GoogleLoginController extends Controller
      */
     protected function getRedirectUri(): string
     {
-        $host = request()->getHost();
-        if (in_array($host, ['127.0.0.1', 'localhost'], true)) {
+        // Solo en entorno local se construye la URI a partir del host de la petición
+        // (la cabecera Host la controla el cliente y no debe usarse en producción).
+        if (app()->environment('local')) {
             return request()->getSchemeAndHttpHost() . '/auth/google/callback';
         }
 
@@ -36,7 +37,8 @@ class GoogleLoginController extends Controller
             ->stateless()
             ->redirectUrl($redirectUri);
 
-        if (in_array(request()->getHost(), ['127.0.0.1', 'localhost'], true)) {
+        // Desactivar la verificación SSL únicamente en local (XAMPP en Windows sin CA bundle)
+        if (app()->environment('local')) {
             $driver->setHttpClient(new \GuzzleHttp\Client(['verify' => false]));
         }
 
@@ -81,6 +83,7 @@ class GoogleLoginController extends Controller
                     'rol' => null, // Rol NULL para mostrar modal
                     'activo' => true,
                     'premium' => false,
+                    'email_verified_at' => now(), // Google ya verifica la propiedad del email
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -93,10 +96,15 @@ class GoogleLoginController extends Controller
                     'avatar' => $googleUser->getAvatar(),
                     'provider' => 'google',
                 ]);
+
+                if (is_null($user->email_verified_at)) {
+                    $user->forceFill(['email_verified_at' => now()])->save();
+                }
             }
 
             // Iniciar sesión
             Auth::login($user, true);
+            request()->session()->regenerate();
 
             // Limpiar sesión previa
             session()->forget('role_selected');

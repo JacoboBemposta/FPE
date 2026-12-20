@@ -50,6 +50,7 @@ Route::middleware(['auth'])->group(function () {
 
 Auth::routes(['verify' => true]);
 Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:5,1');
+Route::post('/register', [\App\Http\Controllers\Auth\RegisterController::class, 'register'])->middleware('throttle:5,10');
 
 // Rutas para el footer
 Route::get('/sobre-nosotros', function () {
@@ -157,8 +158,10 @@ Route::middleware(['auth', \App\Http\Middleware\CheckRole::class . ':academia'])
         Route::get('/calificaciones/{cursoAcademicoId}', [AcademiaController::class, 'showCalificaciones'])->name('calificaciones');
 
         // Comunicación
-        Route::get('/obtener-email-docente/{docenteId}', [AcademiaController::class, 'obtenerEmailDocente'])->name('obtener-email-docente');
-        Route::post('/enviar-mensaje-docente', [AcademiaController::class, 'enviarMensajeDocente'])->name('enviar_mensaje_docente');
+        Route::get('/obtener-email-docente/{docenteId}', [AcademiaController::class, 'obtenerEmailDocente'])->name('obtener-email-docente')
+            ->middleware('throttle:60,1');
+        Route::post('/enviar-mensaje-docente', [AcademiaController::class, 'enviarMensajeDocente'])->name('enviar_mensaje_docente')
+            ->middleware(['verified', 'throttle:emails']);
         
         // Archivar/restaurar
         Route::put('/curso_academico/{id}/archive', [AcademiaController::class, 'archive'])->name('curso_academico.archive');
@@ -178,10 +181,12 @@ Route::middleware(['auth', \App\Http\Middleware\CheckRole::class . ':profesor'])
         Route::delete('/curso/{id}', [ProfesorController::class, 'destroy'])->name('curso.destroy');
         Route::get('/ver-academias', [ProfesorController::class, 'verAcademias'])->name('ver_academias');
         Route::put('curso/{id}/editar', [ProfesorController::class, 'actualizarCurso'])->name('curso.update');
-        Route::post('/enviar-candidatura', [ProfesorController::class, 'enviarCandidatura'])->name('enviar_candidatura');
+        Route::post('/enviar-candidatura', [ProfesorController::class, 'enviarCandidatura'])->name('enviar_candidatura')
+            ->middleware(['verified', 'throttle:emails']);
         
         Route::get('/obtener-email/{academiaId}', [ProfesorController::class, 'obtenerEmailAcademia'])
-            ->name('obtener-email');
+            ->name('obtener-email')
+            ->middleware('throttle:60,1');
     });
 
 // ALUMNO ROUTES  
@@ -190,8 +195,10 @@ Route::middleware(['auth', \App\Http\Middleware\CheckRole::class . ':alumno'])
     ->name('alumno.')
     ->group(function () {
         Route::get('/', [AlumnoController::class, 'index'])->name('index');
-        Route::post('/contactar-academia', [AlumnoController::class, 'enviarEmailAcademia'])->name('academia.enviar_email');
-        Route::get('/obtener-email/{id}', [AlumnoController::class, 'obtenerEmailAcademia'])->name('obtener.email');
+        Route::post('/contactar-academia', [AlumnoController::class, 'enviarEmailAcademia'])->name('academia.enviar_email')
+            ->middleware(['verified', 'throttle:emails']);
+        Route::get('/obtener-email/{id}', [AlumnoController::class, 'obtenerEmailAcademia'])->name('obtener.email')
+            ->middleware('throttle:60,1');
     });
 
 // Rutas de Google OAuth

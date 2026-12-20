@@ -118,7 +118,7 @@ class CalificacionController extends Controller
             Log::error('Error en store calificaciones: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => 'Error al guardar: ' . $e->getMessage()
+                'message' => 'Error al guardar la calificación.'
             ], 500);
         }
     }

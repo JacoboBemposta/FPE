@@ -5,8 +5,8 @@
 **Conectando Academias, Docentes y Alumnos en toda España a través de la tecnología.**
 
 [![Web Oficial](https://img.shields.io/badge/🌐_Web_Oficial-redfpe.es-4361ee?style=for-the-badge)](https://redfpe.es)
-[![Laravel](https://img.shields.io/badge/Laravel-11.47-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
-[![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://www.php.net)
+[![Laravel](https://img.shields.io/badge/Laravel-12-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
+[![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://www.php.net)
 [![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white)](https://getbootstrap.com)
 [![Seguridad](https://img.shields.io/badge/Security-Hardened_&_GDPR-10b981?style=for-the-badge)](https://redfpe.es/privacidad)
 
@@ -134,7 +134,7 @@ La interfaz se ha rediseñado por completo sobre un **sistema de diseño propio*
 
 ## 🔒 Seguridad y Arquitectura Técnica
 
-RedFPE está construida sobre **Laravel 11.47** y **PHP 8.4**, siguiendo estrictos estándares de seguridad y rendimiento:
+RedFPE está construida sobre **Laravel 12** y **PHP 8.2+**, siguiendo estrictos estándares de seguridad y rendimiento:
 
 | Área | Implementación en RedFPE |
 | :--- | :--- |
@@ -143,13 +143,15 @@ RedFPE está construida sobre **Laravel 11.47** y **PHP 8.4**, siguiendo estrict
 | **Cabeceras HTTP Blindadas** | Middleware global `SecurityHeaders` con políticas estrictas de `Content-Security-Policy (CSP)`, `HSTS`, `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy`. |
 | **Comunicaciones Seguras** | Motor de envíos auditado (`EnviaEmails`) sobre `Laravel Mail` con validación cruzada de destinatarios (prevención de *Open Relay*) y registro trazable en base de datos. |
 | **Cumplimiento GDPR / RGPD** | Derecho al olvido integrado: eliminación permanente e irreversible de cuenta y datos asociados en cascada mediante doble confirmación y verificación de contraseña. |
+| **Anti-Spam y Rate Limiting** | El destinatario de cada mensaje se resuelve en servidor (solo usuarios registrados con el rol adecuado), con email verificado obligatorio y límites de envío por usuario (`10/hora`, `30/día`). Throttling en login, registro y endpoints AJAX. |
+| **Despliegue Endurecido** | `.htaccess` que bloquea el acceso web a código fuente, `storage/`, configuración, volcados y archivos ocultos; dependencias auditadas con `composer audit` sin vulnerabilidades conocidas. |
 | **Pasarela de Pagos** | Integración con **Stripe Checkout** y sincronización mediante **Webhooks firmados** para la gestión automatizada de suscripciones premium. |
 
 ---
 
 ## 🛠️ Stack Tecnológico e Infraestructura
 
-- **Backend**: PHP 8.4 · Laravel 11.47
+- **Backend**: PHP 8.2+ · Laravel 12
 - **Base de Datos**: MySQL 8.0 / MariaDB (Eloquent ORM + Query Builder optimizado con prevención de consultas N+1)
 - **Frontend**: Blade Templates · Bootstrap 5.3 · SASS · Vite · FontAwesome 6 · SweetAlert2
 - **Servicios e Integraciones**:

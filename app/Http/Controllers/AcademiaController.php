@@ -48,7 +48,7 @@ class AcademiaController extends Controller
 
     public function verDocentes(Request $request)
     {
-        $perPage = $request->get('per_page', 10);
+        $perPage = min(max((int) $request->get('per_page', 10), 1), 100);
 
         $query = DB::table('users')
             ->join('curso_academicos', 'users.id', '=', 'curso_academicos.academia_id')
@@ -125,10 +125,16 @@ class AcademiaController extends Controller
     public function enviarMensajeDocente(Request $request)
     {
         $request->validate([
-            'email' => 'required|email',
+            'email' => 'required|email|max:255',
             'subject' => 'required|string|max:255',
-            'message' => 'required|string',
+            'message' => 'required|string|max:5000',
         ]);
+
+        // Solo se permite escribir a docentes registrados en la plataforma (evita usar el servidor como relay de spam)
+        $esDocente = User::where('email', $request->email)->where('rol', 'profesor')->exists();
+        if (!$esDocente) {
+            return redirect()->back()->with('error', 'El destinatario no es un docente registrado en RedFPE.');
+        }
 
         $exito = $this->enviarEmailRegistrado([
             'destinatario_email' => $request->email,

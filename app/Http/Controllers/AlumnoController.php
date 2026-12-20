@@ -15,7 +15,7 @@ class AlumnoController extends Controller
 
     public function index(Request $request)
     {
-        $perPage = $request->get('per_page', 15);
+        $perPage = min(max((int) $request->get('per_page', 15), 1), 100);
 
         // Obtener todos los cursos académicos
         $query = CursoAcademico::with(['curso.familiaProfesional', 'academia'])

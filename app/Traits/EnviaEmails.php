@@ -20,9 +20,22 @@ trait EnviaEmails
         $attachmentFile = null;
         $attachmentName = null;
 
-        if (request()->hasFile('attachment') && request()->file('attachment')->isValid()) {
+        // Solo se adjuntan archivos cuando el llamador lo permite explícitamente
+        // (y los ha validado previamente: tipo y tamaño).
+        if (!empty($datos['permitir_adjunto'])
+            && request()->hasFile('attachment')
+            && request()->file('attachment')->isValid()) {
             $attachmentFile = request()->file('attachment');
-            $attachmentName = $attachmentFile->getClientOriginalName();
+            // Nombre saneado: sin rutas, saltos de línea, comillas ni caracteres de control
+            $attachmentName = preg_replace('/[^\w.\- ]+/u', '_', basename($attachmentFile->getClientOriginalName()));
+            $attachmentName = trim($attachmentName) !== '' ? $attachmentName : 'adjunto';
+        }
+
+        // El destinatario debe ser una dirección válida sin saltos de línea (evita inyección de cabeceras)
+        if (!filter_var($datos['destinatario_email'] ?? null, FILTER_VALIDATE_EMAIL)
+            || preg_match('/[\r\n]/', $datos['destinatario_email'])) {
+            Log::warning('Destinatario de email no válido', ['remitente_id' => Auth::id()]);
+            return false;
         }
 
         try {
@@ -50,13 +63,12 @@ trait EnviaEmails
                 $boundary = '=_NextPart_' . md5((string) microtime(true));
                 $mimeType = $attachmentFile->getMimeType() ?: 'application/octet-stream';
                 $fileContent = chunk_split(base64_encode(file_get_contents($attachmentFile->getRealPath())));
-                $safeFilename = addslashes(basename($attachmentName));
+                $safeFilename = $attachmentName;
 
                 $headers = [
                     'From: RedFPE <info@redfpe.es>',
                     'Reply-To: ' . $replyTo,
                     'MIME-Version: 1.0',
-                    'X-Mailer: PHP/' . phpversion(),
                     'Content-Type: multipart/mixed; boundary="' . $boundary . '"',
                 ];
 
@@ -77,7 +89,6 @@ trait EnviaEmails
                     'From: RedFPE <info@redfpe.es>',
                     'Reply-To: ' . $replyTo,
                     'MIME-Version: 1.0',
-                    'X-Mailer: PHP/' . phpversion(),
                     'Content-Type: text/plain; charset=utf-8',
                 ];
 

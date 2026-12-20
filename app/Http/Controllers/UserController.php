@@ -19,6 +19,12 @@ class UserController extends Controller
         ]);
         
         $user = Auth::user();
+
+        // El rol de administrador no se puede modificar desde la interfaz de usuario
+        if ($user->rol === 'admin') {
+            abort(403, 'No se puede modificar el rol de un administrador.');
+        }
+
         $user->rol = $request->rol;
         $user->save();
         
@@ -58,8 +64,10 @@ class UserController extends Controller
             'new_role' => $request->rol,
         ]);
         
-        $user->name = $request->name;
-        $user->rol = $request->rol;
+        $user->name = strip_tags($request->name);
+        if ($user->rol !== 'admin') {
+            $user->rol = $request->rol;
+        }
         $user->save();
         
         Auth::setUser($user);

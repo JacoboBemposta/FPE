@@ -295,7 +295,7 @@ class SuscripcionController extends Controller
             Log::error('Trace: ' . $e->getTraceAsString());
             
             return redirect()->route('suscripciones.index')
-                ->with('error', 'Hubo un problema al activar tu suscripción. ' . $e->getMessage());
+                ->with('error', 'Hubo un problema al activar tu suscripción. Si el cargo se ha realizado, contacta con soporte.');
         }
     }
 
@@ -392,7 +392,7 @@ class SuscripcionController extends Controller
             
             return response()->json([
                 'success' => false,
-                'message' => 'Error al cancelar: ' . $e->getMessage()
+                'message' => 'No se pudo cancelar la suscripción. Inténtalo de nuevo o contacta con soporte.'
             ], 500);
         }
     }
@@ -451,7 +451,7 @@ class SuscripcionController extends Controller
             return response()->json(['error' => 'Invalid signature'], 400);
         } catch (\Exception $e) {
             Log::error('Error en webhook', ['error' => $e->getMessage()]);
-            return response()->json(['error' => $e->getMessage()], 400);
+            return response()->json(['error' => 'Webhook error'], 400);
         }
     }
 

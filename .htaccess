@@ -8,9 +8,16 @@
     # ============================================
     # BLOQUEO DE ARCHIVOS SENSIBLES Y OCULTOS
     # ============================================
-    RewriteRule ^\.(.*)$ - [F,L]
-    RewriteRule ^vendor/.*$ - [F,L]
-    RewriteRule ^storage/logs/.*$ - [F,L]
+    # Archivos/carpetas ocultos (.env, .git...), excepto .well-known (certificados SSL / autoconfig)
+    RewriteRule ^\.well-known/ - [L]
+    RewriteRule (^|/)\. - [F,L]
+
+    # El docroot es la raíz del proyecto: bloquear todo el código fuente y datos internos
+    # (cachés, sesiones, adjuntos temporales y logs en storage/, config, migraciones, vistas...)
+    RewriteRule ^(app|bootstrap|config|database|lang|node_modules|resources|routes|storage|tests|vendor)(/|$) - [F,L]
+
+    # Restos de despliegue que nunca deben ser públicos
+    RewriteRule ^(desplegar\.php|subir_a_siteground|actualizacion_siteground\.zip)(/|$) - [F,L]
 
     # ============================================
     # FORCE HTTPS (IMPORTANTE - Sucuri detecta esto)
@@ -93,7 +100,7 @@
     </IfModule>
 </FilesMatch>
 
-<FilesMatch "\.(log|sql|bak|backup|sh|md)$">
+<FilesMatch "\.(log|sql|sqlite|bak|backup|old|orig|swp|sh|md|zip|tar|gz|7z|rar|env|ini|yml|yaml|lock|dist)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
