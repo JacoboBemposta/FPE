@@ -17,8 +17,18 @@
     <!-- Preconnect hints -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Tipografías autoalojadas (variables, subset latino) con precarga de las críticas -->
+    <link rel="preload" href="{{ asset('fonts/plus-jakarta-sans-latin-var.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ asset('fonts/inter-latin-var.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <style>
+        @font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 600; font-display: swap; src: url("{{ asset('fonts/inter-latin-var.woff2') }}") format('woff2'); }
+        @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 500 700; font-display: swap; src: url("{{ asset('fonts/plus-jakarta-sans-latin-var.woff2') }}") format('woff2'); }
+        @font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400 600; font-display: swap; src: url("{{ asset('fonts/jetbrains-mono-latin-var.woff2') }}") format('woff2'); }
+        /* Fallbacks con métricas ajustadas: el cambio a la fuente web no desplaza el contenido (CLS) */
+        @font-face { font-family: 'Inter Fallback'; src: local('Arial'), local('ArialMT'), local('Helvetica'); size-adjust: 106.62%; ascent-override: 90.86%; descent-override: 22.62%; line-gap-override: 0%; }
+        @font-face { font-family: 'Plus Jakarta Sans Fallback'; src: local('Arial Bold'), local('Arial-BoldMT'), local('Arial'), local('Helvetica'); size-adjust: 101.20%; ascent-override: 102.57%; descent-override: 21.94%; line-gap-override: 0%; }
+        @font-face { font-family: 'JetBrains Mono Fallback'; src: local('Courier New'), local('CourierNewPSMT'), local('Courier'); size-adjust: 99.98%; ascent-override: 102.02%; descent-override: 30%; line-gap-override: 0%; }
+    </style>
 
     <!-- CSS Crítico mínimo de retícula (evita CLS mientras activa Bootstrap asíncrono) -->
     <style>
@@ -53,11 +63,8 @@
     </style>
 
     <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
-          rel="stylesheet"
-          integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN"
-          crossorigin="anonymous"
-          media="print" data-async-css>
+    <!-- Autoalojado (v5.3.2, verificado contra su hash SRI oficial): carga bloqueante del mismo origen = 0 CLS -->
+    <link href="{{ asset('css/bootstrap.min.css?v=5.3.2') }}" rel="stylesheet">
 
     <!-- Font Awesome 6 -->
     <link rel="stylesheet"
@@ -74,19 +81,13 @@
           media="print" data-async-css>
     @endif
 
-    <!-- Tipografías: Plus Jakarta Sans, Inter y JetBrains Mono -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
-          rel="stylesheet"
-          media="print" data-async-css>
 
     <noscript>
-        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
         <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
     </noscript>
 
     <!-- Sistema de Diseño RedFPE -->
-    <link rel="stylesheet" href="{{ asset('css/redfpe.css?v=1.2') }}">
+    <link rel="stylesheet" href="{{ asset('css/redfpe.css?v=1.3') }}">
 
     <!-- Activador temprano de CSS asíncrono y configuración global -->
     <script src="{{ asset('public/js/config.js?v=4') }}" defer></script>
