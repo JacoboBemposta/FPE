@@ -55,10 +55,12 @@ if [ ! -d "$APP_DIR/.git" ]; then
   git clone "$REPO" "$APP_DIR"
 fi
 cd "$APP_DIR"
-composer install --no-dev --optimize-autoloader --no-interaction
-[ -f .env ] || cp .env.example .env
+# bootstrap/cache no está en git y composer lo necesita (package:discover)
+mkdir -p bootstrap/cache storage/framework/{cache/data,sessions,views} storage/logs
 sudo chown -R ubuntu:www-data storage bootstrap/cache
 sudo chmod -R ug+rwX storage bootstrap/cache
+[ -f .env ] || cp .env.example .env
+composer install --no-dev --optimize-autoloader --no-interaction
 
 echo "==> Nginx"
 sed "s/__DOMAIN__/${DOMAIN}/g" deploy/nginx-redfpe.conf | sudo tee /etc/nginx/sites-available/redfpe >/dev/null
