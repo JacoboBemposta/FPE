@@ -10,7 +10,7 @@ STAMP=$(date +%F)
 mkdir -p "$DEST"
 
 DB_PASS=$(grep -E '^DB_PASSWORD=' "$APP/.env" | cut -d= -f2- | tr -d '"')
-mysqldump -u redfpe -p"$DB_PASS" --single-transaction redfpe | gzip > "$DEST/db-$STAMP.sql.gz"
+MYSQL_PWD="$DB_PASS" mysqldump -u redfpe --single-transaction --no-tablespaces redfpe | gzip > "$DEST/db-$STAMP.sql.gz"
 
 tar -czf "$DEST/files-$STAMP.tar.gz" -C "$APP" public/pdfs storage/app 2>/dev/null || true
 
