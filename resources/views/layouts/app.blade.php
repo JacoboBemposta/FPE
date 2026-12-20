@@ -86,7 +86,7 @@
     </noscript>
 
     <!-- Sistema de Diseño RedFPE -->
-    <link rel="stylesheet" href="{{ asset('css/redfpe.css?v=1.1') }}">
+    <link rel="stylesheet" href="{{ asset('css/redfpe.css?v=1.2') }}">
 
     <!-- Activador temprano de CSS asíncrono y configuración global -->
     <script src="{{ asset('public/js/config.js?v=4') }}" defer></script>
