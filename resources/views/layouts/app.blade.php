@@ -70,7 +70,6 @@
     <!-- SweetAlert2 CSS -->
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css"
-          integrity="sha384-dCW5imOdApH6OwpFau8cZNKjqVbJYnCA5q+8YsMYP3XwXKsV6Jfz1u6MZLnXaBsS"
           crossorigin="anonymous"
           media="print" data-async-css>
     @endif
@@ -101,7 +100,6 @@
     @if(Auth::check() || request()->routeIs('ayuda'))
     <!-- SweetAlert2 JS -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"
-            integrity="sha384-nLoOnA/BDh8A/jxqtckg4DumuCGOBYUnNJLZdQz/zfYNp3wcjGSoWTAzgko06G/2"
             crossorigin="anonymous"
             defer></script>
     @endif
@@ -609,7 +607,7 @@
             </div>
         </div>
     </div>
-    <script src="{{ asset('public/js/perfil.js?v=3') }}" defer></script>
+    <script src="{{ asset('public/js/perfil.js?v=4') }}" defer></script>
     @endauth
 
     @yield('scripts')

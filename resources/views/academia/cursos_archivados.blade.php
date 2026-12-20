@@ -1,255 +1,121 @@
 @extends('layouts.app')
 
+@section('title', 'Cursos Archivados — Panel Academia')
+
 @section('content')
-<style>
-    /* Copia los estilos de la vista original o hazlos globales */
-    .header-curso {
-        background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
-        color: white;
-        padding: 20px 0;
-        border-radius: 10px;
-        margin-bottom: 30px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    }
-    .btn-action {
-        border-radius: 25px;
-        padding: 10px 25px;
-        font-weight: 500;
-        transition: all 0.3s;
-        margin: 0 5px;
-        border: none;
-    }
-    .btn-action:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
-    }
-    .table-custom {
-        border-radius: 10px;
-        overflow: hidden;
-        box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
-        border: none;
-        font-size: 0.85rem;
-    }
-    .table-custom thead {
-        background: linear-gradient(135deg, #495057 0%, #343a40 100%);
-        color: white;
-    }
-    .table-custom th {
-        border: none;
-        padding: 12px 10px;
-        font-weight: 600;
-        font-size: 0.8rem;
-        white-space: nowrap;
-    }
-    .table-custom td {
-        vertical-align: middle;
-        padding: 12px 10px;
-        border-bottom: 1px solid #f0f0f0;
-    }
-    .table-custom tbody tr:hover {
-        background-color: rgba(108, 117, 125, 0.03);
-    }
-    .badge-archivado {
-        background-color: #6c757d;
-        font-size: 0.75rem;
-        padding: 0.4em 0.7em;
-    }
-    .action-buttons {
-        display: flex;
-        gap: 6px;
-        flex-wrap: nowrap;
-        justify-content: center;
-    }
-    .action-btn {
-        padding: 7px 10px;
-        font-size: 0.8rem;
-        border-radius: 6px;
-        transition: all 0.2s;
-        border: none;
-        font-weight: 500;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 36px;
-        height: 36px;
-    }
-    .action-btn:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-    }
-    .btn-restore {
-        background-color: #28a745;
-        color: white;
-    }
-    .btn-delete {
-        background-color: #dc3545;
-        color: white;
-    }
-    .empty-state {
-        text-align: center;
-        padding: 3rem 1rem;
-        color: #6c757d;
-    }
-    .empty-state i {
-        font-size: 4rem;
-        margin-bottom: 1rem;
-        color: #dee2e6;
-    }
-    .action-tooltip {
-        position: relative;
-    }
-    .action-tooltip .tooltip-text {
-        visibility: hidden;
-        width: max-content;
-        background-color: #333;
-        color: #fff;
-        text-align: center;
-        border-radius: 6px;
-        padding: 5px 8px;
-        position: absolute;
-        z-index: 1;
-        bottom: 125%;
-        left: 50%;
-        transform: translateX(-50%);
-        opacity: 0;
-        transition: opacity 0.3s;
-        font-size: 0.7rem;
-        white-space: nowrap;
-    }
-    .action-tooltip:hover .tooltip-text {
-        visibility: visible;
-        opacity: 1;
-    }
-    .curso-nombre {
-        max-width: 280px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-    .docente-col {
-        min-width: 120px;
-    }
-    .acciones-col {
-        min-width: 140px;
-    }
-    .archivado-col {
-        min-width: 100px;
-    }
-</style>
+<div class="container rf-workspace">
 
-<div class="container mt-4">
-    <!-- Encabezado -->
-    <div class="header-curso text-center">
-        <h1 class="mb-2">Cursos Archivados</h1>
-        <p class="mb-0 opacity-75">Cursos archivados - Puedes restaurarlos o eliminarlos definitivamente</p>
-    </div>
-
-    <!-- Barra de acciones -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <!-- Cabecera -->
+    <div class="rf-page-header">
         <div>
-            <a href="{{ route('academia.miscursos') }}" class="btn btn-primary btn-action">
-                <i class="fas fa-arrow-left me-2"></i>Volver a Mis Cursos
+            <span class="rf-eyebrow"><span class="rf-eyebrow-dot"></span>Histórico académico</span>
+            <h1 class="rf-page-title">Cursos Archivados</h1>
+            <p class="rf-page-subtitle">Consulta tus convocatorias archivadas, restáuralas al panel activo o elimínalas definitivamente.</p>
+        </div>
+
+        <div class="rf-toolbar-actions">
+            <a href="{{ route('academia.miscursos') }}" class="btn btn-secondary btn-sm">
+                <i class="fas fa-arrow-left"></i>Volver a Mis Cursos
             </a>
         </div>
-        <div class="text-muted">
-            Total: {{ $cursosArchivados->count() }} cursos archivados
-        </div>
     </div>
 
-    <!-- Tabla de cursos archivados -->
     @if($cursosArchivados && count($cursosArchivados) > 0)
-    <div class="table-responsive">
-        <table class="table table-custom table-hover">
-            <thead>
-                <tr>
-                    <th><i class="fas fa-hashtag me-2"></i>Código</th>
-                    <th><i class="fas fa-book me-2"></i>Curso</th>
-                    <th><i class="fas fa-map-marker-alt me-2"></i>Municipio</th>
-                    <th><i class="fas fa-map-marked-alt me-2"></i>Provincia</th>
-                    <th><i class="fas fa-calendar-alt me-2"></i>Inicio</th>
-                    <th><i class="fas fa-calendar-check me-2"></i>Fin</th>
-                    <th><i class="fas fa-chalkboard-teacher me-2"></i>Docente</th>
-                    <th class="archivado-col"><i class="fas fa-calendar me-2"></i>Archivado el</th>
-                    <th class="acciones-col text-center">Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach($cursosArchivados as $cursoAcademico)
-                <tr>
-                    <td><strong>{{ $cursoAcademico->curso->codigo ?? 'N/A' }}</strong></td>
-                    <td class="curso-nombre" title="{{ $cursoAcademico->curso->nombre ?? 'N/A' }}">
-                        {{ $cursoAcademico->curso->nombre ?? 'N/A' }}
-                    </td>
-                    <td>{{ $cursoAcademico->municipio ?? 'N/A' }}</td>
-                    <td>{{ $cursoAcademico->provincia ?? 'N/A' }}</td>
-                    <td>
-                        {{ $cursoAcademico->inicio ? \Carbon\Carbon::parse($cursoAcademico->inicio)->format('d/m/Y') : 'N/A' }}
-                    </td>
-                    <td>
-                        {{ $cursoAcademico->fin ? \Carbon\Carbon::parse($cursoAcademico->fin)->format('d/m/Y') : 'N/A' }}
-                    </td>
-                    <td class="docente-col">
-                        @php
-                            $docente = $cursoAcademico->alumnos->where('es_profesor', 1)->first();
-                        @endphp
-                        @if($docente)
-                            <span class="badge badge-docente">{{ $docente->nombre }}</span>
-                        @else
-                            <span class="badge bg-warning text-dark">Sin asignar</span>
-                        @endif
-                    </td>
-                    <td class="archivado-col">
-                        @if($cursoAcademico->archivado_en)
-                            {{ \Carbon\Carbon::parse($cursoAcademico->archivado_en)->format('d/m/Y') }}
-                        @else
-                            <span class="badge badge-archivado">Archivado</span>
-                        @endif
-                    </td>
-                    <td class="acciones-col">
-                        <div class="action-buttons">
-                            <!-- Botón para restaurar curso -->
-                            <div class="action-tooltip">
-                                <form action="{{ route('academia.curso_academico.restore', $cursoAcademico->id) }}" method="POST" class="d-inline">
-                                    @csrf
-                                    @method('PUT')
-                                    <button type="submit" class="btn btn-restore action-btn">
-                                        <i class="fas fa-undo"></i>
-                                    </button>
-                                </form>
-                                <span class="tooltip-text">Restaurar curso</span>
-                            </div>
-                            
-                            <!-- Botón para eliminar definitivamente -->
-                            <div class="action-tooltip">
-                                <form action="{{ route('academia.curso_academico.destroy', $cursoAcademico->id) }}" method="POST" class="d-inline">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-delete action-btn">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
-                                </form>
-                                <span class="tooltip-text">Eliminar definitivamente</span>
-                            </div>
-                        </div>
-                    </td>
-                </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
+        <div class="rf-table-card">
+            <div class="rf-table-meta">
+                <span>Total en archivo: <strong>{{ $cursosArchivados->count() }}</strong></span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table rf-table">
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Certificado / Curso</th>
+                            <th>Municipio</th>
+                            <th>Provincia</th>
+                            <th>Inicio</th>
+                            <th>Fin</th>
+                            <th>Docente</th>
+                            <th>Archivado</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($cursosArchivados as $cursoAcademico)
+                            @php
+                                $docente = $cursoAcademico->alumnos->where('es_profesor', 1)->first();
+                            @endphp
+                            <tr>
+                                <td><span class="rf-code">{{ $cursoAcademico->curso->codigo ?? 'N/A' }}</span></td>
+                                <td style="max-width: 280px;" class="fw-medium" title="{{ $cursoAcademico->curso->nombre ?? 'N/A' }}">
+                                    <div class="text-truncate">{{ $cursoAcademico->curso->nombre ?? 'N/A' }}</div>
+                                </td>
+                                <td class="text-muted">{{ $cursoAcademico->municipio ?: '—' }}</td>
+                                <td class="text-muted">{{ $cursoAcademico->provincia ?: '—' }}</td>
+                                <td class="rf-mono small text-muted">
+                                    {{ $cursoAcademico->inicio ? \Carbon\Carbon::parse($cursoAcademico->inicio)->format('d/m/Y') : '—' }}
+                                </td>
+                                <td class="rf-mono small text-muted">
+                                    {{ $cursoAcademico->fin ? \Carbon\Carbon::parse($cursoAcademico->fin)->format('d/m/Y') : '—' }}
+                                </td>
+                                <td>
+                                    @if($docente)
+                                        <span class="rf-status-badge rf-status-neutral">{{ $docente->nombre }}</span>
+                                    @else
+                                        <span class="text-muted small">Sin asignar</span>
+                                    @endif
+                                </td>
+                                <td class="rf-mono small text-muted">
+                                    @if($cursoAcademico->archivado_en)
+                                        {{ \Carbon\Carbon::parse($cursoAcademico->archivado_en)->format('d/m/Y') }}
+                                    @else
+                                        <span class="rf-status-badge rf-status-neutral">Archivado</span>
+                                    @endif
+                                </td>
+                                <td class="text-end">
+                                    <div class="rf-row-actions justify-content-end">
+                                        <form action="{{ route('academia.curso_academico.restore', $cursoAcademico->id) }}" method="POST" class="d-inline">
+                                            @csrf
+                                            @method('PUT')
+                                            <button type="submit"
+                                                    class="btn rf-icon-btn rf-icon-btn-success btn-restore"
+                                                    title="Restaurar curso a Mis Cursos">
+                                                <i class="fas fa-rotate-left"></i>
+                                            </button>
+                                        </form>
+
+                                        <form action="{{ route('academia.curso_academico.destroy', $cursoAcademico->id) }}" method="POST" class="d-inline">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit"
+                                                    class="btn rf-icon-btn rf-icon-btn-danger btn-delete"
+                                                    title="Eliminar curso definitivamente">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
     @else
-    <div class="empty-state bg-light rounded-3 p-5">
-        <i class="fas fa-archive"></i>
-        <h3 class="text-muted">No hay cursos archivados</h3>
-        <p class="text-muted">Los cursos que archives aparecerán aquí.</p>
-        <a href="{{ route('academia.miscursos') }}" class="btn btn-primary mt-3">
-            <i class="fas fa-arrow-left me-2"></i>Volver a Mis Cursos
-        </a>
-    </div>
+        <div class="rf-empty-state">
+            <span class="rf-empty-icon"><i class="fas fa-box-archive"></i></span>
+            <h3>No tienes cursos archivados</h3>
+            <p>Las acciones formativas finalizadas que archives desde tu panel principal se conservarán en esta sección.</p>
+            <a href="{{ route('academia.miscursos') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i>Volver a Mis Cursos
+            </a>
+        </div>
     @endif
+
 </div>
 
 @push('scripts')
-    <script src="{{ asset('public/js/academia.js?v=' . time()) }}"></script>
+    <script src="{{ asset('public/js/academia.js?v=2') }}"></script>
 @endpush
 @endsection

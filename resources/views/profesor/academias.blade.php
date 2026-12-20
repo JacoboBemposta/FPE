@@ -1,228 +1,227 @@
 @extends('layouts.app')
 
+@section('title', 'Convocatorias de Academias — Panel Docente')
+
 @section('content')
-<div class="container py-5">
-    <div class="page-header-modern bg-gradient-primary rounded-3 p-4 mb-4 shadow-sm">
-        <h1 class="text-white mb-2"><i class="fas fa-university me-2"></i>Cursos que se van a impartir</h1>
-        <p class="text-white-50 mb-0"><small><i class="fas fa-info-circle me-1"></i> Solo se muestran cursos que no han iniciado</small></p>
+<div class="container rf-workspace">
+
+    <!-- Cabecera -->
+    <div class="rf-page-header">
+        <div>
+            <span class="rf-eyebrow"><span class="rf-eyebrow-dot"></span>Oportunidades docentes</span>
+            <h1 class="rf-page-title">Cursos Próximos a Impartir</h1>
+            <p class="rf-page-subtitle">Se muestran únicamente acciones formativas programadas cuya fecha de inicio aún no ha comenzado.</p>
+        </div>
+
+        <div class="rf-toolbar-actions">
+            @if(Auth::user()?->rol === 'academia')
+                <a href="{{ route('academia.miscursos') }}" class="btn btn-secondary btn-sm">
+                    <i class="fas fa-arrow-left"></i>Volver a Mis Cursos
+                </a>
+            @elseif(Auth::user()?->rol === 'profesor')
+                <a href="{{ route('profesor.miscursos') }}" class="btn btn-secondary btn-sm">
+                    <i class="fas fa-arrow-left"></i>Volver a Mis Certificados
+                </a>
+            @else
+                <a href="{{ url()->previous() }}" class="btn btn-secondary btn-sm">
+                    <i class="fas fa-arrow-left"></i>Volver
+                </a>
+            @endif
+        </div>
     </div>
-    <div class="card shadow-lg border-0 rounded-lg">
-        <div class="card-body">
-            <!-- Buscador Avanzado Compacto y Agrupado -->
-            <form id="searchForm" method="GET" action="{{ route('profesor.ver_academias') }}" class="filter-panel p-3 mb-4">
-                <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
-                    <span class="fw-semibold text-primary small text-uppercase">
-                        <i class="fas fa-filter me-1"></i>Filtros de búsqueda
-                    </span>
-                    @if(request()->hasAny(['curso_codigo', 'curso_nombre', 'nivel_cualificacion', 'provincia', 'municipio', 'docente_asignado']))
+
+    <!-- Panel de Filtrado -->
+    <form id="searchForm" method="GET" action="{{ route('profesor.ver_academias') }}" class="rf-filter-card">
+        <div class="rf-filter-head">
+            <span class="rf-filter-title">Filtros de búsqueda</span>
+            @php
+                $filtrosActivos = 0;
+                if(request('curso_codigo')) $filtrosActivos++;
+                if(request('curso_nombre')) $filtrosActivos++;
+                if(request('nivel_cualificacion') && request('nivel_cualificacion') != 'todos') $filtrosActivos++;
+                if(request('provincia')) $filtrosActivos++;
+                if(request('municipio')) $filtrosActivos++;
+                if(request('docente_asignado') && request('docente_asignado') != 'todos') $filtrosActivos++;
+            @endphp
+            @if($filtrosActivos > 0)
+                <span class="rf-status-badge rf-status-neutral">{{ $filtrosActivos }} {{ $filtrosActivos === 1 ? 'filtro activo' : 'filtros activos' }}</span>
+            @endif
+        </div>
+
+        <div class="row g-2 align-items-end">
+            <div class="col-6 col-md-2">
+                <label for="codigoInput" class="form-label">Código</label>
+                <input type="text" name="curso_codigo" class="form-control form-control-sm" id="codigoInput" placeholder="Ej.: ADGD0108" value="{{ request('curso_codigo') }}">
+            </div>
+            <div class="col-12 col-md-4">
+                <label for="nombreCursoInput" class="form-label">Nombre del curso</label>
+                <input type="text" name="curso_nombre" class="form-control form-control-sm" id="nombreCursoInput" placeholder="Buscar por denominación..." value="{{ request('curso_nombre') }}">
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="nivelCualificacionSelect" class="form-label">Nivel de cualificación</label>
+                <select name="nivel_cualificacion" class="form-select form-select-sm" id="nivelCualificacionSelect">
+                    <option value="todos" {{ request('nivel_cualificacion', 'todos') == 'todos' ? 'selected' : '' }}>Todos los niveles</option>
+                    <option value="1" {{ request('nivel_cualificacion') == '1' ? 'selected' : '' }}>Nivel 1</option>
+                    <option value="2" {{ request('nivel_cualificacion') == '2' ? 'selected' : '' }}>Nivel 2</option>
+                    <option value="3" {{ request('nivel_cualificacion') == '3' ? 'selected' : '' }}>Nivel 3</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="docenteAsignadoSelect" class="form-label">Estado docente</label>
+                <select name="docente_asignado" class="form-select form-select-sm" id="docenteAsignadoSelect">
+                    <option value="todos" {{ request('docente_asignado', 'todos') == 'todos' ? 'selected' : '' }}>Todos los cursos</option>
+                    <option value="sin" {{ request('docente_asignado') == 'sin' ? 'selected' : '' }}>Sin docente asignado</option>
+                    <option value="con" {{ request('docente_asignado') == 'con' ? 'selected' : '' }}>Con docente asignado</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-md-3">
+                <label for="provinciaInput" class="form-label">Provincia</label>
+                <input type="text" name="provincia" class="form-control form-control-sm" id="provinciaInput" placeholder="Provincia" value="{{ request('provincia') }}">
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="municipioInput" class="form-label">Municipio</label>
+                <input type="text" name="municipio" class="form-control form-control-sm" id="municipioInput" placeholder="Municipio" value="{{ request('municipio') }}">
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="perPageSelect" class="form-label">Resultados</label>
+                <select name="per_page" class="form-select form-select-sm" id="perPageSelect">
+                    <option value="10" {{ request('per_page', 10) == 10 ? 'selected' : '' }}>10 por pág.</option>
+                    <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25 por pág.</option>
+                    <option value="50" {{ request('per_page') == 50 ? 'selected' : '' }}>50 por pág.</option>
+                    <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100 por pág.</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-4 d-flex justify-content-end gap-2 mt-2 mt-md-0">
+                <button type="button" id="clearBtn" data-clear-url="{{ route('profesor.ver_academias') }}" class="btn btn-secondary btn-sm">
+                    Limpiar
+                </button>
+                <button type="submit" class="btn btn-primary btn-sm px-3">
+                    <i class="fas fa-search"></i>Buscar
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Tabla de Convocatorias -->
+    <div class="rf-table-card">
+        <div class="rf-table-meta">
+            <span>
+                Mostrando <strong>{{ $cursosAcademicos->firstItem() ?? 0 }}–{{ $cursosAcademicos->lastItem() ?? 0 }}</strong>
+                de <strong>{{ $cursosAcademicos->total() ?? 0 }}</strong> cursos disponibles
+            </span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table rf-table">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Certificado / Curso</th>
+                        <th>Nivel</th>
+                        <th>Municipio</th>
+                        <th>Provincia</th>
+                        <th>Inicio</th>
+                        <th>Fin</th>
+                        <th>Docente</th>
+                        <th class="text-end">Candidatura</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($cursosAcademicos as $cursoAcademico)
                         @php
-                            $filtrosActivos = 0;
-                            if(request('curso_codigo')) $filtrosActivos++;
-                            if(request('curso_nombre')) $filtrosActivos++;
-                            if(request('nivel_cualificacion') && request('nivel_cualificacion') != 'todos') $filtrosActivos++;
-                            if(request('provincia')) $filtrosActivos++;
-                            if(request('municipio')) $filtrosActivos++;
-                            if(request('docente_asignado') && request('docente_asignado') != 'todos') $filtrosActivos++;
+                            $nivel = '';
+                            if(isset($cursoAcademico->cualificacion)) {
+                                $ultimoDigito = substr($cursoAcademico->cualificacion, -1);
+                                if(in_array($ultimoDigito, ['1', '2', '3'])) {
+                                    $nivel = $ultimoDigito;
+                                }
+                            }
                         @endphp
-                        @if($filtrosActivos > 0)
-                        <div>
-                            <span class="badge bg-primary rounded-pill">{{ $filtrosActivos }} filtro(s) activo(s)</span>
-                        </div>
-                        @endif
-                    @endif
-                </div>
-
-                <div class="row g-2 align-items-end">
-                    <div class="col-6 col-md-2">
-                        <label for="codigoInput" class="form-label small fw-semibold text-secondary mb-1">
-                            <i class="fas fa-hashtag text-primary me-1"></i>Código
-                        </label>
-                        <input type="text" name="curso_codigo" class="form-control form-control-sm" id="codigoInput" placeholder="Ej: ADGD0108" value="{{ request('curso_codigo') }}">
-                    </div>
-                    <div class="col-12 col-md-4">
-                        <label for="nombreCursoInput" class="form-label small fw-semibold text-secondary mb-1">
-                            <i class="fas fa-book text-primary me-1"></i>Nombre del Curso
-                        </label>
-                        <input type="text" name="curso_nombre" class="form-control form-control-sm" id="nombreCursoInput" placeholder="Buscar por nombre..." value="{{ request('curso_nombre') }}">
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <label for="nivelCualificacionSelect" class="form-label small fw-semibold text-secondary mb-1">
-                            <i class="fas fa-layer-group text-primary me-1"></i>Nivel Cualificación
-                        </label>
-                        <select name="nivel_cualificacion" class="form-select form-select-sm" id="nivelCualificacionSelect">
-                            <option value="todos" {{ request('nivel_cualificacion', 'todos') == 'todos' ? 'selected' : '' }}>Todos los niveles</option>
-                            <option value="1" {{ request('nivel_cualificacion') == '1' ? 'selected' : '' }}>Nivel 1</option>
-                            <option value="2" {{ request('nivel_cualificacion') == '2' ? 'selected' : '' }}>Nivel 2</option>
-                            <option value="3" {{ request('nivel_cualificacion') == '3' ? 'selected' : '' }}>Nivel 3</option>
-                        </select>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <label for="docenteAsignadoSelect" class="form-label small fw-semibold text-secondary mb-1">
-                            <i class="fas fa-chalkboard-teacher text-primary me-1"></i>Docente Asignado
-                        </label>
-                        <select name="docente_asignado" class="form-select form-select-sm" id="docenteAsignadoSelect">
-                            <option value="todos" {{ request('docente_asignado', 'todos') == 'todos' ? 'selected' : '' }}>Todos los cursos</option>
-                            <option value="con" {{ request('docente_asignado') == 'con' ? 'selected' : '' }}>Con docente asignado</option>
-                            <option value="sin" {{ request('docente_asignado') == 'sin' ? 'selected' : '' }}>Sin docente asignado</option>
-                        </select>
-                    </div>
-
-                    <div class="col-6 col-md-3">
-                        <label for="provinciaInput" class="form-label small fw-semibold text-secondary mb-1">
-                            <i class="fas fa-map-marked-alt text-primary me-1"></i>Provincia
-                        </label>
-                        <input type="text" name="provincia" class="form-control form-control-sm" id="provinciaInput" placeholder="Provincia" value="{{ request('provincia') }}">
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <label for="municipioInput" class="form-label small fw-semibold text-secondary mb-1">
-                            <i class="fas fa-map-marker-alt text-primary me-1"></i>Municipio
-                        </label>
-                        <input type="text" name="municipio" class="form-control form-control-sm" id="municipioInput" placeholder="Municipio" value="{{ request('municipio') }}">
-                    </div>
-                    <div class="col-6 col-md-2">
-                        <label for="perPageSelect" class="form-label small fw-semibold text-secondary mb-1">
-                            <i class="fas fa-list-ol text-primary me-1"></i>Mostrar
-                        </label>
-                        <select name="per_page" class="form-select form-select-sm" id="perPageSelect">
-                            <option value="10" {{ request('per_page', 10) == 10 ? 'selected' : '' }}>10 por pág.</option>
-                            <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25 por pág.</option>
-                            <option value="50" {{ request('per_page') == 50 ? 'selected' : '' }}>50 por pág.</option>
-                            <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100 por pág.</option>
-                        </select>
-                    </div>
-                    <div class="col-6 col-md-4 d-flex justify-content-end gap-2 mt-2 mt-md-0">
-                        <button type="submit" class="btn btn-primary btn-sm px-3 btn-modern-action">
-                            <i class="fas fa-search me-1"></i>Buscar
-                        </button>
-                        <button type="button" id="clearBtn" data-clear-url="{{ route('profesor.ver_academias') }}" class="btn btn-outline-secondary btn-sm px-3">
-                            <i class="fas fa-broom me-1"></i>Limpiar
-                        </button>
-                    </div>
-                </div>
-            </form>
-
-            <!-- Información de paginación -->
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <div class="text-muted">
-                    Mostrando 
-                    <strong>{{ $cursosAcademicos->firstItem() ?? 0 }}-{{ $cursosAcademicos->lastItem() ?? 0 }}</strong> 
-                    de <strong>{{ $cursosAcademicos->total() ?? 0 }}</strong> resultados
-                </div>
-            </div>
-
-            <!-- Tabla de Academias con diseño moderno -->
-            <div class="table-responsive">
-                <table class="table table-hover table-striped align-middle">
-                    <thead class="table-dark">
                         <tr>
-                            <th><i class="fas fa-hashtag me-2"></i>Código</th>
-                            <th><i class="fas fa-book me-2"></i>Curso</th>
-                            <th><i class="fas fa-layer-group me-2"></i>Nivel</th>
-                            <th><i class="fas fa-map-marker-alt me-2"></i>Municipio</th>
-                            <th><i class="fas fa-map-marked-alt me-2"></i>Provincia</th>
-                            <th><i class="fas fa-calendar-alt me-2"></i>Inicio</th>
-                            <th><i class="fas fa-calendar-check me-2"></i>Fin</th>
-                            <th><i class="fas fa-chalkboard-teacher me-2"></i>Docente</th>
-                            <th><i class="fas fa-envelope me-2"></i>Contacto</th>
+                            <td><span class="rf-code">{{ $cursoAcademico->curso_codigo ?? 'N/A' }}</span></td>
+                            <td class="fw-medium" style="max-width: 280px;">
+                                <div class="text-truncate" title="{{ $cursoAcademico->curso_nombre ?? 'N/A' }}">
+                                    {{ $cursoAcademico->curso_nombre ?? 'N/A' }}
+                                </div>
+                            </td>
+                            <td>
+                                @if($nivel)
+                                    <span class="rf-status-badge rf-status-neutral">Nivel {{ $nivel }}</span>
+                                @else
+                                    <span class="text-muted small">—</span>
+                                @endif
+                            </td>
+                            <td class="text-muted">{{ $cursoAcademico->municipio ?: '—' }}</td>
+                            <td class="text-muted">{{ $cursoAcademico->provincia ?: '—' }}</td>
+                            <td class="rf-mono small text-muted">
+                                {{ $cursoAcademico->inicio ? \Carbon\Carbon::parse($cursoAcademico->inicio)->format('d/m/Y') : '—' }}
+                            </td>
+                            <td class="rf-mono small text-muted">
+                                {{ $cursoAcademico->fin ? \Carbon\Carbon::parse($cursoAcademico->fin)->format('d/m/Y') : '—' }}
+                            </td>
+                            <td>
+                                @if($cursoAcademico->docente_nombre)
+                                    <span class="rf-status-badge rf-status-success">Asignado</span>
+                                @else
+                                    <span class="rf-status-badge rf-status-warning">Vacante</span>
+                                @endif
+                            </td>
+                            <td class="text-end">
+                                @if($cursoAcademico->ya_enviado_cv)
+                                    <span class="rf-status-badge rf-status-success">
+                                        <i class="fas fa-check"></i>Enviada
+                                    </span>
+                                @else
+                                    <button type="button"
+                                            class="btn btn-primary btn-sm contact-btn"
+                                            data-academia-id="{{ $cursoAcademico->academia_id ?? '' }}"
+                                            data-academia-nombre="{{ $cursoAcademico->academia_nombre ?? 'N/A' }}"
+                                            data-curso-acad-id="{{ $cursoAcademico->curso_acad_id ?? '' }}"
+                                            data-curso-nombre="{{ $cursoAcademico->curso_nombre ?? 'N/A' }}"
+                                            data-municipio="{{ $cursoAcademico->municipio ?? 'N/A' }}"
+                                            data-inicio="{{ $cursoAcademico->inicio ? \Carbon\Carbon::parse($cursoAcademico->inicio)->format('d/m/Y') : 'N/A' }}"
+                                            data-fin="{{ $cursoAcademico->fin ? \Carbon\Carbon::parse($cursoAcademico->fin)->format('d/m/Y') : 'N/A' }}">
+                                        <i class="fas fa-paper-plane"></i>Postularme
+                                    </button>
+                                @endif
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($cursosAcademicos as $cursoAcademico) 
-                            <tr>
-                                <td>{{ $cursoAcademico->curso_codigo ?? 'N/A' }}</td>
-                                <td>{{ $cursoAcademico->curso_nombre ?? 'N/A' }}</td>
-                                <td>
-                                    @php
-                                        $nivel = '';
-                                        if(isset($cursoAcademico->cualificacion)) {
-                                            $ultimoDigito = substr($cursoAcademico->cualificacion, -1);
-                                            if(in_array($ultimoDigito, ['1', '2', '3'])) {
-                                                $nivel = $ultimoDigito;
-                                            }
-                                        }
-                                    @endphp
-                                    @if($nivel)
-                                        <span class="badge nivel-badge nivel-{{ $nivel }}">
-                                            Nivel {{ $nivel }}
-                                        </span>
-                                    @else
-                                        <span class="badge bg-secondary">N/A</span>
-                                    @endif
-                                </td>
-                                <td>{{ $cursoAcademico->municipio ?? 'N/A' }}</td>
-                                <td>{{ $cursoAcademico->provincia ?? 'N/A' }}</td>
-                                <td>{{ $cursoAcademico->inicio ? \Carbon\Carbon::parse($cursoAcademico->inicio)->format('d/m/Y') : 'N/A' }}</td>
-                                <td>{{ $cursoAcademico->fin ? \Carbon\Carbon::parse($cursoAcademico->fin)->format('d/m/Y') : 'N/A' }}</td>
-                                <td class="docente-col">
-                                    @if($cursoAcademico->docente_nombre)
-                                        <span class="badge bg-success">Asignado</span>
-                                    @else
-                                        <span class="badge bg-warning text-dark">Sin asignar</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if($cursoAcademico->ya_enviado_cv)
-                                        <span class="badge bg-success" style="font-size: 0.875rem; padding: 0.375rem 0.75rem;">
-                                            <i class="fas fa-check-circle me-1"></i> Mail Enviado
-                                        </span>
-                                    @else
-                                        <button type="button" class="btn btn-primary btn-sm contact-btn btn-modern-action" 
-                                                data-academia-id="{{ $cursoAcademico->academia_id ?? '' }}"
-                                                data-academia-nombre="{{ $cursoAcademico->academia_nombre ?? 'N/A' }}"
-                                                data-curso-acad-id="{{ $cursoAcademico->curso_acad_id ?? '' }}"
-                                                data-curso-nombre="{{ $cursoAcademico->curso_nombre ?? 'N/A' }}"
-                                                data-municipio="{{ $cursoAcademico->municipio ?? 'N/A' }}"
-                                                data-inicio="{{ $cursoAcademico->inicio ? \Carbon\Carbon::parse($cursoAcademico->inicio)->format('d/m/Y') : 'N/A' }}"
-                                                data-fin="{{ $cursoAcademico->fin ? \Carbon\Carbon::parse($cursoAcademico->fin)->format('d/m/Y') : 'N/A' }}">
-                                            <i class="fas fa-envelope me-1"></i> Contactar
-                                        </button>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="9" class="text-center py-4">
-                                    <i class="fas fa-university fa-2x text-muted mb-3"></i>
-                                    <p class="text-muted mb-0">No se encontraron resultados</p>
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+                    @empty
+                        <tr>
+                            <td colspan="9" class="text-center text-muted py-5">
+                                No se encontraron convocatorias próximas con los filtros seleccionados.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
 
-            <!-- Paginación -->
-            @if($cursosAcademicos->hasPages())
-            <div class="d-flex justify-content-between align-items-center mt-4">
+        @if($cursosAcademicos->hasPages())
+            @php
+                $current = $cursosAcademicos->currentPage();
+                $last = $cursosAcademicos->lastPage();
+                $start = max(1, $current - 2);
+                $end = min($last, $current + 2);
+            @endphp
+            <div class="rf-pagination-bar">
                 <div class="text-muted">
-                    Página <strong>{{ $cursosAcademicos->currentPage() }}</strong> de <strong>{{ $cursosAcademicos->lastPage() }}</strong>
+                    Página <strong>{{ $current }}</strong> de <strong>{{ $last }}</strong>
                 </div>
-                
-                <nav aria-label="Paginación de academias">
-                    <ul class="pagination justify-content-center mb-0">
-                        <!-- Enlace anterior -->
+
+                <nav aria-label="Paginación de convocatorias">
+                    <ul class="pagination mb-0">
                         <li class="page-item {{ $cursosAcademicos->onFirstPage() ? 'disabled' : '' }}">
                             <a class="page-link" href="{{ $cursosAcademicos->previousPageUrl() }}" aria-label="Anterior">
                                 <i class="fas fa-chevron-left"></i>
                             </a>
                         </li>
 
-                        <!-- Números de página -->
-                        @php
-                            $current = $cursosAcademicos->currentPage();
-                            $last = $cursosAcademicos->lastPage();
-                            $start = max(1, $current - 2);
-                            $end = min($last, $current + 2);
-                        @endphp
-
                         @if($start > 1)
-                            <li class="page-item">
-                                <a class="page-link" href="{{ $cursosAcademicos->url(1) }}">1</a>
-                            </li>
+                            <li class="page-item"><a class="page-link" href="{{ $cursosAcademicos->url(1) }}">1</a></li>
                             @if($start > 2)
-                                <li class="page-item disabled">
-                                    <span class="page-link">...</span>
-                                </li>
+                                <li class="page-item disabled"><span class="page-link">…</span></li>
                             @endif
                         @endif
 
@@ -234,16 +233,11 @@
 
                         @if($end < $last)
                             @if($end < $last - 1)
-                                <li class="page-item disabled">
-                                    <span class="page-link">...</span>
-                                </li>
+                                <li class="page-item disabled"><span class="page-link">…</span></li>
                             @endif
-                            <li class="page-item">
-                                <a class="page-link" href="{{ $cursosAcademicos->url($last) }}">{{ $last }}</a>
-                            </li>
+                            <li class="page-item"><a class="page-link" href="{{ $cursosAcademicos->url($last) }}">{{ $last }}</a></li>
                         @endif
 
-                        <!-- Enlace siguiente -->
                         <li class="page-item {{ !$cursosAcademicos->hasMorePages() ? 'disabled' : '' }}">
                             <a class="page-link" href="{{ $cursosAcademicos->nextPageUrl() }}" aria-label="Siguiente">
                                 <i class="fas fa-chevron-right"></i>
@@ -252,126 +246,89 @@
                     </ul>
                 </nav>
 
-                <!-- Selector de página rápida -->
-                <div class="d-flex align-items-center">
-                    <span class="text-muted me-2">Ir a:</span>
-                    <form method="GET" action="{{ route('profesor.ver_academias') }}" class="d-flex">
-                        <input type="hidden" name="curso_codigo" value="{{ request('curso_codigo') }}">
-                        <input type="hidden" name="curso_nombre" value="{{ request('curso_nombre') }}">
-                        <input type="hidden" name="nivel_cualificacion" value="{{ request('nivel_cualificacion', 'todos') }}">
-                        <input type="hidden" name="provincia" value="{{ request('provincia') }}">
-                        <input type="hidden" name="municipio" value="{{ request('municipio') }}">
-                        <input type="hidden" name="docente_asignado" value="{{ request('docente_asignado', 'todos') }}">
-                        <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
-                        
-                        <input type="number" 
-                               name="page" 
-                               class="form-control form-control-sm" 
-                               style="width: 80px;" 
-                               min="1" 
-                               max="{{ $cursosAcademicos->lastPage() }}"
-                               value="{{ $cursosAcademicos->currentPage() }}">
-                        <button type="submit" class="btn btn-sm btn-primary ms-2 btn-modern-action">
-                            <i class="fas fa-arrow-right"></i>
-                        </button>
-                    </form>
-                </div>
-            </div>
-            @endif
+                <form method="GET" action="{{ route('profesor.ver_academias') }}" class="d-flex align-items-center gap-2">
+                    <span class="text-muted">Ir a:</span>
+                    <input type="hidden" name="curso_codigo" value="{{ request('curso_codigo') }}">
+                    <input type="hidden" name="curso_nombre" value="{{ request('curso_nombre') }}">
+                    <input type="hidden" name="nivel_cualificacion" value="{{ request('nivel_cualificacion', 'todos') }}">
+                    <input type="hidden" name="provincia" value="{{ request('provincia') }}">
+                    <input type="hidden" name="municipio" value="{{ request('municipio') }}">
+                    <input type="hidden" name="docente_asignado" value="{{ request('docente_asignado', 'todos') }}">
+                    <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
 
-            <!-- Botón Volver -->
-            <div class="text-center mt-4 pt-3 border-top">
-                @if(Auth::user()?->rol === 'academia')
-                    <a href="{{ route('academia.miscursos') }}" class="btn btn-secondary btn-modern-back">
-                        <i class="fas fa-arrow-left me-2"></i> Volver a Mis Cursos
-                    </a>
-                @elseif(Auth::user()?->rol === 'profesor')
-                    <a href="{{ route('profesor.miscursos') }}" class="btn btn-secondary btn-modern-back">
-                        <i class="fas fa-arrow-left me-2"></i> Volver a Mis Cursos
-                    </a>
-                @else
-                    <a href="{{ url()->previous() }}" class="btn btn-secondary btn-modern-back">
-                        <i class="fas fa-arrow-left me-2"></i> Volver
-                    </a>
-                @endif
+                    <input type="number"
+                           name="page"
+                           class="form-control form-control-sm"
+                           style="width: 72px;"
+                           min="1"
+                           max="{{ $last }}"
+                           value="{{ $current }}">
+                    <button type="submit" class="btn btn-sm btn-secondary">Ir</button>
+                </form>
             </div>
-        </div>
+        @endif
     </div>
 </div>
 
-<!-- Modal de Contacto -->
+<!-- Modal de Candidatura Docente -->
 <div class="modal fade" id="contactModal" tabindex="-1" aria-labelledby="contactModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header bg-gradient-primary text-white">
-                <h5 class="modal-title" id="contactModalLabel">
-                    <i class="fas fa-envelope me-2"></i>Enviar Candidatura Docente
-                </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="modal-header">
+                <h5 class="modal-title" id="contactModalLabel">Enviar candidatura docente</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <form id="contactForm" method="POST" action="{{ route('profesor.enviar_candidatura') }}" enctype="multipart/form-data">
                 @csrf
                 <input type="hidden" name="curso_acad_id" id="cursoAcadIdInput">
+                <input type="email" class="form-control" id="recipientEmail" name="email" value="" hidden>
+
                 <div class="modal-body">
-                    <div class="mb-3">
-
-                        <input type="email" class="form-control" id="recipientEmail" name="email" value="" hidden>
-
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="emailSubject" class="form-label fw-bold">Asunto:</label>
-                        <input type="text" class="form-control" id="emailSubject" name="subject" value="Candidatura Docente" >
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="emailMessage" class="form-label fw-bold">Mensaje:</label>
-                        <textarea class="form-control" id="emailMessage" name="message" rows="8" required></textarea>
+                    <div class="p-3 rounded border mb-3" style="background-color: var(--rf-bg-canvas);">
+                        <div class="row g-2 small">
+                            <div class="col-md-6">
+                                <div><span class="text-muted">Academia:</span> <strong id="modalAcademiaNombre">-</strong></div>
+                                <div><span class="text-muted">Curso:</span> <strong id="modalCursoNombre">-</strong></div>
+                            </div>
+                            <div class="col-md-6">
+                                <div><span class="text-muted">Municipio:</span> <strong id="modalMunicipio">-</strong></div>
+                                <div><span class="text-muted">Fechas previstas:</span> <strong id="modalFechas">-</strong></div>
+                            </div>
+                        </div>
                     </div>
 
-                    <!-- Campo para adjuntar archivo -->
                     <div class="mb-3">
-                        <label for="cvAttachment" class="form-label fw-bold">
-                            <i class="fas fa-paperclip me-1"></i>Adjuntar CV (Opcional)
-                        </label>
+                        <label for="emailSubject" class="form-label">Asunto</label>
+                        <input type="text" class="form-control" id="emailSubject" name="subject" value="Candidatura Docente">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="emailMessage" class="form-label">Mensaje de presentación</label>
+                        <textarea class="form-control" id="emailMessage" name="message" rows="7" required></textarea>
+                    </div>
+
+                    <div>
+                        <label for="cvAttachment" class="form-label">Adjuntar currículum (opcional)</label>
                         <input type="file" class="form-control" id="cvAttachment" name="attachment" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
-                        <small class="form-text text-muted">
-                            Formatos aceptados: PDF, DOC, DOCX, JPG, PNG. Tamaño máximo: 10MB.
+                        <small class="text-muted" style="font-size: 0.78rem;">
+                            Formatos admitidos: PDF, DOC, DOCX, JPG, PNG · Tamaño máximo: 10 MB.
                         </small>
                         <div id="filePreview" class="mt-2" style="display: none;">
-                            <div class="alert alert-info py-2">
-                                <i class="fas fa-file me-2"></i>
-                                <span id="fileName"></span>
-                                <button type="button" class="btn btn-sm btn-outline-danger ms-2">
-                                    <i class="fas fa-times"></i>
+                            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded border small" style="background-color: var(--rf-info-bg);">
+                                <i class="fas fa-paperclip text-primary"></i>
+                                <span id="fileName" class="fw-medium"></span>
+                                <button type="button" class="btn btn-sm p-0 border-0 text-danger ms-1" id="removeAttachmentBtn" aria-label="Quitar archivo">
+                                    <i class="fas fa-xmark"></i>
                                 </button>
                             </div>
                         </div>
                     </div>
-                    
-                    <!-- Información del curso (solo lectura) -->
-                    <div class="card bg-light mt-3">
-                        <div class="card-body">
-                            <h6 class="card-title"><i class="fas fa-info-circle me-2"></i>Información del Curso:</h6>
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <p class="mb-1"><strong>Academia:</strong> <span id="modalAcademiaNombre">-</span></p>
-                                    <p class="mb-1"><strong>Curso:</strong> <span id="modalCursoNombre">-</span></p>
-                                </div>
-                                <div class="col-md-6">
-                                    <p class="mb-1"><strong>Municipio:</strong> <span id="modalMunicipio">-</span></p>
-                                    <p class="mb-1"><strong>Fechas:</strong> <span id="modalFechas">-</span></p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
+
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                        <i class="fas fa-times me-1"></i> Cancelar
-                    </button>
-                    <button type="submit" class="btn btn-primary btn-modern-action">
-                        <i class="fas fa-paper-plane me-1"></i> Enviar Candidatura
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-paper-plane"></i>Enviar candidatura
                     </button>
                 </div>
             </form>
@@ -379,120 +336,9 @@
     </div>
 </div>
 
-
-
-<!-- Estilos CSS personalizados -->
-<style>
-    .page-header-modern {
-        background: linear-gradient(135deg, #4361ee, #3a0ca3) !important;
-    }
-    
-    .card {
-        border: none;
-        overflow: hidden;
-        border-radius: 12px;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-    }
-    
-    .card-header {
-        border-radius: 0.35rem 0.35rem 0 0 !important;
-    }
-    
-    .filter-panel {
-        background-color: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-    }
-    
-    .form-control:focus, .form-select:focus {
-        box-shadow: 0 0 0 0.2rem rgba(67, 97, 238, 0.2);
-        border-color: #4361ee;
-    }
-    
-    .table th {
-        white-space: nowrap;
-        background-color: #4361ee;
-        color: white;
-        border: none;
-    }
-    
-    .table-striped tbody tr:nth-of-type(odd) {
-        background-color: rgba(67, 97, 238, 0.05);
-    }
-    
-    .table-hover tbody tr:hover {
-        background-color: rgba(67, 97, 238, 0.1) !important;
-    }
-    
-    /* Estilos para badges de nivel */
-    .nivel-badge {
-        font-weight: 600;
-        padding: 0.4rem 0.8rem;
-        border-radius: 6px;
-        font-size: 0.85rem;
-    }
-    
-    .nivel-1 {
-        background-color: #4ade80;
-        color: #065f46;
-    }
-    
-    .nivel-2 {
-        background-color: #60a5fa;
-        color: #1e40af;
-    }
-    
-    .nivel-3 {
-        background-color: #f87171;
-        color: #7f1d1d;
-    }
-    
-
-    .btn-modern-action {
-        background-color: #4361ee;
-        border: none;
-        border-radius: 6px;
-        padding: 0.5rem 1rem;
-        font-weight: 500;
-        transition: all 0.3s ease;
-        color: white;
-    }
-    
-    .btn-modern-action:hover {
-        background-color: #3a56d4;
-        transform: translateY(-2px);
-        box-shadow: 0 4px 8px rgba(67, 97, 238, 0.3);
-        color: white;
-    }
-    
-    .btn-modern-back {
-        border-radius: 6px;
-        padding: 0.6rem 1.5rem;
-        font-weight: 500;
-        background-color: #6c757d;
-        border: none;
-        color: white;
-        transition: all 0.3s ease;
-    }
-    
-    .btn-modern-back:hover {
-        background-color: #5a6268;
-        transform: translateY(-2px);
-        box-shadow: 0 4px 8px rgba(108, 117, 125, 0.3);
-        color: white;
-    }
-    
-</style>
-
-<!-- Meta tags para JavaScript -->
-<meta name="user-name" content="{{ Auth::user()->name ?? '' }}">
-<meta name="user-email" content="{{ Auth::user()->email ?? '' }}">
 <meta name="sistema-suscripciones-activo" content="{{ $sistema_suscripciones_activo ?? 'false' }}">
-<meta name="user-rol" content="{{ $user->rol ?? '' }}">
 
 @push('scripts')
-    <script src="{{ asset('public/js/profesor.js?v=' . time()) }}"></script>
+    <script src="{{ asset('public/js/profesor.js?v=2') }}"></script>
 @endpush
 @endsection
-
-

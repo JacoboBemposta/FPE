@@ -1,131 +1,114 @@
 @extends('layouts.app')
 
+@section('title', 'Detalles de Suscripción — RedFPE')
+
 @section('content')
-<div class="container py-4">
+<div class="container rf-workspace">
     <div class="row justify-content-center">
-        <div class="col-md-10">
-            <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h4 class="mb-0">
-                        <i class="fas fa-receipt me-2"></i>Detalles de Suscripción
-                    </h4>
-                    @if($tiene_suscripcion)
-                        <span class="badge bg-success fs-6">ACTIVA</span>
-                    @endif
+        <div class="col-lg-9">
+
+            <div class="rf-page-header">
+                <div>
+                    <span class="rf-eyebrow"><span class="rf-eyebrow-dot"></span>Facturación y Cuenta</span>
+                    <h1 class="rf-page-title">Detalles de Suscripción</h1>
                 </div>
-                <div class="card-body">
-                    
-                    @if($tiene_suscripcion && $suscripcion)
-                        <!-- Estado actual -->
-                        <div class="row mb-4">
-                            <div class="col-md-6">
-                                <div class="card border-success">
-                                    <div class="card-body">
-                                        <h6 class="card-title text-success">
-                                            <i class="fas fa-calendar-check me-2"></i>Periodo Actual
-                                        </h6>
-                                        <p class="mb-1">
-                                            <strong>Inicio:</strong> 
-                                            {{ $suscripcion->fecha_inicio->format('d/m/Y') }}
-                                        </p>
-                                        <p class="mb-1">
-                                            <strong>Fin:</strong> 
-                                            {{ $suscripcion->fecha_fin->format('d/m/Y') }}
-                                        </p>
-                                        <p class="mb-0">
-                                            <strong>Días restantes:</strong> 
-                                            <span class="badge bg-info">
-                                                {{ now()->diffInDays($suscripcion->fecha_fin) }} días
-                                            </span>
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="card border-primary">
-                                    <div class="card-body">
-                                        <h6 class="card-title text-primary">
-                                            <i class="fas fa-money-bill-wave me-2"></i>Información del Plan
-                                        </h6>
-                                        <p class="mb-1"><strong>Plan:</strong> {{ $suscripcion->plan }}</p>
-                                        <p class="mb-1"><strong>Precio:</strong> {{ number_format($suscripcion->precio, 2) }}€/mes</p>
-                                        <p class="mb-1"><strong>Periodo:</strong> {{ $suscripcion->intervalo ?? 'Mensual' }}</p>
-                                        <p class="mb-0"><strong>Estado:</strong> {{ $suscripcion->activa ? 'Activa' : 'Inactiva' }}</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- Historial de pagos -->
-                        <div class="mb-4">
-                            <h5 class="mb-3">
-                                <i class="fas fa-history me-2"></i>Historial de Pagos
-                            </h5>
-                            @if($pagos->count() > 0)
-                                <div class="table-responsive">
-                                    <table class="table table-hover">
-                                        <thead class="table-light">
-                                            <tr>
-                                                <th>Fecha</th>
-                                                <th>Periodo</th>
-                                                <th>Monto</th>
-                                                <th>Estado</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach($pagos as $pago)
-                                            <tr>
-                                                <td>{{ $pago->fecha_pago->format('d/m/Y H:i') }}</td>
-                                                <td>
-                                                    {{ $pago->fecha_inicio_periodo->format('d/m/Y') }} - 
-                                                    {{ $pago->fecha_fin_periodo->format('d/m/Y') }}
-                                                </td>
-                                                <td>{{ number_format($pago->monto_total, 2) }}€</td>
-                                                <td>
-                                                    <span class="badge bg-success">COMPLETADO</span>
-                                                </td>
-                                            </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            @else
-                                <div class="alert alert-info">
-                                    <i class="fas fa-info-circle me-2"></i>
-                                    No hay registros de pagos aún.
-                                </div>
-                            @endif
-                        </div>
-                        
-                        <!-- Acciones -->
-                        <div class="border-top pt-3">
-                            <button id="btnCancelarSuscripcion" class="btn btn-outline-danger">
-                                <i class="fas fa-ban me-2"></i>Cancelar Suscripción
-                            </button>
-                            <small class="text-muted d-block mt-2">
-                                <i class="fas fa-exclamation-triangle me-1"></i>
-                                La cancelación será efectiva al final del periodo actual.
-                            </small>
-                        </div>
-                        
-                    @else
-                        <!-- Sin suscripción activa -->
-                        <div class="text-center py-5">
-                            <div class="mb-4">
-                                <i class="fas fa-crown fa-4x text-muted mb-3"></i>
-                                <h4>No tienes una suscripción activa</h4>
-                                <p class="text-muted">
-                                    Suscríbete para acceder a todas las funciones premium
-                                </p>
-                            </div>
-                            <a href="{{ route('suscripciones.index') }}" class="btn btn-primary btn-lg">
-                                <i class="fas fa-credit-card me-2"></i>
-                                Suscribirse Ahora
-                            </a>
-                        </div>
-                    @endif
-                </div>
+                @if($tiene_suscripcion)
+                    <span class="rf-status-badge rf-status-success">Suscripción activa</span>
+                @endif
             </div>
+
+            @if($tiene_suscripcion && $suscripcion)
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="rf-panel">
+                            <div class="rf-kpi-label">Periodo vigente</div>
+                            <div class="d-flex flex-column gap-1 small mt-2">
+                                <div><span class="text-muted">Inicio:</span> <strong class="rf-mono">{{ $suscripcion->fecha_inicio->format('d/m/Y') }}</strong></div>
+                                <div><span class="text-muted">Renovación / Fin:</span> <strong class="rf-mono">{{ $suscripcion->fecha_fin->format('d/m/Y') }}</strong></div>
+                                <div class="mt-1">
+                                    <span class="rf-status-badge rf-status-neutral">
+                                        {{ now()->diffInDays($suscripcion->fecha_fin) }} días restantes
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="rf-panel">
+                            <div class="rf-kpi-label">Condiciones del plan</div>
+                            <div class="d-flex flex-column gap-1 small mt-2">
+                                <div><span class="text-muted">Plan:</span> <strong>{{ $suscripcion->plan }}</strong></div>
+                                <div><span class="text-muted">Importe:</span> <strong class="rf-tabular">{{ number_format($suscripcion->precio, 2) }} € / mes</strong></div>
+                                <div><span class="text-muted">Periodicidad:</span> <strong>{{ $suscripcion->intervalo ?? 'Mensual' }}</strong></div>
+                                <div><span class="text-muted">Estado:</span> <strong>{{ $suscripcion->activa ? 'Activa' : 'Inactiva' }}</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Historial de Pagos -->
+                <div class="rf-table-card mb-4">
+                    <div class="rf-table-meta">
+                        <span class="fw-semibold text-dark">Historial de pagos</span>
+                        <span>{{ $pagos->count() }} {{ $pagos->count() === 1 ? 'recibo' : 'recibos' }}</span>
+                    </div>
+
+                    @if($pagos->count() > 0)
+                        <div class="table-responsive">
+                            <table class="table rf-table">
+                                <thead>
+                                    <tr>
+                                        <th>Fecha de pago</th>
+                                        <th>Periodo facturado</th>
+                                        <th>Importe</th>
+                                        <th class="text-end">Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($pagos as $pago)
+                                        <tr>
+                                            <td class="rf-mono small">{{ $pago->fecha_pago->format('d/m/Y H:i') }}</td>
+                                            <td class="rf-mono small text-muted">
+                                                {{ $pago->fecha_inicio_periodo->format('d/m/Y') }} — {{ $pago->fecha_fin_periodo->format('d/m/Y') }}
+                                            </td>
+                                            <td class="fw-semibold rf-tabular">{{ number_format($pago->monto_total, 2) }} €</td>
+                                            <td class="text-end">
+                                                <span class="rf-status-badge rf-status-success">Completado</span>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @else
+                        <div class="p-4 text-center text-muted small">
+                            No constan recibos de pago registrados todavía.
+                        </div>
+                    @endif
+                </div>
+
+                <!-- Cancelación -->
+                <div class="rf-panel d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <div>
+                        <div class="fw-semibold small text-dark">Cancelar renovación automática</div>
+                        <div class="small text-muted">Conservarás el acceso completo hasta el final del periodo ya abonado.</div>
+                    </div>
+                    <button type="button" id="btnCancelarSuscripcion" class="btn btn-outline-danger btn-sm">
+                        Cancelar suscripción
+                    </button>
+                </div>
+            @else
+                <div class="rf-empty-state">
+                    <span class="rf-empty-icon"><i class="fas fa-receipt"></i></span>
+                    <h3>No tienes una suscripción activa</h3>
+                    <p>Consulta las condiciones del plan mensual profesional si necesitas activar las funciones sujetas a suscripción.</p>
+                    <a href="{{ route('suscripciones.index') }}" class="btn btn-primary">
+                        Ver plan de suscripción
+                    </a>
+                </div>
+            @endif
+
         </div>
     </div>
 </div>
@@ -134,40 +117,45 @@
 @push('scripts')
 @if($tiene_suscripcion)
 <script>
-document.getElementById('btnCancelarSuscripcion').addEventListener('click', function() {
-    if (!confirm('¿Estás seguro de que quieres cancelar tu suscripción?\n\nPodrás seguir usando las funciones premium hasta el final del periodo actual.')) {
-        return;
-    }
-    
-    const btn = this;
-    const originalText = btn.innerHTML;
-    
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Cancelando...';
-    btn.disabled = true;
-    
-    fetch('{{ route("suscripcion.cancelar") }}', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+document.addEventListener('DOMContentLoaded', function() {
+    var btnCancelar = document.getElementById('btnCancelarSuscripcion');
+    if (!btnCancelar) return;
+
+    btnCancelar.addEventListener('click', function() {
+        if (!confirm('¿Estás seguro de que deseas cancelar la renovación de tu suscripción?\n\nPodrás seguir utilizando todas las funciones hasta el final del periodo actual.')) {
+            return;
         }
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            alert(data.message);
-            location.reload();
-        } else {
-            alert(data.message || 'Error al cancelar');
+
+        var btn = this;
+        var originalText = btn.innerHTML;
+
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Cancelando...';
+        btn.disabled = true;
+
+        fetch('{{ route("suscripcion.cancelar") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            }
+        })
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert(data.message || 'Error al cancelar');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        })
+        .catch(function(error) {
+            console.error('Error:', error);
+            alert('Error de conexión');
             btn.innerHTML = originalText;
             btn.disabled = false;
-        }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        alert('Error de conexión');
-        btn.innerHTML = originalText;
-        btn.disabled = false;
+        });
     });
 });
 </script>

@@ -14,7 +14,24 @@
 
 *Proyecto personal Full-Stack concebido, diseñado y desarrollado íntegramente por **Jacobo Bemposta**. RedFPE nace para eliminar la fragmentación del sector de la Formación Profesional para el Empleo (FPE), ofreciendo una plataforma centralizada, transparente y sin intermediarios para la gestión académica y la búsqueda de talento docente.*
 
+<br>
+
+<img src="docs/screenshots/home.png" alt="Página principal de RedFPE" width="900">
+
 </div>
+
+---
+
+## 📑 Índice
+
+- [¿Qué es RedFPE?](#-qué-es-redfpe)
+- [Capturas de pantalla](#-capturas-de-pantalla)
+- [Pilares de la plataforma](#-pilares-de-la-plataforma)
+- [Sistema de diseño](#-sistema-de-diseño)
+- [Seguridad y arquitectura técnica](#-seguridad-y-arquitectura-técnica)
+- [Stack tecnológico](#️-stack-tecnológico-e-infraestructura)
+- [Roadmap e IA](#-roadmap--evolución-con-inteligencia-artificial)
+- [Propiedad intelectual](#-propiedad-intelectual-y-autoría)
 
 ---
 
@@ -45,6 +62,35 @@ El sector de los **Certificados de Profesionalidad y la Formación Profesional p
 
 ---
 
+## 📸 Capturas de Pantalla
+
+Cada perfil cuenta con su propia página de presentación y espacio de trabajo:
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/academias.png" alt="Espacio para academias"><br>
+      <sub><b>🏛️ Academias</b> — gestión académica y búsqueda de docentes</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/docentes.png" alt="Espacio para docentes"><br>
+      <sub><b>👨‍🏫 Docentes</b> — cartera de certificados y candidaturas</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/alumnos.png" alt="Espacio para alumnado"><br>
+      <sub><b>🎓 Alumnado</b> — buscador de cursos gratuito</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/login.png" alt="Inicio de sesión"><br>
+      <sub><b>🔐 Acceso</b> — email + contraseña o Google OAuth 2.0</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## 🌟 Pilares de la Plataforma
 
 ### 🏛️ 1. Panel para Academias y Centros de Formación
@@ -72,6 +118,17 @@ El sector de los **Certificados de Profesionalidad y la Formación Profesional p
 - **Gestión Curricular Completa**: CRUD jerárquico de Familias Profesionales, Certificados de Profesionalidad (con horas y nivel de cualificación), Módulos y Unidades Formativas.
 - **Control Dinámico de Monetización**: Interruptor global en tiempo real para activar o desactivar el sistema de suscripciones en toda la plataforma sin necesidad de tocar código.
 - **Analítica de Comunicaciones**: Panel estadístico con métricas y gráficos de actividad de correos enviados entre docentes, academias y alumnos, tasas de entrega y auditoría por contexto.
+
+---
+
+## 🎨 Sistema de Diseño
+
+La interfaz se ha rediseñado por completo sobre un **sistema de diseño propio** (`public/css/redfpe.css`), con una dirección visual *editorial institucional*: sobria, legible y pensada para el uso diario en centros de formación.
+
+- **Tokens CSS centralizados** (`--rf-*`): paleta, tipografía, bordes, radios y sombras definidos una sola vez y reutilizados en todas las vistas.
+- **Layout maestro único** (`layouts/app.blade.php`) compartido por las páginas públicas, la autenticación y los paneles de academia, docente, alumno y administración.
+- **Componentes coherentes**: cabeceras de sección, tarjetas, insignias de estado, formularios y tablas con el mismo lenguaje visual en toda la plataforma.
+- **Responsive** y accesible: contraste cuidado, estados de foco visibles y maquetación adaptada a móvil.
 
 ---
 

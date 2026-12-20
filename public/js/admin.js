@@ -3,13 +3,21 @@
 // (sin inline event handlers para cumplir con CSP)
 // =====================================================
 
-// 1. Registrar listeners de acordeón
+// 1. Registrar listeners de acordeón y switch de suscripciones
 document.querySelectorAll('.accordion-collapse').forEach(collapse => {
     collapse.addEventListener('shown.bs.collapse', function () {
         const familiaId = this.id.replace('familiaCollapse', '');
         loadCursos(familiaId);
     });
 });
+
+const switchSuscripciones = document.getElementById('sistemaSuscripciones');
+if (switchSuscripciones) {
+    switchSuscripciones.removeAttribute('onchange');
+    switchSuscripciones.addEventListener('change', function () {
+        toggleSistemaSuscripciones(this);
+    });
+}
 
 // 2. Listeners para modales genéricos
 const editModal = document.getElementById('editarCursoModal');
@@ -60,19 +68,15 @@ if (addUnidadModal) {
 // =============================================
 window.loadCursos = function(familiaId) {
     const container = document.getElementById(`cursos-container-${familiaId}`);
-    if (!container) {
-        console.error('❌ Contenedor no encontrado');
-        return;
-    }
-    if (container.dataset.loaded === 'true') {
+    if (!container || container.dataset.loaded === 'true') {
         return;
     }
 
     const url = container.dataset.url;
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
     container.innerHTML = `
-        <div class="spinner-wrapper">
-            <div class="spinner-border text-primary" role="status">
+        <div class="d-flex justify-content-center py-3">
+            <div class="spinner-border spinner-border-sm text-secondary" role="status">
                 <span class="visually-hidden">Cargando cursos...</span>
             </div>
         </div>
@@ -96,23 +100,24 @@ window.loadCursos = function(familiaId) {
     .then(cursos => {
         if (!Array.isArray(cursos)) throw new Error('Respuesta no es array');
         if (cursos.length === 0) {
-            container.innerHTML = `<div class="alert alert-info text-center"><i class="fas fa-info-circle"></i> No hay cursos en esta familia.</div>`;
+            container.innerHTML = `<div class="p-3 text-center text-muted small">No hay cursos registrados en esta familia profesional.</div>`;
         } else {
-            // Generar HTML SIN onclick y SIN confirm en línea
             container.innerHTML = cursos.map(curso => `
-                <div class="curso-item card mb-3" data-curso-id="${curso.id}">
-                    <div class="card-header bg-light curso-header" data-curso-id="${curso.id}">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div class="curso-title">
-                                <i class="fas fa-book me-2"></i>
-                                <strong>${curso.codigo}</strong> - ${curso.nombre}
-                                <span class="badge bg-secondary ms-2">${curso.horas || 0}h</span>
-                                <span class="badge bg-info ms-2">${curso.modulos_count || 0} módulos</span>
-                                <i class="fas fa-chevron-down ms-2 toggle-icon" id="toggle-icon-${curso.id}"></i>
+                <div class="curso-item card mb-2" data-curso-id="${curso.id}">
+                    <div class="card-header py-2 px-3 curso-header" data-curso-id="${curso.id}" style="cursor:pointer;">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="rf-code">${curso.codigo}</span>
+                                <span class="fw-semibold small text-dark">${curso.nombre}</span>
+                                <span class="rf-status-badge rf-status-neutral">${curso.horas || 0} h</span>
+                                <span class="rf-status-badge rf-status-neutral">${curso.modulos_count || 0} módulos</span>
+                                <i class="fas fa-chevron-down text-muted small ms-1 toggle-icon" id="toggle-icon-${curso.id}"></i>
                             </div>
-                            <div class="btn-group">
-                                <button class="btn btn-sm btn-outline-warning" 
-                                        data-bs-toggle="modal" 
+                            <div class="rf-row-actions">
+                                <button type="button"
+                                        class="btn rf-icon-btn"
+                                        title="Editar curso"
+                                        data-bs-toggle="modal"
                                         data-bs-target="#editarCursoModal"
                                         data-curso-id="${curso.id}"
                                         data-codigo="${curso.codigo}"
@@ -120,51 +125,46 @@ window.loadCursos = function(familiaId) {
                                         data-cualificacion="${curso.cualificacion || ''}"
                                         data-horas="${curso.horas || ''}"
                                         data-familia-id="${curso.familia_profesional_id}">
-                                    <i class="fas fa-edit"></i> Editar
+                                    <i class="fas fa-pen"></i>
                                 </button>
                                 <form action="/admin/cursos/${curso.id}" method="POST" class="d-inline delete-curso-form">
                                     <input type="hidden" name="_token" value="${csrfToken}">
                                     <input type="hidden" name="_method" value="DELETE">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <button type="submit" class="btn rf-icon-btn rf-icon-btn-danger" title="Eliminar curso">
                                         <i class="fas fa-trash"></i>
                                     </button>
                                 </form>
                             </div>
                         </div>
                     </div>
-                    <div class="card-body modulos-body" id="modulos-body-${curso.id}" style="display: none;">
-                        <h6 class="border-bottom pb-2"><i class="fas fa-list-ul me-2"></i>Módulos <span class="badge bg-info">${curso.modulos_count || 0}</span></h6>
-                        <div id="modulos-container-${curso.id}" class="modulos-container">
-                            <div class="spinner-wrapper" style="padding:1rem 0;">
-                                <div class="spinner-border spinner-border-sm text-secondary"></div>
-                            </div>
-                        </div>
-                        <div class="mt-3">
-                            <button class="btn btn-primary btn-sm" 
-                                    data-bs-toggle="modal" 
+                    <div class="card-body modulos-body p-3 border-top" id="modulos-body-${curso.id}" style="display: none; background-color: var(--rf-bg-canvas);">
+                        <div class="d-flex justify-content-between align-items-center pb-2 mb-2 border-bottom">
+                            <span class="small fw-semibold text-muted text-uppercase">Módulos formativos (${curso.modulos_count || 0})</span>
+                            <button type="button"
+                                    class="btn btn-primary btn-sm"
+                                    data-bs-toggle="modal"
                                     data-bs-target="#agregarModuloModal"
                                     data-curso-id="${curso.id}">
-                                <i class="fas fa-plus"></i> Añadir Módulo
+                                <i class="fas fa-plus"></i>Añadir módulo
                             </button>
+                        </div>
+                        <div id="modulos-container-${curso.id}" class="modulos-container">
+                            <div class="d-flex justify-content-center py-2">
+                                <div class="spinner-border spinner-border-sm text-secondary"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
             `).join('');
 
-            // --- Asignar event listeners a los elementos dinámicos ---
-
-            // 3a. Toggle de módulos al hacer click en .curso-header (ignorando botones/formularios)
             container.querySelectorAll('.curso-header').forEach(header => {
                 header.addEventListener('click', function(e) {
                     if (e.target.closest('button, form, a')) return;
                     const cursoId = this.dataset.cursoId;
-                    if (cursoId) {
-                        toggleModulos(cursoId);
-                    }
+                    if (cursoId) toggleModulos(cursoId);
                 });
             });
 
-            // 3b. Confirmación para eliminar curso
             container.querySelectorAll('.delete-curso-form').forEach(form => {
                 form.addEventListener('submit', function(e) {
                     if (!confirm('¿Estás seguro de eliminar este curso?')) {
@@ -176,14 +176,13 @@ window.loadCursos = function(familiaId) {
         container.dataset.loaded = 'true';
     })
     .catch(error => {
-        console.error('❌ Error en loadCursos:', error);
+        console.error('Error en loadCursos:', error);
         container.innerHTML = `
-            <div class="alert alert-danger text-center">
-                <i class="fas fa-exclamation-triangle"></i> Error al cargar los cursos.<br>
-                <small>${error.message}</small>
+            <div class="alert alert-danger text-center mb-0">
+                Error al cargar los cursos: <small>${error.message}</small>
                 <div class="mt-2">
-                    <button class="btn btn-sm btn-warning retry-load-cursos-btn" data-familia-id="${familiaId}">
-                        <i class="fas fa-redo"></i> Reintentar
+                    <button type="button" class="btn btn-sm btn-secondary retry-load-cursos-btn" data-familia-id="${familiaId}">
+                        <i class="fas fa-rotate"></i>Reintentar
                     </button>
                 </div>
             </div>
@@ -223,7 +222,7 @@ window.loadModulos = function(cursoId) {
     const url = `/admin/cursos/${cursoId}/modulos`;
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
-    container.innerHTML = `<div class="spinner-wrapper" style="padding:1rem 0;"><div class="spinner-border spinner-border-sm text-secondary"></div></div>`;
+    container.innerHTML = `<div class="d-flex justify-content-center py-2"><div class="spinner-border spinner-border-sm text-secondary"></div></div>`;
 
     fetch(url, {
         headers: {
@@ -239,47 +238,45 @@ window.loadModulos = function(cursoId) {
     .then(modulos => {
         if (!Array.isArray(modulos)) throw new Error('Respuesta no es array');
         if (modulos.length === 0) {
-            container.innerHTML = `<p class="text-muted">Este curso no tiene módulos.</p>`;
+            container.innerHTML = `<p class="text-muted small mb-0">Este curso no tiene módulos asignados todavía.</p>`;
         } else {
-            // Generar HTML SIN onclick
             container.innerHTML = modulos.map(modulo => {
                 const deleteUrl = `/admin/cursos/${cursoId}/modulos/${modulo.id}`;
                 return `
-                    <div class="modulo-item border rounded p-3 mb-2" data-modulo-id="${modulo.id}">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <div>
-                                <strong>${modulo.codigo} - ${modulo.nombre}</strong>
-                                <span class="badge bg-light text-dark ms-2">${modulo.horas || 0}h</span>
-                                <span class="badge bg-info ms-2">${modulo.unidades_count || 0} unidades</span>
+                    <div class="modulo-item bg-white border rounded p-3 mb-2" data-modulo-id="${modulo.id}">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="rf-code">${modulo.codigo}</span>
+                                <span class="fw-medium small text-dark">${modulo.nombre}</span>
+                                <span class="rf-status-badge rf-status-neutral">${modulo.horas || 0} h</span>
+                                <span class="rf-status-badge rf-status-neutral">${modulo.unidades_count || 0} unidades</span>
                             </div>
-                            <div class="btn-group">
-                                <button type="button" class="btn btn-sm btn-outline-primary" 
-                                        data-bs-toggle="modal" 
+                            <div class="rf-row-actions">
+                                <button type="button"
+                                        class="btn btn-secondary btn-sm"
+                                        data-bs-toggle="modal"
                                         data-bs-target="#agregarUnidadModal"
                                         data-modulo-id="${modulo.id}">
-                                    <i class="fas fa-plus"></i> Unidad
+                                    <i class="fas fa-plus"></i>Unidad
                                 </button>
                                 <form action="${deleteUrl}" method="POST" class="d-inline delete-modulo-form">
                                     <input type="hidden" name="_token" value="${csrfToken}">
                                     <input type="hidden" name="_method" value="DELETE">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <button type="submit" class="btn rf-icon-btn rf-icon-btn-danger" title="Eliminar módulo">
                                         <i class="fas fa-trash"></i>
                                     </button>
                                 </form>
                             </div>
                         </div>
                         <div id="unidades-container-${modulo.id}" class="unidades-container mt-2">
-                            <button class="btn btn-outline-secondary btn-sm load-unidades-btn" data-modulo-id="${modulo.id}">
-                                <i class="fas fa-sync"></i> Cargar Unidades
+                            <button type="button" class="btn btn-secondary btn-sm load-unidades-btn" data-modulo-id="${modulo.id}">
+                                <i class="fas fa-list-ul"></i>Ver unidades formativas
                             </button>
                         </div>
                     </div>
                 `;
             }).join('');
 
-            // --- Asignar event listeners ---
-
-            // 4a. Eliminar módulo con confirmación
             container.querySelectorAll('.delete-modulo-form').forEach(form => {
                 form.addEventListener('submit', function(e) {
                     if (!confirm('¿Estás seguro de eliminar este módulo?')) {
@@ -288,21 +285,18 @@ window.loadModulos = function(cursoId) {
                 });
             });
 
-            // 4b. Botón "Cargar Unidades"
             container.querySelectorAll('.load-unidades-btn').forEach(btn => {
                 btn.addEventListener('click', function() {
                     const moduloId = this.dataset.moduloId;
-                    if (moduloId) {
-                        loadUnidades(moduloId);
-                    }
+                    if (moduloId) loadUnidades(moduloId);
                 });
             });
         }
         container.dataset.loaded = 'true';
     })
     .catch(error => {
-        console.error('❌ Error cargando módulos:', error);
-        container.innerHTML = `<div class="alert alert-danger">Error: ${error.message}</div>`;
+        console.error('Error cargando módulos:', error);
+        container.innerHTML = `<div class="alert alert-danger mb-0">Error: ${error.message}</div>`;
     });
 };
 
@@ -315,7 +309,7 @@ window.loadUnidades = function(moduloId) {
     const url = `/admin/modulos/${moduloId}/unidades`;
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
-    container.innerHTML = `<div class="spinner-wrapper" style="padding:0.5rem 0;"><div class="spinner-border spinner-border-sm text-secondary"></div></div>`;
+    container.innerHTML = `<div class="py-1"><div class="spinner-border spinner-border-sm text-secondary"></div></div>`;
 
     fetch(url, {
         headers: {
@@ -331,20 +325,23 @@ window.loadUnidades = function(moduloId) {
     .then(unidades => {
         if (!Array.isArray(unidades)) throw new Error('Respuesta no es array');
         if (unidades.length === 0) {
-            container.innerHTML = `<p class="text-muted"><small>No hay unidades formativas</small></p>`;
+            container.innerHTML = `<p class="text-muted small mb-0">Sin unidades formativas.</p>`;
         } else {
             const sorted = unidades.sort((a,b) => (a.codigo||'').localeCompare(b.codigo||''));
             container.innerHTML = `
-                <div>
-                    <strong class="text-muted">Unidades formativas:</strong>
-                    <ul class="list-group mt-1">
+                <div class="pt-2 border-top">
+                    <ul class="list-group list-group-flush">
                         ${sorted.map(u => `
-                            <li class="list-group-item d-flex justify-content-between align-items-center py-2">
-                                <span><strong>${u.codigo}</strong> - ${u.nombre} <span class="badge bg-light text-dark ms-2">${u.horas||0}h</span></span>
+                            <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-0 bg-transparent">
+                                <span class="small">
+                                    <span class="rf-code me-1">${u.codigo}</span>
+                                    ${u.nombre}
+                                    <span class="text-muted ms-1">(${u.horas || 0} h)</span>
+                                </span>
                                 <form action="/admin/unidades/${u.id}" method="POST" class="d-inline delete-unidad-form">
                                     <input type="hidden" name="_token" value="${csrfToken}">
                                     <input type="hidden" name="_method" value="DELETE">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <button type="submit" class="btn rf-icon-btn rf-icon-btn-danger" title="Eliminar unidad">
                                         <i class="fas fa-trash"></i>
                                     </button>
                                 </form>
@@ -354,7 +351,6 @@ window.loadUnidades = function(moduloId) {
                 </div>
             `;
 
-            // Confirmación para eliminar unidad
             container.querySelectorAll('.delete-unidad-form').forEach(form => {
                 form.addEventListener('submit', function(e) {
                     if (!confirm('¿Estás seguro de eliminar esta unidad?')) {
@@ -366,8 +362,8 @@ window.loadUnidades = function(moduloId) {
         container.dataset.loaded = 'true';
     })
     .catch(error => {
-        console.error('❌ Error cargando unidades:', error);
-        container.innerHTML = `<div class="alert alert-danger">Error: ${error.message}</div>`;
+        console.error('Error cargando unidades:', error);
+        container.innerHTML = `<div class="alert alert-danger mb-0">Error: ${error.message}</div>`;
     });
 };
 
@@ -376,8 +372,10 @@ window.loadUnidades = function(moduloId) {
 // =============================================
 window.toggleSistemaSuscripciones = function(checkbox) {
     const estado = document.getElementById('estadoActual');
-    estado.textContent = 'CAMBIO...';
-    estado.className = 'badge bg-warning ms-2';
+    if (estado) {
+        estado.textContent = 'ACTUALIZANDO...';
+        estado.className = 'rf-status-badge rf-status-warning';
+    }
     checkbox.disabled = true;
 
     fetch('/admin/toggle-suscripciones', {
@@ -391,30 +389,35 @@ window.toggleSistemaSuscripciones = function(checkbox) {
     .then(res => res.json())
     .then(data => {
         if (data.success) {
-            estado.textContent = checkbox.checked ? 'ACTIVO' : 'INACTIVO';
-            estado.className = `badge ms-2 ${checkbox.checked ? 'bg-success' : 'bg-secondary'}`;
-            mostrarNotificacion('Sistema ' + (checkbox.checked ? 'activado' : 'desactivado'), 'success');
-            setTimeout(() => location.reload(), 2000);
+            if (estado) {
+                estado.textContent = checkbox.checked ? 'ACTIVO' : 'INACTIVO';
+                estado.className = `rf-status-badge ${checkbox.checked ? 'rf-status-success' : 'rf-status-neutral'}`;
+            }
+            mostrarNotificacion('Sistema de suscripciones ' + (checkbox.checked ? 'activado' : 'desactivado'), 'success');
+            setTimeout(() => location.reload(), 1500);
         } else {
             throw new Error(data.message || 'Error');
         }
     })
     .catch(error => {
         checkbox.checked = !checkbox.checked;
-        estado.textContent = checkbox.checked ? 'ACTIVO' : 'INACTIVO';
-        estado.className = `badge ms-2 ${checkbox.checked ? 'bg-success' : 'bg-secondary'}`;
-        mostrarNotificacion('Error: ' + error.message, 'error');
+        if (estado) {
+            estado.textContent = checkbox.checked ? 'ACTIVO' : 'INACTIVO';
+            estado.className = `rf-status-badge ${checkbox.checked ? 'rf-status-success' : 'rf-status-neutral'}`;
+        }
+        mostrarNotificacion('Error: ' + error.message, 'danger');
     })
     .finally(() => checkbox.disabled = false);
 };
 
 window.mostrarNotificacion = function(mensaje, tipo) {
+    const alertType = tipo === 'error' ? 'danger' : tipo;
     const div = document.createElement('div');
-    div.className = `alert alert-${tipo} alert-dismissible fade show position-fixed`;
-    div.style.top = '20px';
+    div.className = `alert alert-${alertType} alert-dismissible fade show position-fixed`;
+    div.style.top = '80px';
     div.style.right = '20px';
     div.style.zIndex = '9999';
-    div.innerHTML = `${mensaje} <button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+    div.innerHTML = `${mensaje} <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>`;
     document.body.appendChild(div);
     setTimeout(() => div.remove(), 3000);
 };

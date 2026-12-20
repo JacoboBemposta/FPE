@@ -1,178 +1,142 @@
 @extends('layouts.app')
 
-@section('styles')
-<style>
-/* Estilos para mejorar la jerarquía visual */
-.curso-header {
-    font-size: 1.1rem !important;
-    padding: 0.75rem 1rem !important;
-    cursor: pointer;
-}
-.curso-title {
-    font-size: 1rem;
-    font-weight: 600;
-}
-.modulo-container {
-    margin-left: 1.5rem;
-    border-left: 3px solid #e9ecef;
-    padding-left: 1rem;
-}
-.modulo-item {
-    background-color: #f8f9fa;
-    border: 1px solid #dee2e6 !important;
-}
-.unidades-container {
-    margin-left: 1rem;
-}
-.badge-sm {
-    font-size: 0.75em;
-    padding: 0.25em 0.5em;
-}
-.accordion-body {
-    padding: 1rem 1.25rem;
-}
-.card-body {
-    padding: 1rem;
-}
-.familia-profesional { font-size: 1.2rem; font-weight: 600; }
-.curso-profesional { font-size: 1rem; font-weight: 500; }
-.modulo-profesional { font-size: 1rem; font-weight: 400; }
-.unidad-profesional { font-size: 0.9rem; }
-.accordion-button:not(.collapsed) {
-    background-color: #e7f1ff;
-}
-.curso-item {
-    transition: all 0.2s ease;
-}
-.curso-item:hover {
-    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-}
-.spinner-wrapper {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 2rem 0;
-}
-</style>
-@endsection
+@section('title', 'Panel de Administración — RedFPE')
 
 @section('content')
-<div class="container py-4">
-    <!-- Tarjeta de estadísticas -->
-    <div class="card mb-3">
-        <div class="card-header">
-            <h5><i class="fas fa-envelope"></i> Estadísticas de Emails</h5>
+<div class="container rf-workspace">
+
+    <!-- Cabecera -->
+    <div class="rf-page-header">
+        <div>
+            <span class="rf-eyebrow"><span class="rf-eyebrow-dot"></span>Administración General</span>
+            <h1 class="rf-page-title">Catálogo y Configuración del Sistema</h1>
+            <p class="rf-page-subtitle">Gestiona Familias Profesionales, Certificados, Módulos, Unidades Formativas y el estado de suscripciones.</p>
         </div>
-        <div class="card-body">
-            <p>Consulta las estadísticas de la plataforma:</p>
-            <a href="{{ route('admin.stats') }}" class="btn btn-primary">
-                <i class="fas fa-chart-bar"></i> Ver Estadísticas
+
+        <div class="rf-toolbar-actions">
+            <a href="{{ route('admin.stats') }}" class="btn btn-outline-primary btn-sm">
+                <i class="fas fa-chart-line"></i>Estadísticas
             </a>
+            <a href="{{ route('admin.stripe.sync') }}" class="btn btn-secondary btn-sm">
+                <i class="fas fa-rotate"></i>Stripe Sync
+            </a>
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#crearFamiliaModal">
+                <i class="fas fa-plus"></i>Nueva Familia
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#crearCursoModal">
+                <i class="fas fa-plus"></i>Nuevo Curso
+            </button>
         </div>
     </div>
 
-    <!-- Tarjeta de suscripciones -->
-    <div class="card mb-3">
-        <div class="card-body">
-            <h5 class="card-title">Sistema de Suscripciones</h5>
-            <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" 
-                       id="sistemaSuscripciones" 
-                       {{ $sistema_suscripciones_activo ? 'checked' : '' }}
-                       onchange="toggleSistemaSuscripciones(this)">
-                <label class="form-check-label" for="sistemaSuscripciones">
-                    Activar sistema de suscripciones
-                </label>
-            </div>
-            <small class="text-muted">
-                Cuando activo, los usuarios necesitan suscripción para contactar.
-                <span id="estadoActual" class="badge ms-2 {{ $sistema_suscripciones_activo ? 'bg-success' : 'bg-secondary' }}">
-                    {{ $sistema_suscripciones_activo ? 'ACTIVO' : 'INACTIVO' }}
-                </span>
-            </small>
-        </div>
-    </div>
-
-    <h1>Administración de Cursos</h1>
-
-    <!-- Botones para crear -->
-    <div class="mb-4">
-        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#crearFamiliaModal">
-            <i class="fas fa-plus"></i> Crear Familia Profesional
-        </button>
-        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#crearCursoModal">
-            <i class="fas fa-plus"></i> Crear Curso
-        </button>
-    </div>
-
-    <!-- Acordeón de familias -->
-    <div class="accordion" id="familiasAccordion">
-        @foreach($familiasProfesionales as $familia)
-        <div class="accordion-item">
-            <h2 class="accordion-header" id="familiaHeading{{ $familia->id }}">
-                <button class="accordion-button collapsed" type="button"
-                    data-bs-toggle="collapse" 
-                    data-bs-target="#familiaCollapse{{ $familia->id }}"
-                    aria-expanded="false" 
-                    aria-controls="familiaCollapse{{ $familia->id }}">
-                    <span class="d-flex justify-content-between align-items-center w-100">
-                        <span>
-                            <strong>{{ $familia->codigo }}</strong> - {{ $familia->nombre }}
+    <!-- Barra de Control Rápido (Suscripciones + Métricas) -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-7">
+            <div class="rf-panel d-flex flex-wrap align-items-center justify-content-between gap-3 py-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="fw-semibold text-dark">Sistema de suscripciones</span>
+                        <span id="estadoActual" class="rf-status-badge {{ $sistema_suscripciones_activo ? 'rf-status-success' : 'rf-status-neutral' }}">
+                            {{ $sistema_suscripciones_activo ? 'ACTIVO' : 'INACTIVO' }}
                         </span>
-                        <span class="badge bg-primary ms-3">{{ $familia->cursos_count ?? 0 }} cursos</span>
-                    </span>
-                </button>
-            </h2>
+                    </div>
+                    <div class="small text-muted">
+                        Cuando está activo, academias y docentes requieren suscripción vigente para iniciar contactos.
+                    </div>
+                </div>
 
-            <div id="familiaCollapse{{ $familia->id }}" 
-                 class="accordion-collapse collapse" 
-                 aria-labelledby="familiaHeading{{ $familia->id }}" 
-                 data-bs-parent="#familiasAccordion">
-                <div class="accordion-body">
-                    <!-- Usamos URL directa: /admin/familias/{id}/cursos -->
-                    <div id="cursos-container-{{ $familia->id }}" 
-                         class="cursos-container"
-                         data-url="{{ url('/admin/familias/'.$familia->id.'/cursos') }}">
-                        <div class="spinner-wrapper">
-                            <div class="spinner-border text-primary" role="status">
-                                <span class="visually-hidden">Cargando cursos...</span>
+                <div class="form-check form-switch m-0">
+                    <input class="form-check-input"
+                           type="checkbox"
+                           role="switch"
+                           id="sistemaSuscripciones"
+                           style="width: 2.6em; height: 1.35em; cursor: pointer;"
+                           {{ $sistema_suscripciones_activo ? 'checked' : '' }}>
+                    <label class="form-check-label visually-hidden" for="sistemaSuscripciones">
+                        Activar sistema de suscripciones
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="rf-panel d-flex align-items-center justify-content-between gap-3 py-3">
+                <div>
+                    <div class="fw-semibold text-dark mb-1">Monitorización y correos</div>
+                    <div class="small text-muted">Consulta métricas de usuarios, ingresos y trazabilidad de emails.</div>
+                </div>
+                <a href="{{ route('admin.stats') }}" class="btn btn-secondary btn-sm flex-shrink-0">
+                    Abrir panel <i class="fas fa-arrow-right ms-1" style="font-size: 0.72rem;"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Acordeón de Familias Profesionales -->
+    <div class="accordion rf-accordion d-flex flex-column gap-2" id="familiasAccordion">
+        @foreach($familiasProfesionales as $familia)
+            <div class="accordion-item mb-0">
+                <h2 class="accordion-header" id="familiaHeading{{ $familia->id }}">
+                    <button class="accordion-button collapsed"
+                            type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#familiaCollapse{{ $familia->id }}"
+                            aria-expanded="false"
+                            aria-controls="familiaCollapse{{ $familia->id }}">
+                        <span class="d-flex justify-content-between align-items-center w-100 pe-3">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="rf-code">{{ $familia->codigo }}</span>
+                                <span>{{ $familia->nombre }}</span>
+                            </span>
+                            <span class="rf-status-badge rf-status-neutral">{{ $familia->cursos_count ?? 0 }} cursos</span>
+                        </span>
+                    </button>
+                </h2>
+
+                <div id="familiaCollapse{{ $familia->id }}"
+                     class="accordion-collapse collapse"
+                     aria-labelledby="familiaHeading{{ $familia->id }}"
+                     data-bs-parent="#familiasAccordion">
+                    <div class="accordion-body" style="background-color: var(--rf-bg-canvas);">
+                        <div id="cursos-container-{{ $familia->id }}"
+                             class="cursos-container"
+                             data-url="{{ url('/admin/familias/'.$familia->id.'/cursos') }}">
+                            <div class="d-flex justify-content-center py-4">
+                                <div class="spinner-border spinner-border-sm text-secondary" role="status">
+                                    <span class="visually-hidden">Cargando cursos...</span>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
         @endforeach
     </div>
 </div>
 
-<!-- ========================================== -->
-<!-- MODALES GENÉRICOS (reutilizables)          -->
-<!-- ========================================== -->
-
 <!-- Modal Crear Familia -->
-<div class="modal fade" id="crearFamiliaModal" tabindex="-1">
-    <div class="modal-dialog">
+<div class="modal fade" id="crearFamiliaModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form action="{{ route('admin.familias-profesionales.store') }}" method="POST">
                 @csrf
                 <div class="modal-header">
                     <h5 class="modal-title">Nueva Familia Profesional</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label">Código</label>
-                        <input type="text" name="codigo" class="form-control" required>
+                        <input type="text" name="codigo" class="form-control" placeholder="Ej.: ADG" required>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Nombre</label>
-                        <input type="text" name="nombre" class="form-control" required>
+                    <div>
+                        <label class="form-label">Denominación</label>
+                        <input type="text" name="nombre" class="form-control" placeholder="Ej.: Administración y Gestión" required>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                    <button type="submit" class="btn btn-primary">Guardar</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar familia</button>
                 </div>
             </form>
         </div>
@@ -180,167 +144,174 @@
 </div>
 
 <!-- Modal Crear Curso -->
-<div class="modal fade" id="crearCursoModal" tabindex="-1">
-    <div class="modal-dialog">
+<div class="modal fade" id="crearCursoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form action="{{ route('admin.cursos.store') }}" method="POST">
                 @csrf
                 <div class="modal-header">
-                    <h5 class="modal-title">Nuevo Curso</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <h5 class="modal-title">Nuevo Certificado / Curso</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label">Familia Profesional</label>
-                        <select name="familia_profesional_id" class="form-control" required>
+                        <select name="familia_profesional_id" class="form-select" required>
                             @foreach($familiasProfesionales as $familia)
-                                <option value="{{ $familia->id }}">{{ $familia->codigo }} - {{ $familia->nombre }}</option>
+                                <option value="{{ $familia->id }}">{{ $familia->codigo }} — {{ $familia->nombre }}</option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Código</label>
-                        <input type="text" name="codigo" class="form-control" required>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Código</label>
+                            <input type="text" name="codigo" class="form-control" placeholder="Ej.: ADGD0108" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Horas totales</label>
+                            <input type="number" name="horas" class="form-control" placeholder="Ej.: 630">
+                        </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Nombre</label>
+                        <label class="form-label">Denominación</label>
                         <input type="text" name="nombre" class="form-control" required>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Cualificación</label>
-                        <input type="text" name="cualificacion" class="form-control">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Horas totales</label>
-                        <input type="number" name="horas" class="form-control">
+                    <div>
+                        <label class="form-label">Cualificación de referencia</label>
+                        <input type="text" name="cualificacion" class="form-control" placeholder="Ej.: ADG308_3">
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                    <button type="submit" class="btn btn-success">Guardar</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar curso</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<!-- Modal Editar Curso (genérico) -->
-<div class="modal fade" id="editarCursoModal" tabindex="-1">
-    <div class="modal-dialog">
+<!-- Modal Editar Curso -->
+<div class="modal fade" id="editarCursoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form id="editarCursoForm" method="POST" action="">
                 @csrf
                 @method('PUT')
                 <div class="modal-header">
-                    <h5 class="modal-title">Editar Curso</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <h5 class="modal-title">Editar Certificado / Curso</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
                     <input type="hidden" name="curso_id" id="editCursoId">
                     <div class="mb-3">
                         <label class="form-label">Familia Profesional</label>
-                        <select name="familia_profesional_id" id="editCursoFamilia" class="form-control" required>
+                        <select name="familia_profesional_id" id="editCursoFamilia" class="form-select" required>
                             @foreach($familiasProfesionales as $familia)
-                                <option value="{{ $familia->id }}">{{ $familia->codigo }} - {{ $familia->nombre }}</option>
+                                <option value="{{ $familia->id }}">{{ $familia->codigo }} — {{ $familia->nombre }}</option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Código</label>
-                        <input type="text" name="codigo" id="editCursoCodigo" class="form-control" required>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Código</label>
+                            <input type="text" name="codigo" id="editCursoCodigo" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Horas totales</label>
+                            <input type="number" name="horas" id="editCursoHoras" class="form-control">
+                        </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Nombre</label>
+                        <label class="form-label">Denominación</label>
                         <input type="text" name="nombre" id="editCursoNombre" class="form-control" required>
                     </div>
-                    <div class="mb-3">
+                    <div>
                         <label class="form-label">Cualificación</label>
                         <input type="text" name="cualificacion" id="editCursoCualificacion" class="form-control" required>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Horas totales</label>
-                        <input type="number" name="horas" id="editCursoHoras" class="form-control">
-                    </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                    <button type="submit" class="btn btn-primary">Actualizar</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Actualizar curso</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<!-- Modal Agregar Módulo (genérico) -->
-<div class="modal fade" id="agregarModuloModal" tabindex="-1">
-    <div class="modal-dialog">
+<!-- Modal Agregar Módulo -->
+<div class="modal fade" id="agregarModuloModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form id="agregarModuloForm" method="POST" action="">
                 @csrf
                 <div class="modal-header">
-                    <h5 class="modal-title">Agregar Módulo</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <h5 class="modal-title">Añadir Módulo Formativo</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
                     <input type="hidden" name="curso_id" id="addModuloCursoId">
-                    <div class="mb-3">
-                        <label class="form-label">Código del Módulo</label>
-                        <input type="text" name="codigo" id="addModuloCodigo" class="form-control" required>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Código del módulo</label>
+                            <input type="text" name="codigo" id="addModuloCodigo" class="form-control" placeholder="Ej.: MF0231_3" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Horas</label>
+                            <input type="number" name="horas" id="addModuloHoras" class="form-control" required>
+                        </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Nombre del Módulo</label>
+                    <div>
+                        <label class="form-label">Denominación del módulo</label>
                         <input type="text" name="nombre" id="addModuloNombre" class="form-control" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Horas del Módulo</label>
-                        <input type="number" name="horas" id="addModuloHoras" class="form-control" required>
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary">Guardar Módulo</button>
+                    <button type="submit" class="btn btn-primary">Guardar módulo</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<!-- Modal Agregar Unidad (genérico) -->
-<div class="modal fade" id="agregarUnidadModal" tabindex="-1">
-    <div class="modal-dialog">
+<!-- Modal Agregar Unidad Formativa -->
+<div class="modal fade" id="agregarUnidadModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form id="agregarUnidadForm" method="POST" action="{{ route('admin.unidades.store') }}">
                 @csrf
                 <div class="modal-header">
-                    <h5 class="modal-title">Agregar Unidad Formativa</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <h5 class="modal-title">Añadir Unidad Formativa</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
                     <input type="hidden" name="modulo_id" id="addUnidadModuloId">
-                    <div class="mb-3">
-                        <label class="form-label">Código</label>
-                        <input type="text" name="codigo" id="addUnidadCodigo" class="form-control" required>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Código</label>
+                            <input type="text" name="codigo" id="addUnidadCodigo" class="form-control" placeholder="Ej.: UF0314" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Horas</label>
+                            <input type="number" name="horas" id="addUnidadHoras" class="form-control">
+                        </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Nombre</label>
+                    <div>
+                        <label class="form-label">Denominación</label>
                         <input type="text" name="nombre" id="addUnidadNombre" class="form-control" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Horas</label>
-                        <input type="number" name="horas" id="addUnidadHoras" class="form-control">
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-success">Guardar Unidad</button>
+                    <button type="submit" class="btn btn-primary">Guardar unidad</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
-
 @endsection
 
 @section('scripts')
-    <script src="{{ asset('public/js/admin.js?v=' . time()) }}"></script>
+    <script src="{{ asset('public/js/admin.js?v=2') }}"></script>
 @endsection

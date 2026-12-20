@@ -1,213 +1,133 @@
 @extends('layouts.app')
 
+@section('title', 'Mis Especialidades — Panel Docente')
+
 @section('content')
-<style>
-    .header-curso {
-        background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
-        color: white;
-        padding: 20px 0;
-        border-radius: 12px;
-        margin-bottom: 30px;
-        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
-        text-align: center;
-    }
-    .btn-custom {
-        border-radius: 25px;
-        padding: 10px 20px;
-        font-weight: 500;
-        transition: all 0.3s ease;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-    }
-    .btn-custom:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 10px rgba(0, 0, 0, 0.15);
-    }
-    .table-modern {
-        border-radius: 12px;
-        overflow: hidden;
-        box-shadow: 0 0 15px rgba(0, 0, 0, 0.05);
-    }
-    .table-modern thead {
-        background: linear-gradient(135deg, #0056b3 0%, #003d7a 100%);
-        color: white;
-    }
-    .table-modern th, .table-modern td {
-        vertical-align: middle;
-        padding: 14px 20px;
-    }
-    
-    .action-buttons {
-        display: flex;
-        gap: 10px;
-    }
-    .action-btn {
-        border-radius: 6px;
-        font-size: 0.85rem;
-        padding: 6px 14px;
-    }
-    .btn-edit {
-        background-color: #ffc107;
-        color: #212529;
-        border: none;
-    }
-    .btn-delete {
-        background-color: #dc3545;
-        color: white;
-        border: none;
-    }
-    
-    /* Estilos para alertas de suscripción */
-    .suscripcion-alert {
-        border-left: 5px solid;
-        border-radius: 8px;
-        padding: 15px 20px;
-        margin-bottom: 25px;
-    }
-    .suscripcion-alert-warning {
-        background-color: #fff3cd;
-        border-color: #ffc107;
-        color: #856404;
-    }
-    .suscripcion-alert-success {
-        background-color: #d4edda;
-        border-color: #28a745;
-        color: #155724;
-    }
-    
-    .empty-state {
-        text-align: center;
-        padding: 3rem 1rem;
-        color: #6c757d;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-        border: 1px solid rgba(0, 0, 0, 0.05);
-        border-radius: 0.75rem;
-        background-color: #f8f9fa;
-    }
-    .empty-state i {
-        font-size: 4rem;
-        margin-bottom: 1rem;
-        color: #dee2e6;
-    }
-    .empty-state .btn-primary {
-        background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
-        border: none;
-        border-radius: 25px;
-        padding: 10px 25px;
-        font-weight: 500;
-        transition: all 0.3s;
-    }
-    .empty-state .btn-primary:hover {
-        background: linear-gradient(135deg, #0056b3 0%, #004085 100%);
-        transform: translateY(-2px);
-        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
-    }
-</style>
+<div class="container rf-workspace">
 
-<div class="container mt-4">
-    <!-- Encabezado -->
-    <div class="header-curso">
-        <h1><i class="fas fa-book-open me-2"></i>Cursos que puedo impartir</h1>
+    <!-- Cabecera -->
+    <div class="rf-page-header">
+        <div>
+            <span class="rf-eyebrow"><span class="rf-eyebrow-dot"></span>Espacio Docente</span>
+            <h1 class="rf-page-title">Certificados que puedo impartir</h1>
+            <p class="rf-page-subtitle">Gestiona tu cartera de especialidades habilitadas y explora convocatorias próximas de academias.</p>
+        </div>
+
+        <div class="rf-toolbar-actions">
+            <a href="{{ route('profesor.cursos') }}" class="btn btn-primary btn-sm">
+                <i class="fas fa-plus"></i>Asignar Certificado
+            </a>
+            <a href="{{ route('profesor.ver_academias') }}" class="btn btn-outline-primary btn-sm">
+                <i class="fas fa-landmark"></i>Buscar Academias y Cursos
+            </a>
+        </div>
     </div>
 
-
-
-    <!-- Botones principales -->
-    <div class="d-flex justify-content-between mb-4">
-        <a href="{{ route('profesor.cursos') }}" class="btn btn-primary btn-custom">
-            <i class="fas fa-search me-2"></i>Buscar Cursos
-        </a>
-        <a href="{{ route('profesor.ver_academias') }}" class="btn btn-info btn-custom">
-            <i class="fas fa-school me-2"></i>Buscar Academias
-        </a>
-    </div>
-
-    <!-- Tabla de cursos -->
+    <!-- Tabla de cursos asignados al docente -->
     @if($misCursos && count($misCursos) > 0)
-    <div class="table-responsive">
-        <table class="table table-hover table-modern">
-            <thead>
-                <tr>
-                    <th>Código</th>
-                    <th>Curso</th>
-                    <th>Familia Profesional</th>
-                    <th>Horas</th>
-                    <th>Provincia</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach($misCursos as $cursoAcademico)
-                    <tr>
-                        <td>{{ $cursoAcademico->curso->codigo ?? 'N/A' }}</td>
-                        <td>{{ $cursoAcademico->curso->nombre ?? 'N/A' }}</td>
-                        <td>{{ $cursoAcademico->curso->familiaProfesional->nombre ?? 'N/A' }}</td>
-                        <td>{{ $cursoAcademico->curso->horas ?? 'N/A' }}</td>
-                        <td>{{ $cursoAcademico->provincia ?? 'N/A' }}</td>
-                        <td>
-                            <div class="action-buttons">
-                                <button class="btn btn-edit action-btn edit-btn"
-                                    data-id="{{ $cursoAcademico->id }}"
-                                    data-municipio="{{ $cursoAcademico->municipio }}"
-                                    data-provincia="{{ $cursoAcademico->provincia }}"
-                                    data-inicio="{{ $cursoAcademico->inicio }}"
-                                    data-fin="{{ $cursoAcademico->fin }}">
-                                    Editar
-                                </button>
-                                <form action="{{ route('profesor.curso.destroy', $cursoAcademico->id) }}" method="POST">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-delete action-btn">
-                                        Eliminar
-                                    </button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
+        <div class="rf-table-card">
+            <div class="rf-table-meta">
+                <span><strong>{{ count($misCursos) }}</strong> {{ count($misCursos) === 1 ? 'certificado asignado' : 'certificados asignados' }}</span>
+                <span class="small">Indica tu provincia para aparecer en las búsquedas territoriales de las academias</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table rf-table">
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Certificado / Curso</th>
+                            <th>Familia Profesional</th>
+                            <th>Horas</th>
+                            <th>Provincia</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($misCursos as $cursoAcademico)
+                            <tr>
+                                <td><span class="rf-code">{{ $cursoAcademico->curso->codigo ?? 'N/A' }}</span></td>
+                                <td class="fw-medium">{{ $cursoAcademico->curso->nombre ?? 'N/A' }}</td>
+                                <td class="text-muted">{{ $cursoAcademico->curso->familiaProfesional->nombre ?? '—' }}</td>
+                                <td class="rf-mono small text-muted">{{ $cursoAcademico->curso->horas ? $cursoAcademico->curso->horas . ' h' : '—' }}</td>
+                                <td>
+                                    @if($cursoAcademico->provincia)
+                                        <span class="rf-status-badge rf-status-neutral">{{ $cursoAcademico->provincia }}</span>
+                                    @else
+                                        <span class="rf-status-badge rf-status-warning">Sin provincia</span>
+                                    @endif
+                                </td>
+                                <td class="text-end">
+                                    <div class="rf-row-actions justify-content-end">
+                                        <button type="button"
+                                                class="btn rf-icon-btn edit-btn"
+                                                title="Editar provincia"
+                                                data-id="{{ $cursoAcademico->id }}"
+                                                data-municipio="{{ $cursoAcademico->municipio }}"
+                                                data-provincia="{{ $cursoAcademico->provincia }}"
+                                                data-inicio="{{ $cursoAcademico->inicio }}"
+                                                data-fin="{{ $cursoAcademico->fin }}">
+                                            <i class="fas fa-pen"></i>
+                                        </button>
+
+                                        <form action="{{ route('profesor.curso.destroy', $cursoAcademico->id) }}" method="POST" class="d-inline">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit"
+                                                    class="btn rf-icon-btn rf-icon-btn-danger btn-delete"
+                                                    title="Desvincular certificado">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
     @else
-    <div class="empty-state">
-        <i class="fas fa-folder-open"></i>
-        <h3 class="text-muted">No tienes cursos asignados</h3>
-        <p class="text-muted">Comienza buscando cursos que puedas impartir.</p>
-        <a href="{{ route('profesor.cursos') }}" class="btn btn-primary mt-3">
-            <i class="fas fa-search me-2"></i>Buscar Cursos
-        </a>
-    </div>
+        <div class="rf-empty-state">
+            <span class="rf-empty-icon"><i class="fas fa-chalkboard-teacher"></i></span>
+            <h3>Aún no has asignado certificados a tu perfil</h3>
+            <p>Selecciona los Certificados de Profesionalidad que estás cualificado para impartir para que las academias puedan encontrarte.</p>
+            <a href="{{ route('profesor.cursos') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i>Explorar catálogo y asignar
+            </a>
+        </div>
     @endif
 
-    <!-- Modal para editar -->
+    <!-- Modal para editar provincia -->
     <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
-      <div class="modal-dialog">
-         <div class="modal-content">
-             <div class="modal-header">
-                 <h5 class="modal-title" id="editModalLabel">Editar Curso</h5>
-                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-             </div>
-             <form id="editForm" method="POST" action="">
-                 @csrf
-                 @method('PUT')
-                 <div class="modal-body">
-                     <input type="hidden" id="curso_id" name="curso_id">
-                     <div class="mb-3">
-                         <label for="provincia" class="form-label">Provincia</label>
-                         <input type="text" class="form-control" id="provincia" name="provincia">
-                     </div>
-                 </div>
-                 <div class="modal-footer">
-                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                     <button type="submit" class="btn btn-primary">Guardar Cambios</button>
-                 </div>
-             </form>
-         </div>
-      </div>
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editModalLabel">Actualizar provincia de disponibilidad</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <form id="editForm" method="POST" action="">
+                    @csrf
+                    @method('PUT')
+                    <div class="modal-body">
+                        <input type="hidden" id="curso_id" name="curso_id">
+                        <div>
+                            <label for="provincia" class="form-label">Provincia</label>
+                            <input type="text" class="form-control" id="provincia" name="provincia" placeholder="Ej.: Madrid, Valencia, A Coruña...">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
-    <!-- Scripts -->
-    @push('scripts')
-        <script src="{{ asset('public/js/profesor.js') }}"></script>
-    @endpush
 </div>
+
+@push('scripts')
+    <script src="{{ asset('public/js/profesor.js?v=2') }}"></script>
+@endpush
 @endsection

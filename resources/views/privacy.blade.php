@@ -1,455 +1,199 @@
 @extends('layouts.app')
 
+@section('title', 'Política de Privacidad — RedFPE')
+
 @section('content')
-<div class="container py-5">
-    <!-- Header -->
-    <div class="row justify-content-center mb-5">
-        <div class="col-lg-10 text-center">
-            <h1 class="display-4 fw-bold mb-4" style="color: #3a0ca3;">
-                Política de <span style="background: linear-gradient(135deg, #4361ee, #3a0ca3); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Privacidad</span>
-            </h1>
-            <p class="lead fs-5 text-dark mb-4">
-                Transparencia total en el tratamiento de datos. Tu privacidad es nuestra prioridad.
+
+<section class="rf-subhero">
+    <div class="container">
+        <div class="rf-doc-wrap">
+            <span class="rf-eyebrow">
+                <span class="rf-eyebrow-dot" aria-hidden="true"></span>
+                Marco Legal y Protección de Datos (RGPD)
+            </span>
+            <h1 class="rf-subhero-title">Política de Privacidad</h1>
+            <p class="rf-subhero-lead mb-3">
+                Transparencia íntegra y minimización en el tratamiento de datos personales. Sin cookies publicitarias ni cesiones comerciales a terceros.
             </p>
-            <div class="d-flex justify-content-center align-items-center">
-                <div class="bg-primary rounded-circle p-3 me-3">
-                    <i class="fas fa-user-shield fa-2x text-white"></i>
-                </div>
-                <div class="text-start">
-                    <p class="mb-0"><strong>Última actualización:</strong> {{ date('d/m/Y') }}</p>
-                    <p class="mb-0"><small class="text-muted">Esta política se aplica a todos los usuarios de RedFPE</small></p>
-                </div>
+            <div class="small text-muted">
+                <strong>Última actualización:</strong> {{ date('d/m/Y') }} · Aplicable a todos los perfiles registrados en RedFPE.
             </div>
         </div>
     </div>
+</section>
 
-    <!-- Introducción -->
-    <div class="row justify-content-center mb-5">
-        <div class="col-lg-10">
-            <div class="card border-0 shadow-sm p-5 mb-4" style="border-radius: 20px; border-left: 5px solid #4361ee;">
-                <h3 class="fw-bold mb-4" style="color: #4361ee;">
-                    <i class="fas fa-info-circle me-2"></i>Introducción
-                </h3>
-                <p class="fs-5 text-dark mb-0">
-                    En <strong>RedFPE</strong> nos comprometemos a proteger tu privacidad y tus datos personales. 
-                    Esta política explica cómo recopilamos, utilizamos y protegemos la información que nos proporcionas, 
-                    siempre en cumplimiento con el Reglamento General de Protección de Datos (RGPD) y la legislación española.
+<section class="rf-workspace">
+    <div class="container">
+        <div class="rf-doc-wrap">
+
+            <!-- 1. Introducción -->
+            <div class="rf-doc-section">
+                <h2>1. Compromiso de privacidad</h2>
+                <p class="mb-0">
+                    En <strong>RedFPE</strong> protegemos la confidencialidad e integridad de tus datos personales en estricto cumplimiento del Reglamento General de Protección de Datos (RGPD - UE 2016/679) y de la Ley Orgánica 3/2018 de Protección de Datos Personales y garantía de los derechos digitales (LOPDGDD). Aplicamos de forma rigurosa el principio de <strong>minimización de datos</strong>, recabando únicamente la información indispensable para la operativa académica.
                 </p>
             </div>
-        </div>
-    </div>
 
-
-    <!-- Recopilación de datos -->
-    <div class="row justify-content-center mb-5">
-        <div class="col-lg-10">
-            <div class="card border-0 shadow-lg p-5 mb-4" style="border-radius: 20px;">
-                <h2 class="fw-bold mb-4" style="color: #3a0ca3;">
-                    <i class="fas fa-database me-2"></i>¿Qué datos recopilamos?
-                </h2>
-                <p class="fs-5 text-dark mb-4">
-                    Recopilamos únicamente la información estrictamente necesaria para proporcionarte nuestros servicios. 
-                    Nuestro principio fundamental es la <strong>minimización de datos</strong>.
+            <!-- 2. Datos recopilados -->
+            <div class="rf-doc-section">
+                <h2>2. ¿Qué datos recopilamos y con qué finalidad?</h2>
+                <p class="mb-3">
+                    La información tratada varía según el rol con el que operes dentro de la plataforma:
                 </p>
 
-                <!-- Tabla de recopilación de datos -->
-                <div class="table-responsive mt-4">
-                    <table class="table table-hover border" style="border-radius: 10px; overflow: hidden;">
-                        <thead style="background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%); color: white;">
-                            <tr>
-                                <th class="p-3">Tipo de Usuario</th>
-                                <th class="p-3">Datos Recopilados</th>
-                                <th class="p-3">Finalidad</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td class="p-3 fw-bold">Todos los usuarios</td>
-                                <td class="p-3">
-                                    <ul class="mb-0">
-                                        <li>Email</li>
-                                        <li>Contraseña (encriptada)</li>
-                                        <li>Nombre completo</li>
-                                    </ul>
-                                </td>
-                                <td class="p-3">
-                                    <ul class="mb-0">
-                                        <li>Autenticación y acceso</li>
-                                        <li>Comunicación esencial</li>
-                                        <li>Personalización de experiencia</li>
-                                    </ul>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="p-3 fw-bold">Academias</td>
-                                <td class="p-3">
-                                    <ul class="mb-0">
-                                        <li>Datos de contacto</li>
-                                        <li>Cursos que imparten y su ubicación</li>
-                                    </ul>
-                                </td>
-                                <td class="p-3">
-                                    <ul class="mb-0">
-                                        <li>Comunicación con docentes</li>
-                                        <li>Gestión de cursos y matrículas</li>
-                                    </ul>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="p-3 fw-bold">Docentes</td>
-                                <td class="p-3">
-                                    <ul class="mb-0">
-                                        <li>Especialidades y experiencia</li>
-                                        <li>Datos de contacto</li>
-                                    </ul>
-                                </td>
-                                <td class="p-3">
-                                    <ul class="mb-0">
-                                        <li>Comunicación con academias</li>
-                                        <li>Gestión de asignaciones y cursos</li>
-                                    </ul>
-                                </td>
-                            </tr>
-                            <tr style="background-color: rgba(67, 97, 238, 0.05);">
-                                <td class="p-3 fw-bold">Alumnos (cursos académicos)</td>
-                                <td class="p-3">
-                                    <ul class="mb-0">
-                                        <li>Datos cifrados y protegidos</li>
-                                        <li>DNI/NIE</li>
-                                        <li>Nombre completo</li>
-                                        <li>Teléfono de contacto</li>
-                                    </ul>
-                                </td>
-                                <td class="p-3">
-                                    <ul class="mb-0">
-                                        <li>La academia es responsable de obtener el consentimiento de los alumnos o sus representantes legales</li>
-                                        <li>Gestión de matrículas en cursos académicos</li>
-                                        <li>Documentación académica</li>
-                                    </ul>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <div class="rf-table-card mb-3">
+                    <div class="table-responsive">
+                        <table class="table rf-table">
+                            <thead>
+                                <tr>
+                                    <th>Perfil de usuario</th>
+                                    <th>Datos tratados</th>
+                                    <th>Finalidad legítima</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="fw-semibold">Todos los usuarios</td>
+                                    <td>Nombre o denominación, correo electrónico y contraseña cifrada.</td>
+                                    <td>Autenticación segura, gestión de sesión y comunicaciones esenciales del servicio.</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold">Academias</td>
+                                    <td>Datos de contacto institucional, cursos programados y ubicación (municipio/provincia).</td>
+                                    <td>Publicación de oferta formativa, coordinación académica y contacto con docentes y alumnado.</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold">Docentes</td>
+                                    <td>Certificados de profesionalidad asignados, provincia y datos de contacto profesional.</td>
+                                    <td>Visibilidad ante centros formativos y envío voluntario de candidaturas docentes.</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold">Alumnos en cursos académicos</td>
+                                    <td>Nombre completo, DNI/NIE, correo y teléfono (almacenados con protección cifrada).</td>
+                                    <td>Gestión administrativa de participantes y actas de calificación por parte de la academia responsable.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
-                <div class="alert alert-info mt-4" style="border-left: 4px solid #4361ee; background-color: rgba(67, 97, 238, 0.1);">
-                    <div class="d-flex align-items-center">
-                        <i class="fas fa-info-circle fa-2x me-3" style="color: #4361ee;"></i>
-                        <div>
-                            <h5 class="mb-1">Nota importante sobre alumnos</h5>
-                            <p class="mb-0">
-                                Los datos de DNI y teléfono de los alumnos son recabados únicamente por las academias que los matriculan en cursos académicos oficiales. 
-                                RedFPE actúa como encargado técnico del tratamiento, garantizando la seguridad y confidencialidad de la información. 
-                                Las academias declaran que disponen del consentimiento de los alumnos o, en su caso, de los representantes legales para el tratamiento de estos datos.
+                <div class="alert alert-info mb-0">
+                    <div class="small">
+                        <strong>Nota específica sobre participantes matriculados por academias:</strong> Los datos identificativos (DNI/NIE y teléfono) de participantes incorporados a un curso académico son recabados por el centro formativo correspondiente. RedFPE actúa como encargado técnico del tratamiento bajo medidas de cifrado, declarando las academias disponer de la base jurídica y consentimiento requeridos.
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Política de Cookies -->
+            <div class="rf-doc-section">
+                <h2>3. Política de Cookies: cero seguimiento</h2>
+                <p>
+                    En RedFPE <strong>no empleamos cookies de seguimiento, píxeles publicitarios ni herramientas de analítica invasiva de terceros</strong>. Únicamente utilizamos dos cookies técnicas estrictamente necesarias para el funcionamiento seguro del protocolo web:
+                </p>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="p-3 rounded border" style="background-color: var(--rf-bg-canvas);">
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <code class="rf-code">laravel_session</code>
+                                <span class="rf-status-badge rf-status-neutral">Sesión</span>
+                            </div>
+                            <p class="small text-muted mb-0 mt-2">
+                                Mantiene autenticada tu sesión de forma segura mientras navegas entre paneles.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded border" style="background-color: var(--rf-bg-canvas);">
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <code class="rf-code">XSRF-TOKEN</code>
+                                <span class="rf-status-badge rf-status-neutral">Sesión</span>
+                            </div>
+                            <p class="small text-muted mb-0 mt-2">
+                                Protege todos los formularios y peticiones frente a ataques de falsificación CSRF.
                             </p>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
 
-    <!-- Política de Cookies -->
-    <div class="row justify-content-center mb-5">
-        <div class="col-lg-10">
-            <div class="card border-0 shadow-lg p-5 mb-4" style="border-radius: 20px; background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);">
-                <h2 class="fw-bold mb-4" style="color: #3a0ca3;">
-                    <i class="fas fa-cookie-bite me-2"></i>Política de Cookies
-                </h2>
-                
-                <div class="row align-items-center">
-                    <div class="col-lg-8">
-                        <h4 class="fw-bold mb-3">Transparencia total: No usamos cookies de seguimiento</h4>
-                        <p class="text-dark mb-4">
-                            En RedFPE respetamos tu privacidad de manera absoluta. <strong>No utilizamos cookies de seguimiento, 
-                            de analítica de terceros, ni de publicidad comportamental.</strong>
-                        </p>
-                        
-                        <div class="mb-4">
-                            <h5 class="fw-bold mb-3">Solo cookies técnicas esenciales:</h5>
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <div class="p-3 rounded" style="background-color: white;">
-                                        <div class="d-flex align-items-center mb-2">
-                                            <div class="bg-primary bg-opacity-10 rounded-circle p-2 me-3">
-                                                <i class="fas fa-user-check text-primary"></i>
-                                            </div>
-                                            <h6 class="fw-bold mb-0">Sesión de usuario (laravel_session)</h6>
-                                        </div>
-                                        <p class="text-muted mb-0 small">
-                                            Mantiene tu sesión activa mientras usas la plataforma
-                                        </p>
-                                        <p class="text-muted mb-0 small">
-                                            <b>Duración:</b> Sesión
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div class="col-md-6">
-                                    <div class="p-3 rounded" style="background-color: white;">
-                                        <div class="d-flex align-items-center mb-2">
-                                            <div class="bg-primary bg-opacity-10 rounded-circle p-2 me-3">
-                                                <i class="fas fa-shield-alt text-primary"></i>
-                                            </div>
-                                            <h6 class="fw-bold mb-0">Seguridad (XSRF-TOKEN)</h6>
-                                        </div>
-                                        <p class="text-muted mb-0 small">
-                                            Protege los formularios y peticiones contra ataques CSRF
-                                        </p>
-                                        <p class="text-muted mb-0 small">
-                                            <b>Duración:</b> Sesión
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                    <div class="col-lg-4 text-center">
-                        <div class="bg-white p-4 rounded-3 shadow-sm">
-                            <div class="bg-success bg-opacity-10 rounded-circle p-4 d-inline-block mb-3">
-                                <i class="fas fa-ban fa-3x text-success"></i>
-                            </div>
-                            <h5 class="fw-bold mb-2">Sin seguimiento</h5>
-                            <p class="text-muted small">No rastreamos tu actividad fuera de RedFPE</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Uso de datos -->
-    <div class="row justify-content-center mb-5">
-        <div class="col-lg-10">
-            <div class="card border-0 shadow-sm p-5 mb-4" style="border-radius: 20px;">
-                <h2 class="fw-bold mb-4" style="color: #4361ee;">
-                    <i class="fas fa-chart-line me-2"></i>¿Cómo utilizamos tus datos?
-                </h2>
-                
+            <!-- 4. Uso de la información -->
+            <div class="rf-doc-section">
+                <h2>4. Utilización de la información</h2>
                 <div class="row g-4">
                     <div class="col-md-6">
-                        <div class="p-4 rounded h-100" style="background-color: rgba(67, 97, 238, 0.05);">
-                            <div class="d-flex align-items-center mb-3">
-                                <div class="bg-primary rounded-circle p-3 me-3">
-                                    <i class="fas fa-cogs fa-lg text-white"></i>
-                                </div>
-                                <h5 class="fw-bold mb-0">Funcionamiento básico</h5>
-                            </div>
-                            <ul class="text-dark">
-                                <li class="mb-2">Proporcionar acceso a la plataforma</li>
-                                <li class="mb-2">Gestionar tu cuenta y perfil</li>
-                                <li class="mb-2">Facilitar la comunicación entre usuarios</li>
-                                <li>Mantener la seguridad de la plataforma</li>
-                            </ul>
-                        </div>
+                        <h3 class="h6 fw-bold border-0 pb-0 mb-2">Operativa técnica</h3>
+                        <ul class="rf-check-list">
+                            <li><i class="fas fa-check"></i><span>Proporcionar acceso autenticado a tu espacio de trabajo</span></li>
+                            <li><i class="fas fa-check"></i><span>Facilitar las comunicaciones directas que tú inicies</span></li>
+                            <li><i class="fas fa-check"></i><span>Preservar la seguridad e integridad del servicio</span></li>
+                        </ul>
                     </div>
-                    
                     <div class="col-md-6">
-                        <div class="p-4 rounded h-100" style="background-color: rgba(67, 97, 238, 0.05);">
-                            <div class="d-flex align-items-center mb-3">
-                                <div class="bg-primary rounded-circle p-3 me-3">
-                                    <i class="fas fa-graduation-cap fa-lg text-white"></i>
-                                </div>
-                                <h5 class="fw-bold mb-0">Servicios educativos</h5>
-                            </div>
-                            <ul class="text-dark">
-                                <li class="mb-2">Conectar docentes con academias</li>
-                                <li class="mb-2">Gestionar matrículas y cursos</li>
-                                <li class="mb-2">Emitir certificados y documentación</li>
-                                <li>Proporcionar soporte académico</li>
-                            </ul>
-                        </div>
+                        <h3 class="h6 fw-bold border-0 pb-0 mb-2">Gestión formativa</h3>
+                        <ul class="rf-check-list">
+                            <li><i class="fas fa-check"></i><span>Conectar oferta y demanda docente por especialidad</span></li>
+                            <li><i class="fas fa-check"></i><span>Organizar módulos, fechas de examen y calificaciones</span></li>
+                            <li><i class="fas fa-check"></i><span>Atender consultas de soporte solicitadas por el usuario</span></li>
+                        </ul>
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
 
-    <!-- Derechos del usuario -->
-    <div class="row justify-content-center mb-5">
-        <div class="col-lg-10">
-            <div class="card border-0 shadow-lg p-5" style="border-radius: 20px; background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%);">
-                <h2 class="fw-bold mb-4 text-white">
-                    <i class="fas fa-user-lock me-2"></i>Tus derechos de protección de datos
-                </h2>
-                
-                <p class="text-white mb-4" style="opacity: 0.9;">
-                    De acuerdo con el RGPD, tienes los siguientes derechos sobre tus datos personales:
+            <!-- 5. Derechos RGPD -->
+            <div class="rf-doc-section">
+                <h2>5. Tus derechos de protección de datos</h2>
+                <p>
+                    Puedes ejercer en cualquier momento tus derechos reconocidos por el RGPD de forma gratuita:
                 </p>
-                
-                <div class="row g-4">
-                    <div class="col-md-6">
-                        <div class="bg-white p-4 rounded-3 h-100">
-                            <div class="d-flex align-items-center mb-3">
-                                <div class="bg-primary rounded-circle p-2 me-3">
-                                    <i class="fas fa-eye text-white"></i>
-                                </div>
-                                <h5 class="fw-bold mb-0">Derecho de acceso</h5>
-                            </div>
-                            <p class="text-muted mb-0">Puedes solicitar una copia de todos los datos que tenemos sobre ti.</p>
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded border h-100">
+                            <div class="fw-semibold text-dark small mb-1">Acceso y Portabilidad</div>
+                            <div class="small text-muted">Solicitar confirmación y copia estructurada de los datos personales asociados a tu cuenta.</div>
                         </div>
                     </div>
-                    
-                    <div class="col-md-6">
-                        <div class="bg-white p-4 rounded-3 h-100">
-                            <div class="d-flex align-items-center mb-3">
-                                <div class="bg-primary rounded-circle p-2 me-3">
-                                    <i class="fas fa-edit text-white"></i>
-                                </div>
-                                <h5 class="fw-bold mb-0">Derecho de rectificación</h5>
-                            </div>
-                            <p class="text-muted mb-0">Puedes solicitar la corrección de datos inexactos o incompletos.</p>
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded border h-100">
+                            <div class="fw-semibold text-dark small mb-1">Rectificación</div>
+                            <div class="small text-muted">Actualizar o corregir datos inexactos directamente desde «Editar perfil» o mediante solicitud.</div>
                         </div>
                     </div>
-                    
-                    <div class="col-md-6">
-                        <div class="bg-white p-4 rounded-3 h-100">
-                            <div class="d-flex align-items-center mb-3">
-                                <div class="bg-primary rounded-circle p-2 me-3">
-                                    <i class="fas fa-trash-alt text-white"></i>
-                                </div>
-                                <h5 class="fw-bold mb-0">Derecho de supresión</h5>
-                            </div>
-                            <p class="text-muted mb-0">Puedes solicitar la eliminación de tus datos personales.</p>
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded border h-100">
+                            <div class="fw-semibold text-dark small mb-1">Supresión inmediata</div>
+                            <div class="small text-muted">Eliminar permanentemente tu cuenta y registros desde la opción «Eliminar cuenta» de tu perfil.</div>
                         </div>
                     </div>
-                    
-                    <div class="col-md-6">
-                        <div class="bg-white p-4 rounded-3 h-100">
-                            <div class="d-flex align-items-center mb-3">
-                                <div class="bg-primary rounded-circle p-2 me-3">
-                                    <i class="fas fa-download text-white"></i>
-                                </div>
-                                <h5 class="fw-bold mb-0">Derecho de portabilidad</h5>
-                            </div>
-                            <p class="text-muted mb-0">Puedes solicitar una copia de tus datos en formato electrónico.</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="mt-4 text-white">
-                    <p class="mb-2"><strong>Para ejercer estos derechos:</strong></p>
-                    <ol class="mb-0" style="opacity: 0.9;">
-                        <li>Accede a la configuración de tu cuenta en RedFPE</li>
-                        <li>O contacta con nuestro Delegado de Protección de Datos en <strong>contacto@redfpe.com</strong></li>
-                    </ol>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Contacto y vigencia -->
-    <div class="row justify-content-center">
-        <div class="col-lg-10">
-            <div class="card border-0 shadow-sm p-5" style="border-radius: 20px;">
-                <div class="row align-items-center">
-                    <div class="col-lg-8">
-                        <h3 class="fw-bold mb-3" style="color: #3a0ca3;">
-                            <i class="fas fa-headset me-2"></i>Contacto y soporte
-                        </h3>
-                        <p class="text-dark mb-4">
-                            Si tienes preguntas sobre esta política de privacidad o sobre el tratamiento de tus datos, 
-                            no dudes en contactarnos.
-                        </p>
-                        
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <div class="d-flex align-items-start">
-                                    <i class="fas fa-envelope mt-1 me-3" style="color: #4361ee;"></i>
-                                    <div>
-                                        <h6 class="fw-bold mb-1">Delegado de Protección de Datos</h6>
-                                        <p class="mb-0">contacto@redfpe.com</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="d-flex align-items-start">
-                                    <i class="fas fa-phone mt-1 me-3" style="color: #4361ee;"></i>
-                                    <div>
-                                        <h6 class="fw-bold mb-1">Atención al usuario</h6>
-                                        <p class="mb-0">+34 635 15 62 63</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-lg-4 text-center">
-                        <div class="bg-primary bg-opacity-10 p-4 rounded-3">
-                            <i class="fas fa-file-contract fa-4x mb-3" style="color: #4361ee;"></i>
-                            <h5 class="fw-bold mb-2">Política vigente</h5>
-                            <p class="text-muted small mb-0">Actualizada el {{ date('d/m/Y') }}</p>
-                            <p class="text-muted small">Nos reservamos el derecho de modificar esta política</p>
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded border h-100">
+                            <div class="fw-semibold text-dark small mb-1">Limitación y Oposición</div>
+                            <div class="small text-muted">Solicitar la limitación u oposición al tratamiento en los supuestos legalmente previstos.</div>
                         </div>
                     </div>
                 </div>
             </div>
+
+            <!-- 6. Contacto DPO -->
+            <div class="rf-doc-section mb-0">
+                <h2>6. Contacto de Protección de Datos</h2>
+                <p class="mb-3">
+                    Para cualquier consulta relativa a privacidad o ejercicio de derechos, puedes dirigirte directamente a nuestro equipo responsable:
+                </p>
+                <div class="d-flex flex-wrap gap-4 small">
+                    <div>
+                        <span class="text-muted d-block">Correo de privacidad y soporte</span>
+                        <a href="mailto:contacto@redfpe.com" class="fw-semibold">contacto@redfpe.com</a>
+                    </div>
+                    <div>
+                        <span class="text-muted d-block">Teléfono de atención</span>
+                        <a href="tel:+34635156263" class="fw-semibold">+34 635 15 62 63</a>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </div>
-</div>
+</section>
 
-<style>
-    .table-hover tbody tr:hover {
-        background-color: rgba(67, 97, 238, 0.1) !important;
-    }
-    
-    .card {
-        transition: all 0.3s ease;
-    }
-    
-    .card:hover {
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1) !important;
-    }
-    
-    .fs-5 {
-        line-height: 1.6;
-    }
-    
-    .rounded-3 {
-        border-radius: 1rem !important;
-    }
-    
-    .alert {
-        border-radius: 12px;
-        border: none;
-    }
-</style>
-
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // Animación para las tarjetas al hacer scroll
-        const cards = document.querySelectorAll('.card');
-        
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.style.opacity = '1';
-                    entry.target.style.transform = 'translateY(0)';
-                }
-            });
-        }, {
-            threshold: 0.1
-        });
-        
-        cards.forEach(card => {
-            card.style.opacity = '0';
-            card.style.transform = 'translateY(20px)';
-            card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-            observer.observe(card);
-        });
-        
-        // Resaltar la fila de alumnos al pasar el mouse
-        const studentRow = document.querySelector('tr[style*="background-color: rgba(67, 97, 238, 0.05);"]');
-        if (studentRow) {
-            studentRow.addEventListener('mouseenter', function() {
-                this.style.backgroundColor = 'rgba(67, 97, 238, 0.15)';
-                this.style.transition = 'background-color 0.3s ease';
-            });
-            
-            studentRow.addEventListener('mouseleave', function() {
-                this.style.backgroundColor = 'rgba(67, 97, 238, 0.05)';
-            });
-        }
-    });
-</script>
 @endsection

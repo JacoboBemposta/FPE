@@ -26,3 +26,6 @@ yarn-error.log
 /actualizacion_siteground.zip
 /desplegar.php
 /subir_a_siteground
+
+# Volcados de base de datos (pueden contener datos personales)
+*.sql

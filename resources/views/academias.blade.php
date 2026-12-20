@@ -1,561 +1,320 @@
 @extends('layouts.app')
 
+@section('title', 'Para Academias — RedFPE')
+
 @section('content')
-<div class="container py-5">
-    <!-- Hero Section -->
-    <div class="row align-items-center mb-6">
-        <div class="col-lg-6">
-            <h1 class="display-4 fw-bold mb-4" style="color: #3a0ca3;">
-                Para <span style="background: linear-gradient(135deg, #4361ee, #3a0ca3); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Academias</span>
-            </h1>
-            <p class="lead fs-4 text-dark mb-4">
-                Conecta con docentes y gestiona tus cursos de forma eficiente
-            </p>
-            <p class="text-dark mb-4">
-                RedFPE es la plataforma que facilita la conexión entre academias y docentes. 
-                <strong class="text-primary">Actualmente gratuita para todas las academias.</strong>
-                Disfruta de todas las funcionalidades sin coste.
-            </p>
-            <div class="d-flex flex-wrap gap-3">
-                @auth
-                    @if(Auth::user()->rol === 'academia')
-                        <a href="{{ route('academia.miscursos') }}" class="btn btn-primary btn-lg px-5 py-3">
-                            <i class="fas fa-tachometer-alt me-2"></i>Ir a mi Panel
-                        </a>
-                    @else
-                        <a href="{{ route('register') }}" class="btn btn-primary btn-lg px-5 py-3">
-                            <i class="fas fa-university me-2"></i>Crear Cuenta de Academia
-                        </a>
-                    @endif
-                @else
-                    <a href="{{ route('register') }}" class="btn btn-primary btn-lg px-5 py-3">
-                        <i class="fas fa-rocket me-2"></i>Comenzar Gratis
-                    </a>
-                @endauth
-            </div>
-        </div>
-    </div>
 
-    <!-- Estadísticas -->
-    <div class="row mb-6">
-        <div class="col-12 text-center mb-5">
-            <h2 class="fw-bold mb-3" style="color: #4361ee;">Academias en RedFPE</h2>
-            <p class="text-muted lead">Únete a la comunidad educativa en crecimiento</p>
-        </div>
-        
-        {{-- <div class="col-md-3 col-6 text-center mb-4">
-            <div class="p-4 rounded-3" style="background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);">
-                <h2 class="fw-bold display-5 mb-2" style="color: #4361ee;">+50</h2>
-                <p class="text-muted mb-0">Academias registradas</p>
-            </div>
-        </div>
-        
-        <div class="col-md-3 col-6 text-center mb-4">
-            <div class="p-4 rounded-3" style="background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);">
-                <h2 class="fw-bold display-5 mb-2" style="color: #3a0ca3;">+200</h2>
-                <p class="text-muted mb-0">Docentes disponibles</p>
-            </div>
-        </div>
-        
-        <div class="col-md-3 col-6 text-center mb-4">
-            <div class="p-4 rounded-3" style="background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);">
-                <h2 class="fw-bold display-5 mb-2" style="color: #4cc9f0;">+1,000</h2>
-                <p class="text-muted mb-0">Alumnos potenciales</p>
-            </div>
-        </div>
-        
-        <div class="col-md-3 col-6 text-center mb-4">
-            <div class="p-4 rounded-3" style="background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);">
-                <h2 class="fw-bold display-5 mb-2" style="color: #7209b7;">€0</h2>
-                <p class="text-muted mb-0">Coste actual</p>
-            </div>
-        </div> --}}
-    </div>
-
-    <!-- Beneficios Principales -->
-    <div class="row mb-6">
-        <div class="col-12 text-center mb-5">
-            <h2 class="fw-bold mb-3" style="color: #3a0ca3;">¿Por qué usar RedFPE?</h2>
-            <p class="text-muted lead">Beneficios reales para tu academia</p>
-        </div>
-        
-        <div class="col-lg-4 col-md-6 mb-4">
-            <div class="card border-0 shadow-sm h-100 p-4 hover-lift">
-                <div class="d-flex align-items-center mb-3">
-                    <div class="bg-primary bg-opacity-10 rounded-circle p-3 me-3">
-                        <i class="fas fa-users fa-2x text-primary"></i>
-                    </div>
-                    <h4 class="fw-bold mb-0">Conexión Directa</h4>
-                </div>
-                <p class="text-muted">
-                    Contacta directamente con docentes que buscan oportunidades en tu zona.
+<!-- Cabecera Editorial -->
+<section class="rf-subhero">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="rf-eyebrow">
+                    <span class="rf-eyebrow-dot" aria-hidden="true"></span>
+                    Centros de Formación Acreditados
+                </span>
+                <h1 class="rf-subhero-title">Gestión académica y conexión directa con docentes para tu academia</h1>
+                <p class="rf-subhero-lead mb-4">
+                    Organiza tu oferta de Certificados de Profesionalidad, coordina el calendario modular, registra calificaciones y localiza formadores habilitados en tu provincia.
+                    <strong class="text-dark">Actualmente gratuita para todas las academias.</strong>
                 </p>
-                <ul class="text-muted">
-                    <li>Busca docentes por ubicación</li>
-                    <li>Visualiza sus certificaciones</li>
-                    <li>Comunícate de forma directa</li>
-                </ul>
-            </div>
-        </div>
-        
-        <div class="col-lg-4 col-md-6 mb-4">
-            <div class="card border-0 shadow-sm h-100 p-4 hover-lift">
-                <div class="d-flex align-items-center mb-3">
-                    <div class="bg-primary bg-opacity-10 rounded-circle p-3 me-3">
-                        <i class="fas fa-calendar-check fa-2x text-primary"></i>
-                    </div>
-                    <h4 class="fw-bold mb-0">Gestión Sencilla</h4>
-                </div>
-                <p class="text-muted">
-                    Crea y gestiona tus cursos desde un panel intuitivo y fácil de usar.
-                </p>
-                <ul class="text-muted">
-                    <li>Crea cursos en segundos</li>
-                    <li>Gestiona inscripciones</li>
-                    <li>Asigna docentes fácilmente</li>
-                </ul>
-            </div>
-        </div>
-        
-        <div class="col-lg-4 col-md-6 mb-4">
-            <div class="card border-0 shadow-sm h-100 p-4 hover-lift">
-                <div class="d-flex align-items-center mb-3">
-                    <div class="bg-primary bg-opacity-10 rounded-circle p-3 me-3">
-                        <i class="fas fa-wallet fa-2x text-primary"></i>
-                    </div>
-                    <h4 class="fw-bold mb-0">Sin Costes Iniciales</h4>
-                </div>
-                <p class="text-muted">
-                    Plataforma completamente gratuita en su versión actual. Sin suscripciones obligatorias.
-                </p>
-                <ul class="text-muted">
-                    <li>Registro gratuito</li>
-                    <li>Sin límite de cursos</li>
-                    <li>Funcionalidades completas</li>
-                </ul>
-            </div>
-        </div>
-    </div>
-
-    <!-- Funcionalidades Detalladas -->
-    <div class="row mb-6 align-items-center">
-        <div class="col-lg-6 mb-4">
-            <div class="card border-0 shadow-lg p-5" style="border-radius: 20px;">
-                <h3 class="fw-bold mb-4" style="color: #4361ee;">
-                    <i class="fas fa-list-check me-2"></i>Funcionalidades Clave
-                </h3>
-                
-                <div class="accordion" id="featuresAccordion">
-                    <div class="accordion-item border-0 mb-3">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed rounded-3" type="button" data-bs-toggle="collapse" data-bs-target="#feature1">
-                                <i class="fas fa-book me-3 text-primary"></i>
-                                <strong>Creación de Cursos</strong>
-                            </button>
-                        </h2>
-                        <div id="feature1" class="accordion-collapse collapse" data-bs-parent="#featuresAccordion">
-                            <div class="accordion-body">
-                                <p class="mb-0">Publica tus cursos fácilmente: define fechas y detalles específicos. Los docentes podrán ver tus ofertas y postularse.</p>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="accordion-item border-0 mb-3">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed rounded-3" type="button" data-bs-toggle="collapse" data-bs-target="#feature2">
-                                <i class="fas fa-user-tie me-3 text-primary"></i>
-                                <strong>Búsqueda de Docentes</strong>
-                            </button>
-                        </h2>
-                        <div id="feature2" class="accordion-collapse collapse" data-bs-parent="#featuresAccordion">
-                            <div class="accordion-body">
-                                <p class="mb-0">Explora docentes disponibles en tu área, revisa las certificaciones de profesionalidad que tienen asignadas y contacta con ellos directamente.</p>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="accordion-item border-0 mb-3">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed rounded-3" type="button" data-bs-toggle="collapse" data-bs-target="#feature3">
-                                <i class="fas fa-users me-3 text-primary"></i>
-                                <strong>Gestión de Inscripciones</strong>
-                            </button>
-                        </h2>
-                        <div id="feature3" class="accordion-collapse collapse" data-bs-parent="#featuresAccordion">
-                            <div class="accordion-body">
-                                <p class="mb-0">Administra las inscripciones de alumnos, mantén un registro organizado y facilita el proceso de matrícula.</p>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="accordion-item border-0">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed rounded-3" type="button" data-bs-toggle="collapse" data-bs-target="#feature4">
-                                <i class="fas fa-comments me-3 text-primary"></i>
-                                <strong>Comunicación Directa</strong>
-                            </button>
-                        </h2>
-                        <div id="feature4" class="accordion-collapse collapse" data-bs-parent="#featuresAccordion">
-                            <div class="accordion-body">
-                                <p class="mb-0">Comunícate directamente con docentes y alumnos a través de la plataforma para coordinar detalles y resolver dudas.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <div class="col-lg-6 mb-4">
-            <div class="card border-0 shadow-lg p-5 text-center" style="border-radius: 20px; background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%);">
-                <div class="text-white">
-                    <i class="fas fa-graduation-cap fa-4x mb-4"></i>
-                    <h3 class="fw-bold mb-3">Versión Actual Gratuita</h3>
-                    <p class="mb-4" style="opacity: 0.9;">Disfruta de todas las funcionalidades sin coste</p>
-                    
-                    <div class="text-start mb-4">
-                        <div class="d-flex align-items-center mb-3">
-                            <i class="fas fa-check-circle me-3"></i>
-                            <span>Acceso completo a docentes</span>
-                        </div>
-                        <div class="d-flex align-items-center mb-3">
-                            <i class="fas fa-check-circle me-3"></i>
-                            <span>Creación ilimitada de cursos</span>
-                        </div>
-                        <div class="d-flex align-items-center mb-3">
-                            <i class="fas fa-check-circle me-3"></i>
-                            <span>Gestión de inscripciones</span>
-                        </div>
-                        <div class="d-flex align-items-center mb-3">
-                            <i class="fas fa-check-circle me-3"></i>
-                            <span>Comunicación directa</span>
-                        </div>
-                        <div class="d-flex align-items-center">
-                            <i class="fas fa-check-circle me-3"></i>
-                            <span>Soporte básico incluido</span>
-                        </div>
-                    </div>
-                    
-                    <div class="bg-white text-dark p-3 rounded-3 mb-3">
-                        <h2 class="fw-bold mb-0">Gratuita</h2>
-                        <small class="text-muted">Versión actual - Sin suscripciones</small>
-                    </div>
-                    
-                    <div class="alert alert-light mt-3" style="border-left: 3px solid #4cc9f0;">
-                        <small class="text-dark">
-                            <i class="fas fa-info-circle me-1"></i> 
-                            <strong>Nota:</strong> En el futuro podríamos implementar un sistema de suscripciones 
-                            para funcionalidades premium, pero las academias actuales tendrán condiciones especiales.
-                        </small>
-                    </div>
-                    
-                    <a href="{{ route('register') }}" class="btn btn-light btn-lg px-5 mt-3">
-                        <i class="fas fa-rocket me-2"></i>Empezar Ahora
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Futuras Mejoras -->
-    <div class="row mb-6">
-        <div class="col-12 text-center mb-5">
-            <h2 class="fw-bold mb-3" style="color: #3a0ca3;">Visión Futura</h2>
-            <p class="text-muted lead">Posibles mejoras que podrían implementarse</p>
-        </div>
-        
-        <div class="col-md-4 mb-4">
-            <div class="card border-0 shadow-sm h-100 p-4">
-                <div class="d-flex align-items-center mb-3">
-                    <div class="bg-primary bg-opacity-10 rounded-circle p-3 me-3">
-                        <i class="fas fa-chart-line fa-2x text-primary"></i>
-                    </div>
-                    <h5 class="fw-bold mb-0">Analíticas Avanzadas</h5>
-                </div>
-                <p class="text-muted">
-                    Dashboards detallados con métricas de rendimiento, ocupación de cursos y análisis de tendencias.
-                </p>
-                <div class="mt-3">
-                    <span class="badge bg-info">Posible funcionalidad premium</span>
-                </div>
-            </div>
-        </div>
-        
-        <div class="col-md-4 mb-4">
-            <div class="card border-0 shadow-sm h-100 p-4">
-                <div class="d-flex align-items-center mb-3">
-                    <div class="bg-primary bg-opacity-10 rounded-circle p-3 me-3">
-                        <i class="fas fa-file-invoice-dollar fa-2x text-primary"></i>
-                    </div>
-                    <h5 class="fw-bold mb-0">Facturación Integrada</h5>
-                </div>
-                <p class="text-muted">
-                    Sistema completo de facturación automática, gestión de pagos y sincronización con contabilidad.
-                </p>
-                <div class="mt-3">
-                    <span class="badge bg-info">Posible funcionalidad premium</span>
-                </div>
-            </div>
-        </div>
-        
-        <div class="col-md-4 mb-4">
-            <div class="card border-0 shadow-sm h-100 p-4">
-                <div class="d-flex align-items-center mb-3">
-                    <div class="bg-primary bg-opacity-10 rounded-circle p-3 me-3">
-                        <i class="fas fa-headset fa-2x text-primary"></i>
-                    </div>
-                    <h5 class="fw-bold mb-0">Soporte Prioritario</h5>
-                </div>
-                <p class="text-muted">
-                    Atención personalizada, tiempos de respuesta garantizados y asistencia técnica avanzada.
-                </p>
-                <div class="mt-3">
-                    <span class="badge bg-info">Posible funcionalidad premium</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Preguntas Frecuentes -->
-    <div class="row mb-6">
-        <div class="col-12 text-center mb-5">
-            <h2 class="fw-bold mb-3" style="color: #4361ee;">Preguntas Frecuentes</h2>
-            <p class="text-muted lead">Todo lo que necesitas saber sobre RedFPE para academias</p>
-        </div>
-        
-        <div class="col-lg-8 mx-auto">
-            <div class="accordion" id="faqAccordion">
-                <div class="accordion-item mb-3 border-0 shadow-sm">
-                    <h2 class="accordion-header">
-                        <button class="accordion-button rounded-3" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
-                            <strong>¿Es gratuita actualmente?</strong>
-                        </button>
-                    </h2>
-                    <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
-                        <div class="accordion-body">
-                            <p class="mb-0">Sí, RedFPE es completamente gratuita para academias y docentes en su versión actual. 
-                            No hay suscripciones, comisiones por contratación ni costes ocultos. Es una plataforma creada por 
-                            docentes para facilitar la conexión en el sector educativo.</p>
-                            <div class="alert alert-info mt-3 mb-0 p-3">
-                                <small><i class="fas fa-info-circle me-1"></i> 
-                                <strong>Nota sobre el futuro:</strong> Podríamos implementar un sistema de suscripciones 
-                                para funcionalidades premium en el futuro, pero las academias que se registren ahora 
-                                tendrán condiciones especiales de transición.
-                                </small>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="accordion-item mb-3 border-0 shadow-sm">
-                    <h2 class="accordion-header">
-                        <button class="accordion-button collapsed rounded-3" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
-                            <strong>¿Cómo funcionan los certificados de profesionalidad?</strong>
-                        </button>
-                    </h2>
-                    <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                        <div class="accordion-body">
-                            <p class="mb-0">Los docentes se registran en la plataforma y se asignan manualmente 
-                            los certificados de profesionalidad que están autorizados a impartir. Las academias pueden ver estos 
-                            certificados en el perfil de cada docente y contactar con ellos directamente.</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="accordion-item mb-3 border-0 shadow-sm">
-                    <h2 class="accordion-header">
-                        <button class="accordion-button collapsed rounded-3" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
-                            <strong>¿Qué pasa si en el futuro implementan suscripciones?</strong>
-                        </button>
-                    </h2>
-                    <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                        <div class="accordion-body">
-                            <p class="mb-0">Si en el futuro implementamos un sistema de suscripciones, las academias que ya estén 
-                            registradas recibirán:</p>
-                            <ul class="mb-0">
-                                <li>Un período de transición generoso</li>
-                                <li>Condiciones preferenciales como usuarios pioneros</li>
-                                <li>La opción de mantener funcionalidades básicas gratuitas</li>
-                                <li>Comunicación transparente con mucha antelación</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="accordion-item border-0 shadow-sm">
-                    <h2 class="accordion-header">
-                        <button class="accordion-button collapsed rounded-3" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
-                            <strong>¿Hay algún tipo de verificación de docentes?</strong>
-                        </button>
-                    </h2>
-                    <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                        <div class="accordion-body">
-                            <p class="mb-0">Actualmente no realizamos verificaciones exhaustivas de los docentes. 
-                            Las academias deben realizar sus propias comprobaciones y entrevistas antes de contratar. 
-                            La plataforma solo facilita el contacto inicial y muestra las certificaciones asignadas 
-                            por los administradores.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- CTA Final -->
-    <div id="contacto" class="row justify-content-center">
-        <div class="col-lg-8">
-            <div class="card border-0 shadow-lg p-5 text-center" style="border-radius: 20px; background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);">
-                <h2 class="fw-bold mb-3" style="color: #3a0ca3;">¿Listo para empezar?</h2>
-                <p class="text-dark mb-4">
-                    Únete ahora mientras la plataforma es completamente gratuita. 
-                    Regístrate hoy y disfruta de todas las funcionalidades sin coste.
-                </p>
-                
-                <div class="alert alert-warning mb-4">
-                    <div class="d-flex align-items-center">
-                        <i class="fas fa-clock me-3 fa-lg text-warning"></i>
-                        <div>
-                            <h5 class="mb-1">¡Oferta actual!</h5>
-                            <p class="mb-0">Plataforma 100% gratuita. Aprovecha esta oportunidad mientras dura.</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="row g-4 justify-content-center">
-                    <div class="col-md-6">
-                        <div class="bg-white p-4 rounded-3 text-center">
-                            <i class="fas fa-question-circle fa-3x mb-3" style="color: #4361ee;"></i>
-                            <h5 class="fw-bold mb-2">¿Tienes dudas?</h5>
-                            <p class="text-muted small mb-3">Consulta nuestras preguntas frecuentes</p>
-                            <a href="#faqAccordion" class="btn btn-outline-primary scroll-to-faq">
-                                <i class="fas fa-info-circle me-2"></i>Ver FAQs
-                            </a>
-                        </div>
-                    </div>
-                    
-                    {{-- <div class="col-md-6">
-                        <div class="bg-white p-4 rounded-3 text-center">
-                            <i class="fas fa-envelope fa-3x mb-3" style="color: #4361ee;"></i>
-                            <h5 class="fw-bold mb-2">Contacto</h5>
-                            <p class="text-muted small mb-3">Para academias y centros educativos</p>
-                            <a href="mailto:contacto@redfpe.com" class="btn btn-outline-primary">
-                                <i class="fas fa-envelope me-2"></i>Enviar Email
-                            </a>
-                        </div>
-                    </div> --}}
-                </div>
-                
-                <div class="mt-5">
-                    <p class="text-muted mb-3">Crea tu cuenta ahora y empieza a conectar con docentes:</p>
+                <div class="d-flex flex-wrap gap-2">
                     @auth
                         @if(Auth::user()->rol === 'academia')
-                            <a href="{{ route('academia.miscursos') }}" class="btn btn-primary btn-lg px-5">
-                                <i class="fas fa-tachometer-alt me-2"></i>Ir a mi Panel
+                            <a href="{{ route('academia.miscursos') }}" class="btn btn-primary btn-lg">
+                                Ir a mi Panel de Academia <i class="fas fa-arrow-right ms-1" style="font-size: 0.8rem;"></i>
                             </a>
                         @else
-                            <a href="{{ route('register') }}" class="btn btn-primary btn-lg px-5">
-                                <i class="fas fa-user-plus me-2"></i>Crear Cuenta de Academia
+                            <a href="{{ route('register') }}" class="btn btn-primary btn-lg">
+                                Crear cuenta de Academia
                             </a>
                         @endif
                     @else
-                        <a href="{{ route('register') }}" class="btn btn-primary btn-lg px-5">
-                            <i class="fas fa-rocket me-2"></i>Registrarme Gratis
+                        <a href="{{ route('register') }}" class="btn btn-primary btn-lg">
+                            Registrar academia gratis
+                        </a>
+                        <a href="#faqAccordion" class="btn btn-secondary btn-lg">
+                            Preguntas frecuentes
                         </a>
                     @endauth
                 </div>
             </div>
+            <div class="col-lg-5">
+                <div class="rf-panel-brand">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <span class="rf-eyebrow text-white-50">Condiciones actuales</span>
+                        <span class="rf-status-badge rf-status-success">Sin coste</span>
+                    </div>
+                    <h2 class="h4 mb-2">Acceso completo sin suscripción</h2>
+                    <p class="small mb-4" style="color: #CBD5E1;">
+                        Todas las herramientas operativas disponibles desde el primer día para centros formativos registrados.
+                    </p>
+                    <ul class="rf-check-list mb-4">
+                        <li><i class="fas fa-check"></i><span>Programación ilimitada de cursos y módulos</span></li>
+                        <li><i class="fas fa-check"></i><span>Acceso directo al directorio de docentes por código</span></li>
+                        <li><i class="fas fa-check"></i><span>Control de participantes y actas de calificación</span></li>
+                        <li><i class="fas fa-check"></i><span>Recepción directa de consultas de alumnado local</span></li>
+                    </ul>
+                    <div class="p-2 px-3 rounded small" style="background: rgba(255,255,255,0.07); color: #CBD5E1; font-size: 0.78rem;">
+                        <i class="fas fa-circle-info me-1 text-info"></i>
+                        Si en el futuro se habilitan funciones premium opcionales, las academias registradas disfrutarán de condiciones preferentes de transición.
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
-</div>
+</section>
 
-<style>
-    .hover-lift {
-        transition: all 0.3s ease;
-    }
-    
-    .hover-lift:hover {
-        transform: translateY(-10px);
-        box-shadow: 0 15px 35px rgba(67, 97, 238, 0.1) !important;
-    }
-    
-    .accordion-button {
-        background-color: rgba(67, 97, 238, 0.05);
-        border: none;
-        font-weight: 500;
-    }
-    
-    .accordion-button:not(.collapsed) {
-        background-color: rgba(67, 97, 238, 0.1);
-        color: #4361ee;
-        box-shadow: none;
-    }
-    
-    .accordion-button:focus {
-        box-shadow: none;
-        border-color: rgba(67, 97, 238, 0.1);
-    }
-    
-    .accordion-body {
-        background-color: rgba(67, 97, 238, 0.02);
-    }
-    
-    .rounded-3 {
-        border-radius: 1rem !important;
-    }
-    
-    .mb-6 {
-        margin-bottom: 5rem !important;
-    }
-    
-    .card {
-        transition: all 0.3s ease;
-    }
-    
-    .card:hover {
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1) !important;
-    }
-    
-    .badge.bg-info {
-        background-color: #4cc9f0 !important;
-        color: #000;
-    }
-</style>
+<!-- Beneficios Principales -->
+<section class="rf-section-white">
+    <div class="container">
+        <div class="rf-section-header">
+            <span class="rf-eyebrow"><span class="rf-eyebrow-dot"></span>Ventajas operativas</span>
+            <h2 class="rf-section-title">¿Por qué gestionar tus convocatorias en RedFPE?</h2>
+            <p class="rf-section-desc">Herramientas pensadas específicamente para la operativa diaria de la Formación Profesional para el Empleo.</p>
+        </div>
 
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // Animación para las tarjetas al hacer scroll
-        const cards = document.querySelectorAll('.card');
-        
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.style.opacity = '1';
-                    entry.target.style.transform = 'translateY(0)';
-                }
-            });
-        }, {
-            threshold: 0.1
-        });
-        
-        cards.forEach(card => {
-            card.style.opacity = '0';
-            card.style.transform = 'translateY(20px)';
-            card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-            observer.observe(card);
-        });
-        
-        // Scroll suave para FAQs
-        document.querySelectorAll('.scroll-to-faq').forEach(anchor => {
-            anchor.addEventListener('click', function(e) {
-                e.preventDefault();
-                const faqSection = document.querySelector('#faqAccordion');
-                if (faqSection) {
-                    window.scrollTo({
-                        top: faqSection.offsetTop - 100,
-                        behavior: 'smooth'
-                    });
-                }
-            });
-        });
-    });
-</script>
+        <div class="row g-4">
+            <div class="col-lg-4 col-md-6">
+                <div class="rf-panel">
+                    <div class="rf-panel-head-center">
+                        <h3>Selección directa de docentes</h3>
+                    </div>
+                    <p class="text-muted small mb-3">
+                        Localiza formadores disponibles en tu provincia que ya tienen asignados los certificados que necesitas impartir.
+                    </p>
+                    <ul class="rf-check-list">
+                        <li><i class="fas fa-check"></i><span>Filtro por código oficial, nombre y provincia</span></li>
+                        <li><i class="fas fa-check"></i><span>Consulta de especialidades declaradas</span></li>
+                        <li><i class="fas fa-check"></i><span>Contacto directo por correo sin intermediarios</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="rf-panel">
+                    <div class="rf-panel-head-center">
+                        <h3>Planificación curricular ordenada</h3>
+                    </div>
+                    <p class="text-muted small mb-3">
+                        Administra tus cursos sobre el catálogo oficial de Familias Profesionales con su estructura real de módulos y unidades.
+                    </p>
+                    <ul class="rf-check-list">
+                        <li><i class="fas fa-check"></i><span>Fechas de inicio, fin y exámenes por unidad</span></li>
+                        <li><i class="fas fa-check"></i><span>Gestión de hasta 25 participantes y docente</span></li>
+                        <li><i class="fas fa-check"></i><span>Archivo y restauración de cursos finalizados</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-12">
+                <div class="rf-panel">
+                    <div class="rf-panel-head-center">
+                        <h3>Visibilidad ante alumnado local</h3>
+                    </div>
+                    <p class="text-muted small mb-3">
+                        Tus acciones formativas programadas aparecen automáticamente en el buscador gratuito para estudiantes de tu municipio.
+                    </p>
+                    <ul class="rf-check-list">
+                        <li><i class="fas fa-check"></i><span>Presencia por municipio, provincia y familia</span></li>
+                        <li><i class="fas fa-check"></i><span>Solicitudes de información directas a tu centro</span></li>
+                        <li><i class="fas fa-check"></i><span>Sin comisiones por alumno matriculado</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Funcionalidades en detalle y evolución -->
+<section class="rf-section-canvas">
+    <div class="container">
+        <div class="row g-5 align-items-start">
+            <div class="col-lg-6">
+                <span class="rf-eyebrow"><span class="rf-eyebrow-dot"></span>Herramientas del panel</span>
+                <h2 class="rf-section-title mb-3">Funcionalidades clave para tu centro</h2>
+                <p class="text-muted mb-4">Despliega cada bloque para conocer cómo se estructura el espacio de trabajo de Academia.</p>
+
+                <div class="accordion rf-accordion" id="featuresAccordion">
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#feature1">
+                                Asignación y calendario de cursos
+                            </button>
+                        </h3>
+                        <div id="feature1" class="accordion-collapse collapse show" data-bs-parent="#featuresAccordion">
+                            <div class="accordion-body">
+                                Selecciona cualquier Certificado de Profesionalidad del catálogo, define municipio, provincia y fechas generales, y detalla el cronograma de cada módulo o unidad formativa.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#feature2">
+                                Directorio de docentes habilitados
+                            </button>
+                        </h3>
+                        <div id="feature2" class="accordion-collapse collapse" data-bs-parent="#featuresAccordion">
+                            <div class="accordion-body">
+                                Filtra profesionales registrados por código de certificado, denominación del curso, nombre del formador o provincia y envíales propuestas docentes directamente desde la plataforma.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#feature3">
+                                Registro de participantes y calificaciones
+                            </button>
+                        </h3>
+                        <div id="feature3" class="accordion-collapse collapse" data-bs-parent="#featuresAccordion">
+                            <div class="accordion-body">
+                                Incorpora a los alumnos matriculados y al docente asignado con protección de datos personales, y gestiona la matriz de notas con guardado automático por unidad formativa.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#feature4">
+                                Recepción de candidaturas y consultas
+                            </button>
+                        </h3>
+                        <div id="feature4" class="accordion-collapse collapse" data-bs-parent="#featuresAccordion">
+                            <div class="accordion-body">
+                                Recibe en tu correo institucional tanto las candidaturas con CV de docentes interesados en tus próximos cursos como las solicitudes de plaza del alumnado.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <span class="rf-eyebrow"><span class="rf-eyebrow-dot"></span>Hoja de ruta</span>
+                <h2 class="rf-section-title mb-3">Evolución prevista de la plataforma</h2>
+                <p class="text-muted mb-4">Líneas de mejora en estudio para ampliar las capacidades administrativas de los centros asociados.</p>
+
+                <div class="d-flex flex-column gap-3">
+                    <div class="rf-panel">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h3 class="h6 fw-bold mb-0">Analíticas de ocupación y demanda</h3>
+                            <span class="rf-status-badge rf-status-neutral">En estudio</span>
+                        </div>
+                        <p class="text-muted small mb-0">
+                            Indicadores sobre demanda territorial de certificados, seguimiento de convocatorias y métricas de interés por familia profesional.
+                        </p>
+                    </div>
+
+                    <div class="rf-panel">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h3 class="h6 fw-bold mb-0">Gestión administrativa avanzada</h3>
+                            <span class="rf-status-badge rf-status-neutral">En estudio</span>
+                        </div>
+                        <p class="text-muted small mb-0">
+                            Automatización documental complementaria e informes exportables para el seguimiento interno de acciones formativas.
+                        </p>
+                    </div>
+
+                    <div class="rf-panel">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h3 class="h6 fw-bold mb-0">Asistencia técnica prioritaria</h3>
+                            <span class="rf-status-badge rf-status-neutral">En estudio</span>
+                        </div>
+                        <p class="text-muted small mb-0">
+                            Canales dedicados de acompañamiento para centros con alto volumen anual de programación formativa.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Preguntas Frecuentes -->
+<section class="rf-section-white" style="border-bottom: none;">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="text-center mb-4">
+                    <span class="rf-eyebrow"><span class="rf-eyebrow-dot"></span>Resolución de dudas</span>
+                    <h2 class="rf-section-title">Preguntas frecuentes para Academias</h2>
+                </div>
+
+                <div class="accordion rf-accordion mb-5" id="faqAccordion">
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                                ¿Es gratuita actualmente para las academias?
+                            </button>
+                        </h3>
+                        <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Sí, RedFPE es completamente gratuita en su versión actual tanto para academias como para docentes. No existen comisiones por contratación ni costes ocultos.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                                ¿Cómo se vinculan los Certificados de Profesionalidad con los docentes?
+                            </button>
+                        </h3>
+                        <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Los formadores asignan en su panel los certificados del repertorio oficial que están habilitados para impartir y su provincia. Tu academia puede filtrarlos por código o curso y escribirles directamente.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                                ¿Qué ocurrirá si en el futuro se activan planes de suscripción?
+                            </button>
+                        </h3>
+                        <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Cualquier cambio futuro se comunicará con antelación transparente, ofreciendo un periodo amplio de transición y condiciones preferentes a las academias ya registradas.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+                                ¿Quién valida la acreditación documental del docente?
+                            </button>
+                        </h3>
+                        <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                RedFPE facilita el contacto directo inicial según las especialidades declaradas, correspondiendo a cada academia verificar la documentación acreditativa y realizar el proceso de selección conforme a la normativa aplicable.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="contacto" class="rf-cta-band">
+                    <div>
+                        <h2>Incorpora tu centro a RedFPE</h2>
+                        <p>Registra tu academia sin coste y comienza a publicar tus próximas acciones formativas en minutos.</p>
+                    </div>
+                    <div>
+                        @auth
+                            @if(Auth::user()->rol === 'academia')
+                                <a href="{{ route('academia.miscursos') }}" class="btn rf-btn-light btn-lg">Ir a mi Panel</a>
+                            @else
+                                <a href="{{ route('register') }}" class="btn rf-btn-light btn-lg">Crear cuenta</a>
+                            @endif
+                        @else
+                            <a href="{{ route('register') }}" class="btn rf-btn-light btn-lg">Registrarme gratis</a>
+                        @endauth
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
 @endsection

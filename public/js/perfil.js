@@ -121,13 +121,11 @@ document.addEventListener('DOMContentLoaded', function() {
     // ==============================
     const editProfileForm = document.getElementById('editProfileForm');
     if (editProfileForm) {
-        // Inicializar estilos de los radio buttons
-        function initializeRoleRadios() {
+        function updateRoleRadioStyles() {
             const roleRadios = document.querySelectorAll('#editProfileForm input[name="rol"]');
-
             roleRadios.forEach(radio => {
                 const label = radio.nextElementSibling;
-
+                if (!label) return;
                 if (radio.checked) {
                     label.style.backgroundColor = '#ECF2F7';
                     label.style.border = '1px solid #0F2942';
@@ -136,35 +134,59 @@ document.addEventListener('DOMContentLoaded', function() {
                     label.style.backgroundColor = '';
                     label.style.border = '';
                 }
-
-                radio.addEventListener('change', function() {
-                    document.querySelectorAll('#editProfileForm .form-check-label').forEach(lbl => {
-                        lbl.style.backgroundColor = '';
-                        lbl.style.border = '';
-                    });
-
-                    if (this.checked) {
-                        const selectedLabel = this.nextElementSibling;
-                        selectedLabel.style.backgroundColor = '#ECF2F7';
-                        selectedLabel.style.border = '1px solid #0F2942';
-                        selectedLabel.style.borderRadius = '6px';
-                    }
-                });
-
-                label.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    const radioBtn = this.previousElementSibling;
-                    radioBtn.checked = true;
-                    radioBtn.dispatchEvent(new Event('change'));
-                });
             });
         }
 
+        // Enlazar eventos una sola vez
+        document.querySelectorAll('#editProfileForm input[name="rol"]').forEach(radio => {
+            const label = radio.nextElementSibling;
+
+            radio.addEventListener('change', updateRoleRadioStyles);
+
+            if (label) {
+                label.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    radio.checked = true;
+                    radio.dispatchEvent(new Event('change'));
+                });
+            }
+        });
+
         const editProfileModal = document.getElementById('editProfileModal');
         if (editProfileModal) {
-            editProfileModal.addEventListener('shown.bs.modal', function() {
-                initializeRoleRadios();
-            });
+            editProfileModal.addEventListener('shown.bs.modal', updateRoleRadioStyles);
+        }
+
+        const hasSwal = () => typeof window.Swal !== 'undefined';
+
+        async function showAlert(icon, title, text, timer = null) {
+            if (hasSwal()) {
+                const opts = { icon, title, text, confirmButtonColor: '#0F2942' };
+                if (timer) {
+                    opts.timer = timer;
+                    opts.showConfirmButton = false;
+                }
+                return window.Swal.fire(opts);
+            }
+            window.alert(`${title}\n${text}`);
+        }
+
+        async function confirmRoleChange(currentRole, newRole) {
+            if (hasSwal()) {
+                const result = await window.Swal.fire({
+                    icon: 'question',
+                    title: '¿Cambiar rol?',
+                    html: `Estás cambiando tu rol de <strong>${currentRole}</strong> a <strong>${newRole}</strong>.<br><br>Serás redirigido al panel correspondiente.`,
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, cambiar rol',
+                    cancelButtonText: 'Cancelar',
+                    confirmButtonColor: '#0F2942',
+                    cancelButtonColor: '#6c757d',
+                    reverseButtons: true
+                });
+                return result.isConfirmed;
+            }
+            return window.confirm(`¿Cambiar tu rol de ${currentRole} a ${newRole}?`);
         }
 
         editProfileForm.addEventListener('submit', async function(e) {
@@ -175,41 +197,20 @@ document.addEventListener('DOMContentLoaded', function() {
             const currentRole = window.REDFPE.user.rol || '';
 
             if (!nameField.value.trim()) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Nombre requerido',
-                    text: 'Por favor, ingresa tu nombre.',
-                    confirmButtonColor: '#0F2942'
-                });
+                await showAlert('warning', 'Nombre requerido', 'Por favor, ingresa tu nombre.');
                 nameField.focus();
                 return;
             }
 
             if (!selectedRole) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Rol requerido',
-                    text: 'Por favor, selecciona un rol.',
-                    confirmButtonColor: '#0F2942'
-                });
+                await showAlert('warning', 'Rol requerido', 'Por favor, selecciona un rol.');
                 return;
             }
 
             const isChangingRole = selectedRole.value !== currentRole;
             if (isChangingRole) {
-                const result = await Swal.fire({
-                    icon: 'question',
-                    title: '¿Cambiar rol?',
-                    html: `Estás cambiando tu rol de <strong>${currentRole}</strong> a <strong>${selectedRole.value}</strong>.<br><br>Serás redirigido al panel correspondiente.`,
-                    showCancelButton: true,
-                    confirmButtonText: 'Sí, cambiar rol',
-                    cancelButtonText: 'Cancelar',
-                    confirmButtonColor: '#0F2942',
-                    cancelButtonColor: '#6c757d',
-                    reverseButtons: true
-                });
-
-                if (!result.isConfirmed) {
+                const confirmed = await confirmRoleChange(currentRole, selectedRole.value);
+                if (!confirmed) {
                     return;
                 }
             }
@@ -238,14 +239,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     const modal = bootstrap.Modal.getInstance(document.getElementById('editProfileModal'));
                     if (modal) modal.hide();
 
-                    Swal.fire({
-                        icon: 'success',
-                        title: '¡Éxito!',
-                        text: data.message,
-                        confirmButtonColor: '#0F2942',
-                        timer: 2000,
-                        showConfirmButton: false
-                    });
+                    showAlert('success', '¡Éxito!', data.message, 2000);
 
                     setTimeout(() => {
                         if (data.role_changed && data.redirect_url) {
@@ -259,19 +253,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             } catch (error) {
                 console.error('Error completo:', error);
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error',
-                    text: error.message || 'Ocurrió un error al guardar los cambios. Por favor, intenta nuevamente.',
-                    confirmButtonColor: '#0F2942'
-                });
+                await showAlert('error', 'Error', error.message || 'Ocurrió un error al guardar los cambios. Por favor, intenta nuevamente.');
                 submitBtn.innerHTML = originalText;
                 submitBtn.disabled = false;
             }
         });
 
         // Inicializar estilos al cargar la página
-        initializeRoleRadios();
+        updateRoleRadioStyles();
     }
 
     // ==============================
