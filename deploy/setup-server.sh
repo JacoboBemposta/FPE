@@ -97,5 +97,6 @@ Servidor listo. Pendiente (manual):
   4. Cuando el DNS apunte aquí:
      sudo certbot --nginx -d $DOMAIN -d www.$DOMAIN
   5. sudo systemctl start redfpe-queue
+  6. sudo bash $APP_DIR/deploy/harden-server.sh  (y confirmar SSH)
 ============================================================
 EOF
