@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * Asistente de respuestas cerradas. El modelo solo compara la pregunta con
- * frases de ejemplo; el texto devuelto sale siempre de config/chatbot.php. No accede a la base
- * de datos ni guarda las preguntas.
+ * frases de ejemplo y el texto sale de config/chatbot.php. Las preguntas sobre el catálogo las
+ * resuelve CatalogoCertificados. No guarda las preguntas.
  */
 class Chatbot
 {
@@ -18,6 +18,18 @@ class Chatbot
     {
         if ($this->contieneDatosPersonales($pregunta)) {
             return $this->mensaje('personal');
+        }
+
+        // Catálogo de certificados: se responde desde la base de datos, sin modelo.
+        try {
+            $catalogo = app(CatalogoCertificados::class)->responder($pregunta);
+        } catch (\Throwable $e) {
+            logger()->warning('Chatbot sin catálogo: '.get_class($e));
+            $catalogo = null;
+        }
+
+        if ($catalogo !== null) {
+            return ['respuesta' => $catalogo, 'enlace' => null];
         }
 
         // Una sola inferencia a la vez para no dejar sin CPU a la web.

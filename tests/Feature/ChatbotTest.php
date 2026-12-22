@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class ChatbotTest extends TestCase
@@ -44,6 +46,54 @@ class ChatbotTest extends TestCase
                 ->assertOk()
                 ->assertJson(['respuesta' => config('chatbot.mensajes.fuera')]);
         }
+    }
+
+    public function test_responde_sobre_certificados_desde_la_base_de_datos(): void
+    {
+        $this->crearCatalogo();
+        Http::fake();
+
+        $respuesta = $this->postJson('/chatbot', ['pregunta' => 'módulos y horas del certificado IFCD0110'])->assertOk()->json('respuesta');
+
+        $this->assertStringContainsString('560 horas · Nivel 2', $respuesta);
+        $this->assertStringContainsString('MF0950_2 Construcción de páginas web (210 h)', $respuesta);
+
+        $this->postJson('/chatbot', ['pregunta' => 'certificados de informática'])
+            ->assertSee('IFCD0110');
+        Http::assertNothingSent();
+    }
+
+    public function test_las_preguntas_sobre_personas_no_pasan_por_el_catalogo(): void
+    {
+        $this->assertNull((new \App\Services\CatalogoCertificados())->responder('qué alumnos hay en el certificado IFCD0110'));
+    }
+
+    private function crearCatalogo(): void
+    {
+        config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
+
+        $tablas = [
+            'familias_profesionales' => ['codigo', 'nombre'],
+            'cursos' => ['familia_profesional_id', 'codigo', 'nombre', 'horas', 'cualificacion'],
+            'modulos' => ['codigo', 'nombre', 'horas'],
+            'unidades_formativas' => ['codigo', 'nombre', 'horas'],
+            'curso_modulo' => ['curso_id', 'modulo_id'],
+            'modulo_unidad' => ['modulo_id', 'unidad_formativa_id'],
+        ];
+        foreach ($tablas as $tabla => $columnas) {
+            Schema::create($tabla, function ($t) use ($columnas) {
+                $t->id();
+                foreach ($columnas as $columna) {
+                    $t->string($columna)->nullable();
+                }
+                $t->timestamps();
+            });
+        }
+
+        DB::table('familias_profesionales')->insert(['id' => 1, 'codigo' => 'IFC', 'nombre' => 'INFORMÁTICA Y COMUNICACIONES']);
+        DB::table('cursos')->insert(['id' => 1, 'familia_profesional_id' => 1, 'codigo' => 'IFCD0110', 'nombre' => 'CONFECCIÓN DE PÁGINAS WEB', 'horas' => 560, 'cualificacion' => 'IFC297_2']);
+        DB::table('modulos')->insert(['id' => 1, 'codigo' => 'MF0950_2', 'nombre' => 'Construcción de páginas web', 'horas' => 210]);
+        DB::table('curso_modulo')->insert(['curso_id' => 1, 'modulo_id' => 1]);
     }
 
     public function test_los_datos_personales_no_llegan_al_modelo(): void

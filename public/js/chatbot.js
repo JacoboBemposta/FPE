@@ -20,6 +20,7 @@
     function add(text, mine, link) {
         var p = document.createElement('p');
         p.className = 'p-2 rounded ' + (mine ? 'bg-primary text-white ms-4' : 'bg-light me-4');
+        p.style.whiteSpace = 'pre-line';
         p.textContent = text;
         if (link) {
             var a = document.createElement('a');
@@ -29,7 +30,8 @@
             p.appendChild(a);
         }
         log.appendChild(p);
-        log.scrollTop = log.scrollHeight;
+        // Las respuestas largas se empiezan a leer por el principio.
+        log.scrollTop = mine ? log.scrollHeight : p.offsetTop - log.offsetTop;
         return p;
     }
 

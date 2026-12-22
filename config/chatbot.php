@@ -61,6 +61,12 @@ return [
             'respuesta' => 'RedFPE es una red de Formación Profesional para el Empleo que conecta academias, docentes y alumnado en torno a los Certificados de Profesionalidad.',
             'enlace' => 'about',
         ],
+        'certificado' => [
+            'ejemplos' => ['qué es un certificado de profesionalidad', 'me explicas qué son los certificados de profesionalidad', 'para qué sirve un certificado de profesionalidad', 'qué son los certificados profesionales', 'es oficial el certificado', 'qué niveles de certificados hay'],
+            'tema' => 'Definición de certificado de profesionalidad',
+            'respuesta' => 'Un certificado de profesionalidad es una acreditación oficial, válida en toda España, que reconoce la capacitación para desempeñar una actividad laboral. Se compone de módulos formativos, algunos divididos en unidades formativas, y hay tres niveles (1, 2 y 3). Pregúntame por un código, un nombre o una familia profesional.',
+            'enlace' => null,
+        ],
         'precio' => [
             'ejemplos' => ['necesito tarjeta bancaria', 'cuánto cuesta', 'es gratis', 'hay que pagar alguna suscripción', 'cobráis comisión', 'qué precio tiene para academias'],
             'tema' => 'Precio, coste, si es gratis, suscripciones, comisiones, tarjeta bancaria',

@@ -4,12 +4,12 @@
             <span class="fw-semibold small">Asistente de RedFPE (IA)</span>
             <button type="button" class="btn-close" id="rfChatClose" aria-label="Cerrar"></button>
         </div>
-        <div class="card-body small overflow-auto" id="rfChatLog" role="log" aria-live="polite" style="height: 280px;">
-            <p class="text-muted">Pregúntame cómo usar RedFPE. No escribas datos personales.</p>
+        <div class="card-body small overflow-auto" id="rfChatLog" role="log" aria-live="polite" style="height: min(360px, 55vh);">
+            <p class="text-muted">Pregúntame cómo usar RedFPE o sobre los certificados de profesionalidad. No escribas datos personales.</p>
         </div>
         <form class="card-footer d-flex gap-2" id="rfChatForm">
             <label for="rfChatInput" class="visually-hidden">Tu pregunta</label>
-            <input type="text" id="rfChatInput" class="form-control form-control-sm" maxlength="200" autocomplete="off" placeholder="Escribe tu pregunta" required>
+            <input type="text" id="rfChatInput" class="form-control form-control-sm" maxlength="250" autocomplete="off" placeholder="Escribe tu pregunta" required>
             <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
         </form>
     </div>
@@ -19,4 +19,4 @@
         </button>
     </div>
 </div>
-<script src="{{ asset('public/js/chatbot.js?v=1') }}" defer></script>
+<script src="{{ asset('public/js/chatbot.js?v=2') }}" defer></script>

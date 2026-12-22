@@ -11,7 +11,7 @@ class ChatbotController extends Controller
     {
         abort_unless(config('chatbot.activo'), 404);
 
-        $datos = $request->validate(['pregunta' => ['required', 'string', 'max:200']]);
+        $datos = $request->validate(['pregunta' => ['required', 'string', 'max:250']]);
 
         return response()->json($chatbot->responder($datos['pregunta']));
     }
