@@ -13,6 +13,8 @@ php artisan view:cache
 php artisan storage:link 2>/dev/null || true
 sudo chown -R ubuntu:www-data storage bootstrap/cache
 sudo chmod -R ug+rwX storage bootstrap/cache
+# La config cacheada contiene secretos (APP_KEY, BD, Stripe): solo lectura para www-data.
+sudo chmod 640 bootstrap/cache/config.php
 sudo systemctl restart redfpe-queue || true
 sudo systemctl reload php8.3-fpm
 php artisan up
