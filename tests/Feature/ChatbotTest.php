@@ -53,10 +53,10 @@ class ChatbotTest extends TestCase
         $this->crearCatalogo();
         Http::fake();
 
-        $respuesta = $this->postJson('/chatbot', ['pregunta' => 'módulos y horas del certificado IFCD0110'])->assertOk()->json('respuesta');
-
-        $this->assertStringContainsString('560 horas · Nivel 2', $respuesta);
-        $this->assertStringContainsString('MF0950_2 Construcción de páginas web (210 h)', $respuesta);
+        $this->postJson('/chatbot', ['pregunta' => 'módulos y horas del certificado IFCD0110'])
+            ->assertOk()
+            ->assertJsonPath('tablas.0.filas.0', ['MF0950_2', 'Construcción de páginas web', '210'])
+            ->assertSee('560 horas');
 
         $this->postJson('/chatbot', ['pregunta' => 'certificados de informática'])
             ->assertSee('IFCD0110');

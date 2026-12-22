@@ -16,12 +16,39 @@
         if (state) input.focus();
     }
 
+    function cell(tag, value) {
+        var c = document.createElement(tag);
+        c.textContent = value;
+        return c;
+    }
+
+    function table(data) {
+        var t = document.createElement('table');
+        t.className = 'table table-sm table-striped table-bordered bg-white mb-2';
+        t.style.whiteSpace = 'normal';
+        if (data.titulo) t.createCaption().textContent = data.titulo;
+        t.style.captionSide = 'top';
+        var head = t.createTHead().insertRow();
+        data.columnas.forEach(function (name) {
+            var th = cell('th', name);
+            th.scope = 'col';
+            head.appendChild(th);
+        });
+        var body = t.createTBody();
+        data.filas.forEach(function (row) {
+            var tr = body.insertRow();
+            row.forEach(function (value) { tr.appendChild(cell('td', value)); });
+        });
+        return t;
+    }
+
     // Siempre textContent: nada de lo mostrado se interpreta como HTML.
-    function add(text, mine, link) {
-        var p = document.createElement('p');
-        p.className = 'p-2 rounded ' + (mine ? 'bg-primary text-white ms-4' : 'bg-light me-4');
+    function add(text, mine, link, tables) {
+        var p = document.createElement('div');
+        p.className = 'p-2 mb-3 rounded ' + (mine ? 'bg-primary text-white ms-4' : 'bg-light' + (tables && tables.length ? '' : ' me-4'));
         p.style.whiteSpace = 'pre-line';
         p.textContent = text;
+        (tables || []).forEach(function (data) { p.appendChild(table(data)); });
         if (link) {
             var a = document.createElement('a');
             a.href = link;
@@ -61,7 +88,7 @@
             })
             .then(function (data) {
                 waiting.remove();
-                add(data.respuesta, false, data.enlace);
+                add(data.respuesta, false, data.enlace, data.tablas);
             })
             .catch(function () {
                 waiting.remove();

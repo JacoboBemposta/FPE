@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
  */
 class CatalogoCertificados
 {
-    private const MAXIMO = 40;
+    private const MAXIMO = 80;
 
     /** Palabras que sacan la pregunta del catálogo: hablan de personas o cuentas. */
     private const PERSONAS = '/\b(alumn|docente|profesor|usuario|matricul|nota|calificaci|correo|email|telefono|dni|contrasena|academia)/';
@@ -32,8 +32,11 @@ class CatalogoCertificados
         'redfpe', 'web', 'muestra', 'muestrame', 'ensename', 'explica', 'explicas', 'explicame', 'eso', 'esto', 'puedo', 'hacer', 'estudiar', 'relacionados', 'tipo', 'tipos',
     ];
 
-    /** Devuelve el texto de la respuesta, o null si la pregunta no es del catálogo. */
-    public function responder(string $pregunta): ?string
+    /**
+     * Devuelve ['respuesta' => texto, 'tablas' => [...]], o null si la pregunta no es del catálogo.
+     * Cada tabla es ['titulo', 'columnas', 'filas'].
+     */
+    public function responder(string $pregunta): ?array
     {
         $texto = $this->normalizar($pregunta);
 
@@ -71,18 +74,20 @@ class CatalogoCertificados
         }
 
         if ($certificados->count() > 1) {
-            return "He encontrado {$certificados->count()} certificados. Pregúntame por el código del que te interese:\n"
-                .$this->lista($certificados);
+            return $this->respuesta(
+                "He encontrado {$certificados->count()} certificados. Pregúntame por el código del que te interese.",
+                $this->tabla($certificados),
+            );
         }
 
         // Sin coincidencias: solo se contesta si la pregunta hablaba claramente del catálogo.
         return preg_match('/\b(modulo|unidad formativa|unidades formativas|familia profesional|horas|duracion)/', $texto)
-            ? 'No encuentro eso en el catálogo. Prueba con el código (por ejemplo, IFCD0110) o con el nombre de la familia profesional.'
+            ? $this->respuesta('No encuentro eso en el catálogo. Prueba con el código (por ejemplo, IFCD0110) o con el nombre de la familia profesional.')
             : null;
     }
 
     /** Preguntas sin ningún nombre concreto: totales y lista de familias. */
-    private function general(string $texto): ?string
+    private function general(string $texto): ?array
     {
         $cuantos = (bool) preg_match('/\b(cuant[oa]s|numero|total)\b/', $texto);
         $cuales = (bool) preg_match('/\b(cuales|que|lista|listado|dime|muestra|muestrame)\b/', $texto);
@@ -95,49 +100,54 @@ class CatalogoCertificados
         if (str_contains($texto, 'familia') && ($cuantos || $cuales)) {
             $familias = FamiliaProfesional::orderBy('nombre')->get(['codigo', 'nombre']);
 
-            return "Hay {$familias->count()} familias profesionales:\n"
-                .$familias->map(fn ($f) => "• {$f->nombre} ({$f->codigo})")->implode("\n");
+            return $this->respuesta("Hay {$familias->count()} familias profesionales:", [
+                'titulo' => null,
+                'columnas' => ['Código', 'Familia profesional'],
+                'filas' => $familias->map(fn ($f) => [$f->codigo, $f->nombre])->values()->all(),
+            ]);
         }
 
         if ($cuantos && preg_match('/\bmodulos?\b/', $texto)) {
-            return 'El catálogo tiene '.Modulo::distinct()->count('codigo').' módulos formativos distintos. Pregúntame por un certificado para ver los suyos.';
+            return $this->respuesta('El catálogo tiene '.Modulo::distinct()->count('codigo').' módulos formativos distintos. Pregúntame por un certificado para ver los suyos.');
         }
 
         if ($cuantos && preg_match('/\bunidad(es)?\b/', $texto)) {
-            return 'El catálogo tiene '.UnidadFormativa::distinct()->count('codigo').' unidades formativas distintas. Pregúntame por un certificado para ver las suyas.';
+            return $this->respuesta('El catálogo tiene '.UnidadFormativa::distinct()->count('codigo').' unidades formativas distintas. Pregúntame por un certificado para ver las suyas.');
         }
 
         if (str_contains($texto, 'certificad') && ($cuantos || $cuales)) {
-            return 'El catálogo tiene '.Curso::count().' certificados de profesionalidad en '.FamiliaProfesional::count()
-                .' familias profesionales. Pregúntame, por ejemplo, «certificados de informática».';
+            return $this->respuesta('El catálogo tiene '.Curso::count().' certificados de profesionalidad en '.FamiliaProfesional::count()
+                .' familias profesionales. Pregúntame, por ejemplo, «certificados de informática».');
         }
 
         return null;
     }
 
-    private function porCodigo(string $texto): ?string
+    private function porCodigo(string $texto): ?array
     {
         if (preg_match('/\b(uf\d{4})\b/', $texto, $m)) {
             $unidad = UnidadFormativa::with('modulo')->where('codigo', strtoupper($m[1]))->first();
 
             return $unidad
-                ? "{$unidad->codigo} · {$unidad->nombre}\nDuración: {$unidad->horas} horas."
-                    .($unidad->modulo->isNotEmpty() ? "\nPertenece a:\n".$this->lista($unidad->modulo->unique('codigo'), false) : '')
-                : "No encuentro la unidad formativa {$m[1]} en el catálogo.";
+                ? $this->respuesta(
+                    "{$unidad->codigo} · {$unidad->nombre}\nDuración: {$unidad->horas} horas.",
+                    $this->tabla($unidad->modulo->unique('codigo'), 'Pertenece a'),
+                )
+                : $this->respuesta("No encuentro la unidad formativa {$m[1]} en el catálogo.");
         }
 
         if (preg_match('/\b(mf\d{4}_\d)\b/', $texto, $m)) {
             $modulos = Modulo::with(['unidades', 'cursos'])->where('codigo', strtoupper($m[1]))->get();
             if ($modulos->isEmpty()) {
-                return 'No encuentro el módulo '.strtoupper($m[1]).' en el catálogo.';
+                return $this->respuesta('No encuentro el módulo '.strtoupper($m[1]).' en el catálogo.');
             }
             $modulo = $modulos->first();
-            $unidades = $modulos->flatMap->unidades->unique('codigo');
-            $cursos = $modulos->flatMap->cursos->unique('codigo');
 
-            return "{$modulo->codigo} · {$modulo->nombre}\nDuración: {$modulo->horas} horas."
-                .($unidades->isNotEmpty() ? "\nUnidades formativas:\n".$this->lista($unidades) : '')
-                .($cursos->isNotEmpty() ? "\nCertificados que lo incluyen:\n".$this->lista($cursos) : '');
+            return $this->respuesta(
+                "{$modulo->codigo} · {$modulo->nombre}\nDuración: {$modulo->horas} horas.",
+                $this->tabla($modulos->flatMap->unidades->unique('codigo'), 'Unidades formativas'),
+                $this->tabla($modulos->flatMap->cursos->unique('codigo'), 'Certificados que lo incluyen'),
+            );
         }
 
         if (preg_match('/\b([a-z]{4}\d{4})\b/', $texto, $m)) {
@@ -145,48 +155,60 @@ class CatalogoCertificados
 
             return $curso
                 ? $this->fichaCertificado($curso, $texto)
-                : 'No encuentro el certificado '.strtoupper($m[1]).' en el catálogo.';
+                : $this->respuesta('No encuentro el certificado '.strtoupper($m[1]).' en el catálogo.');
         }
 
         return null;
     }
 
-    private function fichaCertificado(Curso $curso, string $texto): string
+    private function fichaCertificado(Curso $curso, string $texto): array
     {
         $curso->load(['FamiliaProfesional', 'modulos.unidades']);
         $nivel = preg_match('/_(\d)$/', (string) $curso->cualificacion, $m) ? " · Nivel {$m[1]}" : '';
         $conUnidades = (bool) preg_match('/\bunidad(es)?\b/', $texto);
 
-        $ficha = "{$curso->codigo} · {$curso->nombre}\nDuración: {$curso->horas} horas{$nivel}."
-            .($curso->FamiliaProfesional ? "\nFamilia: {$curso->FamiliaProfesional->nombre}." : '');
-
-        foreach ($curso->modulos->unique('codigo')->sortBy('codigo') as $i => $modulo) {
-            $ficha .= "\n• {$modulo->codigo} {$modulo->nombre} ({$modulo->horas} h)";
+        $filas = [];
+        foreach ($curso->modulos->unique('codigo')->sortBy('codigo') as $modulo) {
+            $filas[] = [$modulo->codigo, $modulo->nombre, $modulo->horas];
             if ($conUnidades) {
                 foreach ($modulo->unidades->unique('codigo') as $unidad) {
-                    $ficha .= "\n    – {$unidad->codigo} {$unidad->nombre} ({$unidad->horas} h)";
+                    $filas[] = [$unidad->codigo, '– '.$unidad->nombre, $unidad->horas];
                 }
             }
         }
 
-        return $ficha;
+        return $this->respuesta(
+            "{$curso->codigo} · {$curso->nombre}\nDuración: {$curso->horas} horas{$nivel}."
+                .($curso->FamiliaProfesional ? "\nFamilia: {$curso->FamiliaProfesional->nombre}." : ''),
+            ['titulo' => $conUnidades ? 'Módulos y unidades' : 'Módulos', 'columnas' => ['Código', 'Nombre', 'Horas'], 'filas' => $filas],
+        );
     }
 
-    private function fichaFamilia(FamiliaProfesional $familia): string
+    private function fichaFamilia(FamiliaProfesional $familia): array
     {
         $cursos = $familia->cursos()->orderBy('codigo')->get();
 
-        return "La familia {$familia->nombre} tiene {$cursos->count()} certificados:\n".$this->lista($cursos);
+        return $this->respuesta("La familia {$familia->nombre} tiene {$cursos->count()} certificados:", $this->tabla($cursos));
     }
 
-    private function lista(Collection $elementos, bool $horas = true): string
+    private function respuesta(string $texto, array ...$tablas): array
     {
-        $lineas = $elementos->take(self::MAXIMO)
-            ->map(fn ($e) => "• {$e->codigo} {$e->nombre}".($horas ? " ({$e->horas} h)" : ''))
-            ->implode("\n");
-        $resto = $elementos->count() - self::MAXIMO;
+        return [
+            'respuesta' => $texto,
+            'tablas' => array_values(array_filter($tablas, fn ($t) => $t['filas'] !== [])),
+        ];
+    }
 
-        return $resto > 0 ? "{$lineas}\n…y {$resto} más." : $lineas;
+    private function tabla(Collection $elementos, ?string $titulo = null): array
+    {
+        $resto = $elementos->count() - self::MAXIMO;
+        $filas = $elementos->take(self::MAXIMO)->map(fn ($e) => [$e->codigo, $e->nombre, $e->horas])->values()->all();
+
+        if ($resto > 0) {
+            $filas[] = ['…', "y {$resto} más", ''];
+        }
+
+        return ['titulo' => $titulo, 'columnas' => ['Código', 'Nombre', 'Horas'], 'filas' => $filas];
     }
 
     /** La familia cuyo nombre contiene todas las palabras buscadas, si es solo una. */

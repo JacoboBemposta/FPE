@@ -29,7 +29,7 @@ class Chatbot
         }
 
         if ($catalogo !== null) {
-            return ['respuesta' => $catalogo, 'enlace' => null];
+            return $catalogo + ['enlace' => null];
         }
 
         // Una sola inferencia a la vez para no dejar sin CPU a la web.
