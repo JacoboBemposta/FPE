@@ -157,6 +157,11 @@ RedFPE está construida sobre **Laravel 12** y **PHP 8.2+**, siguiendo estrictos
 - **Servicios e Integraciones**:
   - **Google Cloud OAuth 2.0** (`laravel/socialite`)
   - **Stripe API & Webhooks** (`stripe/stripe-php`)
+- **Asistente virtual (chatbot)**: integrado en la web y sin APIs externas de IA.
+  - **Ollama** con el modelo de *embeddings* `bge-m3`, autoalojado en el propio servidor.
+  - **Respuestas cerradas**: el modelo no redacta texto; mide el parecido de la pregunta con ejemplos y devuelve una respuesta escrita de antemano, o la rechaza si es ajena a la web.
+  - **Consultas al catálogo**: certificados, familias profesionales, módulos, unidades formativas y horas se leen de la base de datos y se muestran en tablas.
+  - **Privacidad**: el asistente no consulta datos de alumnos ni de usuarios, no guarda las preguntas y no envía al modelo los mensajes en los que detecta correos, teléfonos o DNI.
 - **Optimización en Producción & SEO**:
   - Compilación y minificación de assets estáticos mediante **Vite**.
   - Caché integral de configuración, rutas, eventos y vistas en servidor (`artisan optimize`).
