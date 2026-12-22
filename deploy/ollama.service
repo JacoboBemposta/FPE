@@ -1,0 +1,24 @@
+# Ollama para el asistente de la web (solo localhost).
+# Instalar: binarios en /opt/ollama, copiar a /etc/systemd/system/ y
+#   systemctl enable --now ollama
+#   /opt/ollama/bin/ollama pull bge-m3
+[Unit]
+Description=Ollama (asistente de RedFPE)
+After=network.target
+
+[Service]
+ExecStart=/opt/ollama/bin/ollama serve
+DynamicUser=yes
+StateDirectory=ollama
+Environment=HOME=/var/lib/ollama
+Environment=OLLAMA_MODELS=/var/lib/ollama/models
+Environment=OLLAMA_HOST=127.0.0.1:11434
+Environment=OLLAMA_NUM_PARALLEL=1
+# La web y MySQL tienen prioridad.
+Nice=10
+CPUWeight=20
+MemoryMax=4G
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

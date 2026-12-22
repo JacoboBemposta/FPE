@@ -81,6 +81,11 @@ Route::get('/ayuda', function () {
     return view('ayuda');
 })->name('ayuda');
 
+// Asistente de la web (respuestas cerradas, ver config/chatbot.php)
+Route::post('/chatbot', \App\Http\Controllers\ChatbotController::class)
+    ->middleware('throttle:10,1')
+    ->name('chatbot');
+
 // ADMIN ROUTES
 Route::middleware(['auth', \App\Http\Middleware\CheckRole::class . ':admin'])
     ->prefix('admin')

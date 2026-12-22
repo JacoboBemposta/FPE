@@ -611,6 +611,10 @@
     <script src="{{ asset('public/js/perfil.js?v=4') }}" defer></script>
     @endauth
 
+    @if(config('chatbot.activo'))
+        @include('partials.chatbot')
+    @endif
+
     @yield('scripts')
     @stack('scripts')
 </body>
