@@ -13,6 +13,10 @@
                     Certificados de Profesionalidad · FPE
                 </span>
 
+                @if(config('tema.navidad_hasta') && now('Europe/Madrid')->toDateString() < config('tema.navidad_hasta'))
+                    <p class="rf-navidad-saludo">Felices fiestas de parte de RedFPE</p>
+                @endif
+
                 <h1 class="rf-hero-title">
                     El punto de encuentro entre <span>centros de formación, docentes y alumnado</span>.
                 </h1>

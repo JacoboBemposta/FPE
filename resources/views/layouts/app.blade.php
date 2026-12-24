@@ -1,3 +1,6 @@
+@php
+    $navidad = config('tema.navidad_hasta') && now('Europe/Madrid')->toDateString() < config('tema.navidad_hasta');
+@endphp
 <!DOCTYPE html>
 <html lang="es" data-bs-theme="light">
 <head>
@@ -88,6 +91,10 @@
 
     <!-- Sistema de Diseño RedFPE -->
     <link rel="stylesheet" href="{{ asset('css/redfpe.css?v=1.5') }}">
+    @if($navidad)
+    <!-- Tema navideño temporal (config/tema.php) -->
+    <link rel="stylesheet" href="{{ asset('css/navidad.css?v=1') }}">
+    @endif
 
     <!-- Activador temprano de CSS asíncrono y configuración global -->
     <script src="{{ asset('public/js/config.js?v=4') }}" defer></script>

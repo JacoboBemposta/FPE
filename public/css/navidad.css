@@ -1,0 +1,192 @@
+/* RedFPE — Tema navideño temporal. Se carga después de redfpe.css solo hasta
+   la fecha de config/tema.php; al quitarlo, el diseño habitual queda intacto. */
+
+:root {
+    --rf-bg-canvas: #F6F8F8;
+    --rf-brand: #14452F;
+    --rf-brand-hover: #0C2E1F;
+    --rf-brand-soft: #EAF3ED;
+    --rf-accent: #1F6B4A;
+    --rf-accent-hover: #14452F;
+    --rf-accent-soft: #EEF6F1;
+    --rf-highlight: #C81E33;
+    --rf-border-dark: #1F5A40;
+    --navidad-rojo: #B3202E;
+    --navidad-oro: #F2C14E;
+    --primary-color: #14452F;
+    --secondary-color: #1F6B4A;
+    --accent-color: #1F6B4A;
+    --gradient-primary: #14452F;
+    --gradient-accent: #1F6B4A;
+    --bs-primary: #14452F;
+    --bs-primary-rgb: 20, 69, 47;
+    --bs-link-color: #1F6B4A;
+    --bs-link-hover-color: #14452F;
+}
+
+/* Guirnalda de luces bajo la cabecera */
+.rf-navbar::before,
+.rf-navbar::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 34px;
+    background: url("../images/navidad/luces.svg") repeat-x center top;
+    pointer-events: none;
+}
+
+.rf-navbar::after {
+    background-image: url("../images/navidad/brillo.svg");
+    animation: navidad-brillo 3s ease-in-out infinite alternate;
+}
+
+/* Gorro sobre el logotipo */
+.rf-brand {
+    position: relative;
+}
+
+.rf-brand::before {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: 8px;
+    width: 25px;
+    height: 19px;
+    background: url("../images/navidad/gorro.svg") no-repeat center / contain;
+    transform: rotate(8deg);
+    pointer-events: none;
+}
+
+/* Portada: noche nevada */
+.rf-home-hero {
+    overflow: hidden;
+    padding: 5.5rem 0 12rem;
+    background: linear-gradient(#0B2A1D, #17543A);
+    border-bottom: 0;
+}
+
+.rf-home-hero > .container {
+    position: relative;
+    z-index: 2;
+}
+
+.rf-home-hero::before {
+    content: "";
+    position: absolute;
+    inset: -300px 0 0;
+    background: url("../images/navidad/nieve1.svg"), url("../images/navidad/nieve2.svg") 140px 60px;
+    animation: navidad-nieve 16s linear infinite;
+    pointer-events: none;
+}
+
+.rf-home-hero::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 180px;
+    background: url("../images/navidad/paisaje.svg") no-repeat center bottom / max(100%, 1600px) 180px;
+    pointer-events: none;
+}
+
+.rf-navidad-saludo {
+    margin: 1rem 0 0;
+    font-family: var(--rf-font-display);
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--navidad-oro);
+}
+
+.rf-home-hero .rf-hero-title,
+.rf-home-hero .rf-hero-pillar-val {
+    color: #FFFFFF;
+}
+
+.rf-home-hero .rf-hero-title {
+    margin-top: 0.5rem;
+}
+
+.rf-home-hero .rf-hero-title span {
+    color: var(--navidad-oro);
+}
+
+.rf-home-hero .rf-hero-lead,
+.rf-home-hero .rf-eyebrow,
+.rf-home-hero .rf-hero-pillar-label {
+    color: #D3E4DB;
+}
+
+.rf-home-hero .rf-hero-pillars {
+    border-top-color: rgba(255, 255, 255, 0.25);
+}
+
+.rf-home-hero .btn-primary {
+    background-color: var(--navidad-rojo) !important;
+    border-color: var(--navidad-rojo) !important;
+}
+
+.rf-home-hero .btn-primary:hover,
+.rf-home-hero .btn-primary:focus {
+    background-color: #8E1824 !important;
+    border-color: #8E1824 !important;
+}
+
+/* Franja de cierre en rojo */
+.rf-cta-band {
+    background-color: #8E1824;
+}
+
+.rf-cta-band .rf-eyebrow-dot {
+    background-color: var(--navidad-oro);
+}
+
+.rf-cta-band p {
+    color: #F8DDE0;
+}
+
+.rf-cta-band .rf-btn-light {
+    color: #8E1824 !important;
+}
+
+/* Pie con nieve acumulada */
+.rf-footer {
+    position: relative;
+    background-color: #0B2A1D;
+    border-top: 0;
+}
+
+.rf-footer::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 0;
+    right: 0;
+    height: 26px;
+    background: url("../images/navidad/nieve-borde.svg") repeat-x center top;
+    pointer-events: none;
+}
+
+@keyframes navidad-nieve {
+    to { transform: translateY(300px); }
+}
+
+@keyframes navidad-brillo {
+    from { opacity: 0.25; }
+    to { opacity: 1; }
+}
+
+@media (max-width: 767.98px) {
+    .rf-home-hero {
+        padding: 4rem 0 10rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-home-hero::before,
+    .rf-navbar::after {
+        animation: none;
+    }
+}
