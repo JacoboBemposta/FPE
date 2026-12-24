@@ -4,6 +4,7 @@
 
 <!-- 1. Hero Editorial Asimétrico -->
 <section class="rf-home-hero">
+    @includeWhen(config('tema.navidad_hasta') && now('Europe/Madrid')->toDateString() < config('tema.navidad_hasta'), 'partials.navidad-cielo')
     <div class="container">
         <div class="row align-items-center g-5">
             <!-- Columna Editorial Principal -->

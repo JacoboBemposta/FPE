@@ -32,13 +32,13 @@
     top: 100%;
     left: 0;
     right: 0;
-    height: 34px;
-    background: url("../images/navidad/luces.svg") repeat-x center top;
+    height: 42px;
+    background: url("../images/navidad/luces.svg?v=2") repeat-x center top;
     pointer-events: none;
 }
 
 .rf-navbar::after {
-    background-image: url("../images/navidad/brillo.svg");
+    background-image: url("../images/navidad/brillo.svg?v=2");
     animation: navidad-brillo 3s ease-in-out infinite alternate;
 }
 
@@ -54,7 +54,7 @@
     left: 8px;
     width: 25px;
     height: 19px;
-    background: url("../images/navidad/gorro.svg") no-repeat center / contain;
+    background: url("../images/navidad/gorro.svg?v=2") no-repeat center / contain;
     transform: rotate(8deg);
     pointer-events: none;
 }
@@ -62,8 +62,11 @@
 /* Portada: noche nevada */
 .rf-home-hero {
     overflow: hidden;
-    padding: 5.5rem 0 12rem;
-    background: linear-gradient(#0B2A1D, #17543A);
+    padding: 11.5rem 0 14rem;
+    background:
+        radial-gradient(60% 34% at 78% 30%, rgba(61, 220, 151, 0.28), transparent 70%),
+        radial-gradient(50% 30% at 25% 12%, rgba(77, 184, 255, 0.25), transparent 70%),
+        linear-gradient(#0A1236 0%, #1C2468 38%, #55307F 68%, #B8487F 86%, #F08A7B 100%);
     border-bottom: 0;
 }
 
@@ -76,7 +79,7 @@
     content: "";
     position: absolute;
     inset: -300px 0 0;
-    background: url("../images/navidad/nieve1.svg"), url("../images/navidad/nieve2.svg") 140px 60px;
+    background: url("../images/navidad/nieve1.svg?v=2"), url("../images/navidad/nieve2.svg?v=2") 140px 60px;
     animation: navidad-nieve 16s linear infinite;
     pointer-events: none;
 }
@@ -87,8 +90,8 @@
     left: 0;
     right: 0;
     bottom: -1px;
-    height: 180px;
-    background: url("../images/navidad/paisaje.svg") no-repeat center bottom / max(100%, 1600px) 180px;
+    height: 220px;
+    background: url("../images/navidad/paisaje.svg?v=2") no-repeat center bottom / max(100%, 1600px) 220px;
     pointer-events: none;
 }
 
@@ -116,7 +119,7 @@
 .rf-home-hero .rf-hero-lead,
 .rf-home-hero .rf-eyebrow,
 .rf-home-hero .rf-hero-pillar-label {
-    color: #D3E4DB;
+    color: #E3E6FA;
 }
 
 .rf-home-hero .rf-hero-pillars {
@@ -136,7 +139,9 @@
 
 /* Franja de cierre en rojo */
 .rf-cta-band {
-    background-color: #8E1824;
+    background: linear-gradient(100deg, #8E1824, #A3264F 55%, #5B2C82);
+    border-bottom: 10px solid;
+    border-image: repeating-linear-gradient(115deg, #FFFFFF 0 14px, #E0263C 14px 28px, #FFFFFF 28px 42px, #2E9E63 42px 56px) 10;
 }
 
 .rf-cta-band .rf-eyebrow-dot {
@@ -154,7 +159,7 @@
 /* Pie con nieve acumulada */
 .rf-footer {
     position: relative;
-    background-color: #0B2A1D;
+    background: linear-gradient(rgba(13, 21, 64, 0.65), rgba(13, 21, 64, 0.65)), #0D1540 url("../images/navidad/estrellas1.svg?v=2");
     border-top: 0;
 }
 
@@ -165,7 +170,7 @@
     left: 0;
     right: 0;
     height: 26px;
-    background: url("../images/navidad/nieve-borde.svg") repeat-x center top;
+    background: url("../images/navidad/nieve-borde.svg?v=2") repeat-x center top;
     pointer-events: none;
 }
 
@@ -178,15 +183,130 @@
     to { opacity: 1; }
 }
 
+/* Cielo: estrellas, luna, estrella fugaz y trineo */
+.rf-navidad-cielo {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.rf-navidad-estrellas {
+    position: absolute;
+    inset: 0 0 160px;
+    background: url("../images/navidad/estrellas1.svg?v=2");
+    -webkit-mask-image: linear-gradient(#000 190px, rgba(0, 0, 0, 0.4) 250px);
+    mask-image: linear-gradient(#000 190px, rgba(0, 0, 0, 0.4) 250px);
+    animation: navidad-titilar 3.5s ease-in-out infinite alternate;
+}
+
+.rf-navidad-estrellas-2 {
+    background: url("../images/navidad/estrellas2.svg?v=2") 260px 120px;
+    animation-delay: -3.5s;
+}
+
+.rf-navidad-luna {
+    position: absolute;
+    top: 64px;
+    right: 12%;
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 32% 38%, #F3DDA0 0 9%, transparent 10%),
+        radial-gradient(circle at 62% 62%, #F3DDA0 0 13%, transparent 14%),
+        radial-gradient(circle at 66% 26%, #F3DDA0 0 6%, transparent 7%),
+        #FFF1C4;
+    box-shadow: 0 0 50px 14px rgba(255, 233, 168, 0.4);
+}
+
+.rf-navidad-fugaz {
+    position: absolute;
+    top: 70px;
+    left: 62%;
+    width: 130px;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #FFFFFF, transparent);
+    opacity: 0;
+    animation: navidad-fugaz 9s ease-in 2s infinite;
+}
+
+.rf-navidad-trineo {
+    position: absolute;
+    top: 48px;
+    left: 0;
+    animation: navidad-vuelo 22s linear -5s infinite;
+}
+
+.rf-navidad-trineo img {
+    display: block;
+    height: auto;
+    animation: navidad-balanceo 2.4s ease-in-out infinite alternate;
+}
+
+/* Un color por perfil y por tarjeta */
+.rf-role-col { border-top: 5px solid #E0263C; }
+.rf-role-col:nth-child(2) { border-top-color: #F2B632; }
+.rf-role-col:nth-child(3) { border-top-color: #2E9E63; }
+.rf-role-tag { background-color: #FDE8EB; color: #8E1824; }
+.rf-role-col:nth-child(2) .rf-role-tag { background-color: #FEF3D3; color: #7A4B00; }
+.rf-role-col:nth-child(3) .rf-role-tag { background-color: #E2F5EA; color: #14452F; }
+.rf-editorial-item { border-top: 4px solid #4DB8FF; }
+.rf-editorial-item:nth-child(2) { border-top-color: #FF7AC6; }
+.rf-editorial-item:nth-child(3) { border-top-color: #F2B632; }
+.rf-editorial-item:nth-child(4) { border-top-color: #2E9E63; }
+
+/* Cabecera de las páginas interiores */
+.rf-subhero {
+    background: linear-gradient(110deg, #E6F1FF, #F4EBFF 45%, #FFEDEF 75%, #FFF6DC);
+}
+
+@keyframes navidad-titilar {
+    from { opacity: 0.3; }
+    to { opacity: 1; }
+}
+
+@keyframes navidad-vuelo {
+    from { transform: translateX(-480px); }
+    to { transform: translateX(calc(100vw + 40px)); }
+}
+
+@keyframes navidad-balanceo {
+    from { transform: translateY(-9px) rotate(-3deg); }
+    to { transform: translateY(9px) rotate(1deg); }
+}
+
+@keyframes navidad-fugaz {
+    0% { opacity: 0; transform: rotate(-28deg) translateX(0); }
+    1% { opacity: 1; }
+    8%, 100% { opacity: 0; transform: rotate(-28deg) translateX(-420px); }
+}
+
 @media (max-width: 767.98px) {
     .rf-home-hero {
-        padding: 4rem 0 10rem;
+        padding: 9rem 0 13rem;
+    }
+
+    .rf-navidad-trineo img {
+        width: 300px;
+    }
+
+    .rf-navidad-luna {
+        top: 60px;
+        right: 8%;
+        width: 54px;
+        height: 54px;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .rf-home-hero::before,
-    .rf-navbar::after {
+    .rf-navbar::after,
+    .rf-navidad-cielo * {
         animation: none;
+    }
+
+    .rf-navidad-trineo {
+        left: 6%;
     }
 }
