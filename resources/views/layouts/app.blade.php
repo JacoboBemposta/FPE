@@ -93,7 +93,7 @@
     <link rel="stylesheet" href="{{ asset('css/redfpe.css?v=1.5') }}">
     @if($navidad)
     <!-- Tema navideño temporal (config/tema.php) -->
-    <link rel="stylesheet" href="{{ asset('css/navidad.css?v=2') }}">
+    <link rel="stylesheet" href="{{ asset('css/navidad.css?v=3') }}">
     @endif
 
     <!-- Activador temprano de CSS asíncrono y configuración global -->
@@ -120,6 +120,9 @@
         <!-- Cabecera Principal Institucional -->
         <header>
             <nav class="navbar navbar-expand-lg rf-navbar" aria-label="Navegación principal">
+                @if($navidad)
+                <div class="rf-navidad-luces" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                @endif
                 <div class="container">
                     <a class="rf-brand" href="{{ url('/') }}">
                         <img src="{{ asset('logo.webp') }}" alt="" width="36" height="36" fetchpriority="high" class="rf-brand-logo">

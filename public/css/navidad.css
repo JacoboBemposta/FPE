@@ -24,23 +24,32 @@
     --bs-link-hover-color: #14452F;
 }
 
-/* Guirnalda de luces bajo la cabecera */
-.rf-navbar::before,
-.rf-navbar::after {
-    content: "";
+/* Guirnalda bajo la cabecera: el cable es fijo y cuatro capas de bombillas se
+   relevan, de modo que cada bombilla sube y baja de brillo y cambia de color */
+.rf-navidad-luces,
+.rf-navidad-luces span {
     position: absolute;
-    top: 100%;
     left: 0;
     right: 0;
     height: 42px;
-    background: url("../images/navidad/luces.svg?v=2") repeat-x center top;
+    background: url("../images/navidad/luces.svg?v=3") repeat-x center top;
     pointer-events: none;
 }
 
-.rf-navbar::after {
-    background-image: url("../images/navidad/brillo.svg?v=2");
-    animation: navidad-brillo 3s ease-in-out infinite alternate;
+.rf-navidad-luces {
+    top: 100%;
 }
+
+.rf-navidad-luces span {
+    top: 0;
+    opacity: 0;
+    animation: navidad-luces 6s ease-in-out infinite;
+}
+
+.rf-navidad-luces span:nth-child(1) { background-image: url("../images/navidad/luces-1.svg?v=3"); }
+.rf-navidad-luces span:nth-child(2) { background-image: url("../images/navidad/luces-2.svg?v=3"); animation-delay: -4.5s; }
+.rf-navidad-luces span:nth-child(3) { background-image: url("../images/navidad/luces-3.svg?v=3"); animation-delay: -3s; }
+.rf-navidad-luces span:nth-child(4) { background-image: url("../images/navidad/luces-4.svg?v=3"); animation-delay: -1.5s; }
 
 /* Gorro sobre el logotipo */
 .rf-brand {
@@ -73,15 +82,6 @@
 .rf-home-hero > .container {
     position: relative;
     z-index: 2;
-}
-
-.rf-home-hero::before {
-    content: "";
-    position: absolute;
-    inset: -300px 0 0;
-    background: url("../images/navidad/nieve1.svg?v=2"), url("../images/navidad/nieve2.svg?v=2") 140px 60px;
-    animation: navidad-nieve 16s linear infinite;
-    pointer-events: none;
 }
 
 .rf-home-hero::after {
@@ -174,13 +174,41 @@
     pointer-events: none;
 }
 
-@keyframes navidad-nieve {
-    to { transform: translateY(300px); }
+/* Tres capas de nieve: cuanto más cerca, copos más grandes y rápidos. Cada una
+   baja justo lo que mide su mosaico (--paso) para que el bucle no salte. */
+.rf-navidad-nieve {
+    --paso: 300px;
+    position: absolute;
+    inset: calc(-1 * var(--paso)) -30px 0;
+    background: url("../images/navidad/nieve1.svg?v=3");
+    animation: navidad-nieve 11s linear infinite;
+    will-change: transform;
 }
 
-@keyframes navidad-brillo {
-    from { opacity: 0.25; }
-    to { opacity: 1; }
+.rf-navidad-nieve-2 {
+    background: url("../images/navidad/nieve2.svg?v=3") 140px 60px;
+    animation-duration: 8s;
+}
+
+.rf-navidad-nieve-3 {
+    --paso: 420px;
+    background: url("../images/navidad/nieve3.svg?v=3");
+    animation-duration: 8.5s;
+}
+
+@keyframes navidad-nieve {
+    25% { transform: translate3d(14px, calc(var(--paso) * 0.25), 0); }
+    75% { transform: translate3d(-14px, calc(var(--paso) * 0.75), 0); }
+    to { transform: translate3d(0, var(--paso), 0); }
+}
+
+@keyframes navidad-nieve-suave {
+    to { transform: translate3d(0, var(--paso), 0); }
+}
+
+@keyframes navidad-luces {
+    0%, 50%, 100% { opacity: 0; }
+    25% { opacity: 1; }
 }
 
 /* Cielo: estrellas, luna, estrella fugaz y trineo */
@@ -299,11 +327,16 @@
     }
 }
 
+/* Con "reducir movimiento" (accesibilidad o ahorro de batería en algunos móviles)
+   se paran trineo, estrellas y estrella fugaz. La nieve sigue, más lenta y sin
+   vaivén, y las luces también: solo cambian de opacidad. */
 @media (prefers-reduced-motion: reduce) {
-    .rf-home-hero::before,
-    .rf-navbar::after,
     .rf-navidad-cielo * {
         animation: none;
+    }
+
+    .rf-navidad-cielo .rf-navidad-nieve {
+        animation: navidad-nieve-suave 16s linear infinite;
     }
 
     .rf-navidad-trineo {
