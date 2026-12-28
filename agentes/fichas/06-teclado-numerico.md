@@ -1,0 +1,21 @@
+---
+cuando el título contiene: mecanogr.*teclados? num[ée]rico
+---
+TECLADO NUMÉRICO
+- De arriba abajo: 7 8 9, 4 5 6, 1 2 3, y abajo el 0 (tecla ancha) con el separador decimal a su derecha. Alrededor: Bloq Num, /, *, -, + e Intro.
+- Se usa con la mano derecha. Posición de partida: índice en el 4, medio en el 5, anular en el 6. La tecla 5 tiene un relieve para encontrarla sin mirar.
+- Índice: 7, 4, 1. Medio: 8, 5, 2 y /. Anular: 9, 6, 3, el separador decimal y *. Meñique: -, + e Intro. Pulgar: 0. Cada dedo se mueve en vertical por su columna y no recorre una fila entera: el índice nunca pulsa el 8, el 9, el 2 ni el 3.
+- Línea dominante: la fila 4 5 6 del teclado, donde descansan los dedos. Línea superior: 7 8 9. Líneas inferiores: 1 2 3 y la del 0. Son filas de teclas, no filas de la tabla que se copia.
+- Tras cada pulsación, los dedos vuelven a 4, 5 y 6.
+- Bloq Num no afecta al resto del teclado. Activado: el teclado numérico escribe números, también los de los códigos. Desactivado: 8, 2, 4 y 6 son flechas; 7 Inicio, 1 Fin, 9 Re Pág, 3 Av Pág, 0 Insert y el separador decimal Supr. No tiene tecla de retroceso: se usa la del teclado principal.
+- Códigos con letras y números (matrículas, referencias catastrales): las cifras, en el teclado numérico; las letras, en el alfanumérico. Una mayúscula suelta se escribe con Mayús; varias seguidas, con Bloq Mayús, que no afecta a las cifras. Al terminar se desactiva.
+- Corregir: con Bloq Num activado no hay ninguna tecla de borrar en el teclado numérico, así que se usan Retroceso (borra a la izquierda) o Supr (borra a la derecha) del teclado principal. El Supr del separador decimal solo funciona con Bloq Num desactivado, y habría que volver a activarlo. Ctrl+Z deshace lo último y, si se repite, las acciones anteriores una a una.
+- Tabulador pasa al campo o celda siguiente. En muchos programas Intro confirma el dato.
+- El separador decimal se teclea en su sitio al escribir la cifra (123,45). No se añade después ni se usa en códigos, que no llevan decimales.
+- Retroceso borra una cifra cada vez: si solo falla la última, se pulsa una vez; si fallan las dos últimas (1234 en vez de 1243), dos veces.
+- Simultaneidad: la vista va en el documento que se copia, no en las teclas. La pantalla se comprueba al terminar cada grupo o línea.
+- Revisar uno mismo lo que acaba de grabar es autocontrol. Verificación cruzada es que lo revise otra persona.
+- Nivel de error máximo del programa oficial: 5 %. Porcentaje de error = datos erróneos entre datos grabados, por 100.
+- Totales de una tabla: una sola celda equivocada descuadra a la vez su fila y su columna; el error está donde se cruzan. Si las filas cuadran y una columna no, hay más de un error o está mal copiado un total.
+- El aviso de comprobar Bloq Num se da una sola vez, en la puesta en marcha.
+- Muchos portátiles no tienen teclado numérico; se puede conectar uno externo.

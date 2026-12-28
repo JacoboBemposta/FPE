@@ -1,0 +1,23 @@
+---
+cuando el título contiene: mecanogr.*teclados? extendido
+---
+TECLADO EXTENDIDO ESPAÑOL (QWERTY)
+- Zonas: teclado alfanumérico, teclas de función (F1 a F12), teclas de edición y de movimiento del cursor (flechas, Inicio, Fin, Re Pág, Av Pág, Insert, Supr) y teclado numérico a la derecha.
+- Fila superior: Q W E R T Y U I O P. QWERTY son las seis primeras letras de esta fila, no de la dominante. Fila dominante o central: A S D F G H J K L Ñ. Fila inferior: Z X C V B N M , . -
+- Posición de partida, mano izquierda: meñique en A, anular en S, medio en D, índice en F. Mano derecha: índice en J, medio en K, anular en L, meñique en Ñ. Pulgares en la barra espaciadora.
+- Las teclas F y J tienen un relieve para encontrarlas al tacto y colocar los índices sin mirar.
+- Índice izquierdo: F G R T V B. Índice derecho: J H U Y M N. Medio izquierdo: D E C. Medio derecho: K I y la coma. Anular izquierdo: S W X. Anular derecho: L O y el punto. Meñique izquierdo: A Q Z. Meñique derecho: Ñ P y el guion.
+- Tras pulsar una tecla, el dedo vuelve a la fila dominante. La mayúscula se pulsa con el meñique de la mano contraria a la letra.
+- Bloq Mayús fija las mayúsculas y no afecta a los números. Bloq Num solo cambia la función del teclado numérico (cifras o cursor): no bloquea las letras ni los números de la fila superior, que funcionan siempre igual.
+- Las cifras se pueden escribir con los números de la fila superior o con el teclado numérico, que es más rápido para series largas.
+- Simultaneidad escritura-lectura: la vista va en el documento que se copia, no en las teclas ni en lo que se va escribiendo. La pantalla se comprueba al terminar cada línea o párrafo.
+- En el teclado español la tilde se escribe pulsando primero su tecla, a la derecha de la Ñ, y después la vocal. La diéresis (ü) se escribe con Mayús + esa misma tecla y después la u. AltGr sirve para el tercer símbolo de una tecla: @ (AltGr + 2), # (AltGr + 3), € (AltGr + E), [ ].
+- Signos de interrogación y admiración: el de cerrar ? es Mayús + la tecla situada a la derecha del 0; el de abrir ¿ es Mayús + la tecla siguiente, que sin Mayús escribe ¡ (abrir admiración). El de cerrar ! es Mayús + 1. Ninguno está junto a la Ñ.
+- La ç tiene su propia tecla, a la derecha de la tecla de la tilde. No se escribe con AltGr.
+- Comillas ": Mayús + 2. Paréntesis: Mayús + 8 y Mayús + 9. Dos puntos: Mayús + punto. Punto y coma: Mayús + coma.
+- Teclado inglés: es QWERTY y todas las letras, también la Y y la Z, están en el mismo sitio que en el español. No tiene Ñ ni ç, y cambian los signos: @ es Mayús + 2 en el de Estados Unidos; en el del Reino Unido está en una tecla a la derecha de la L y Mayús + 2 escribe comillas. El inglés no usa tildes, diéresis ni ü en sus palabras corrientes.
+- Teclado alemán: es QWERTZ; la Y y la Z están intercambiadas respecto al español. Tiene teclas para ä, ö, ü y ß.
+- Palabras con ç: «Barça», «français», «Curaçao». Con diéresis: «pingüino», «cigüeña», «Müller». Antes de decir que una palabra lleva una letra, compruébalo letra a letra.
+- Velocidad: se mide en pulsaciones por minuto (cada tecla pulsada cuenta, también el espacio), no en palabras. El objetivo oficial al terminar es de 300 a 325 pulsaciones por minuto con un 5 % de errores como máximo, en textos en lengua propia o extranjera. Se llega poco a poco: primero precisión y ritmo regular, después velocidad. Porcentaje de error = errores entre pulsaciones totales, por 100.
+- Retroceso borra a la izquierda del cursor; Supr, a la derecha. Lo que hacen F1 a F12 depende del programa.
+- Atajos: Ctrl+C copiar, Ctrl+X cortar, Ctrl+V pegar, Ctrl+Z deshacer lo último que se ha hecho (al repetirlo se van deshaciendo las acciones anteriores, de la más reciente a la más antigua; para corregir solo un error antiguo sin perder lo escrito después, hay que ir a esa palabra), Inicio y Fin para ir al principio o al final de la línea, Mayús+flechas para seleccionar. «Seleccionar todo» y «guardar» cambian según el programa y el idioma.
