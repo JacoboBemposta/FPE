@@ -42,6 +42,7 @@ def huecos(tema):
         for p, b in zip(s['puntos'], s['textos']['puntos']):
             yield p, list(_de_bloques(b)), s['titulo']
         yield f"Ejemplo de {s['titulo']}", list(_de_bloques(s['ejemplo'])), s['titulo']
+        yield f"Actividad de {s['titulo']}", [(e, k) for e in s['ejercicios'] if e['tipo'] == 'propuesta' for k in ('situacion', 'prepara', 'adaptar')], s['titulo']
 
 
 def huecos_casos(tema):
@@ -50,6 +51,11 @@ def huecos_casos(tema):
         for e in s['ejercicios']:
             if e['tipo'] == 'caso':
                 yield f"Ejercicio de {s['titulo']}", [(e, 'situacion'), *((e[q], i) for q in ('tareas', 'solucion') for i in range(len(e[q])))], s['titulo']
+
+
+def huecos_preguntas(tema):
+    for s in tema['subtemas']:
+        yield f"Preguntas de {s['titulo']}", [(s['preguntas'], i) for i in range(len(s['preguntas']))], s['titulo']
 
 
 def _referencia(fuente):
@@ -131,7 +137,8 @@ def revisar(contexto, secciones):
         for seccion, sitios, fuente in secciones:
             try:
                 b, d, a = _proponer(contexto, seccion, sitios, fuente, quien)
-            except modelo.SinRespuesta:
+            except modelo.FALLO as e:
+                modelo.anotar(e, seccion)
                 fallos[seccion] = fallos.get(seccion, 0) + 1
                 continue
             propuestas += [p for p in b if not any(p[0]['antes'] == q[0]['antes'] and p[0]['despues'] == q[0]['despues'] for q in propuestas)]

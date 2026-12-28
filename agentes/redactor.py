@@ -20,6 +20,7 @@ LINEAS = {'type': 'object', 'required': ['titulo', 'situacion', 'lineas'], 'prop
 CASO = {'type': 'object', 'required': ['titulo', 'situacion', 'datos', 'tareas', 'solucion'], 'properties': {
     'titulo': TXT, 'situacion': TXT, 'datos': {**TEXTOS, 'minItems': 6, 'maxItems': 12},
     'tareas': {**TEXTOS, 'minItems': 2, 'maxItems': 4}, 'solucion': {**TEXTOS, 'minItems': 2, 'maxItems': 4}}}
+PROPUESTA = {'type': 'object', 'required': ['titulo', 'actividad', 'prepara', 'adaptar'], 'properties': {'titulo': TXT, 'actividad': TXT, 'prepara': TXT, 'adaptar': TXT}}
 PREGUNTAS = {'type': 'object', 'required': ['preguntas'], 'properties': {'preguntas': {**TEXTOS, 'minItems': 2, 'maxItems': 2}}}
 
 REGLAS = textos.instruccion('redactor')
@@ -42,6 +43,9 @@ def _limpiar(bloques):
     return bloques
 
 
+COMPLETO = 'La actividad tiene que practicar todo lo que pide el criterio, no solo una parte: nada de eso puede quedar únicamente en la versión más exigente.'
+
+
 class Redactor:
     def __init__(self, nombre, encargo):
         self.nombre = nombre
@@ -54,7 +58,7 @@ class Redactor:
     def __exit__(self, *_):
         self.memoria = None
 
-    def escribir(self, apartado, punto='', hermanos=(), con_puntos=False, propios=(), fuente='', aviso=''):
+    def escribir(self, apartado, punto='', hermanos=(), con_puntos=False, propios=(), exigido=(), fuente='', aviso=''):
         """Redacta la explicación de un apartado o uno de sus puntos. Devuelve la lista de bloques."""
         if punto:
             pedido = f'Dentro del apartado «{apartado}», desarrolla solo este punto: «{punto}». Entre 130 y 220 palabras.'
@@ -63,9 +67,11 @@ class Redactor:
         elif con_puntos:
             pedido = f'Escribe solo la entrada del apartado «{apartado}»: un párrafo, entre 40 y 80 palabras. Los puntos se pedirán después.'
         else:
-            pedido = f'Redacta la explicación del apartado «{apartado}». Entre 280 y 420 palabras.'
+            pedido = f'Redacta la explicación del apartado «{apartado}». ' + ('Entre 380 y 560 palabras: el título nombra varias cosas y cada una necesita su explicación.' if ' y ' in apartado else 'Entre 280 y 420 palabras.')
         if propios:
             pedido += f'\nConceptos de este apartado: {"; ".join(propios)}.' + (' Trata solo los que correspondan a este punto.' if punto else '')
+        if exigido and not con_puntos:
+            pedido += f'\nTiene que quedar explicado, sin falta: {"; ".join(exigido)}. No lo enumeres: desarróllalo.'
         esquema = {'type': 'object', 'required': ['bloques'], 'properties': {'bloques': BLOQUES}}
         return _limpiar(self._pedir(pedido, esquema, fuente, aviso)['bloques'])
 
@@ -79,9 +85,9 @@ class Redactor:
 
     def ejemplificar(self, apartado, lugar, persona, fuente='', aviso=''):
         """Un caso de trabajo concreto sobre lo que se acaba de explicar."""
-        pedido = (f'Escribe el ejemplo del apartado «{apartado}», entre 90 y 150 palabras. Sucede en: {lugar}. Protagonista: {persona}. '
-                  'Cuenta un caso concreto con una tarea y un problema: qué hace paso a paso aplicando lo explicado y qué consigue. '
-                  'Con datos precisos que cuadren entre sí y solo los que hagan falta para el caso. Si hay pasos, escribe cada uno en una línea nueva. Sin moraleja final. '
+        pedido = (f'Escribe el ejemplo del apartado «{apartado}», entre 50 y 70 palabras. Sucede en: {lugar}. Protagonista: {persona}. '
+                  'Cuenta una sola situación con un solo problema: qué ocurre, qué hace la persona aplicando lo explicado y cómo queda. Todo seguido, en un párrafo. '
+                  'Sin cuentas, porcentajes, totales ni objetivos numéricos, y con un único dato corregido como mucho. Sin moraleja final. '
                   'Si se corrige un dato, tiene que quedar claro cómo estaba y cómo queda, y no pueden ser iguales. Que nada se contradiga: la causa del problema, los datos y el resultado deben encajar.')
         return peninsular(self._pedir(pedido, {'type': 'object', 'required': ['ejemplo'], 'properties': {'ejemplo': TXT}}, fuente, aviso)['ejemplo'])
 
@@ -109,7 +115,7 @@ class Redactor:
         e = self._pedir(pedido, LINEAS, fuente, aviso)
         return {'titulo': peninsular(e['titulo']), 'situacion': peninsular(e['situacion']), 'lineas': [peninsular(re.sub(r'^\s*(?:\d+[.)]|[-•])\s+', '', x)) for x in e['lineas']]}
 
-    def ejercitar(self, apartado, lugar, otro='', fuente='', aviso='', criterio=''):
+    def ejercitar(self, apartado, lugar, otro='', fuente='', aviso='', criterio='', descartado=''):
         """Un caso práctico de decidir, clasificar, ordenar o planificar."""
         pedido = (f'Crea un ejercicio práctico sobre el apartado «{apartado}». Sucede en: {lugar}. '
                   + (f'Tiene que servir para evaluar este criterio oficial: «{criterio}». No cites el criterio. Si hay que encontrar errores, los datos traen el original y lo grabado, y en alguno no coinciden.\n' if criterio else
@@ -119,8 +125,42 @@ class Redactor:
                   '- "datos": de 6 a 12 elementos concretos y distintos, propios de este caso, que hagan falta para resolverlo. No remitas a archivos, imágenes ni anexos.\n'
                   '- "tareas": de 2 a 4 instrucciones que se puedan hacer en clase solo con lo explicado y esos datos.\n'
                   '- "solucion": la respuesta para el docente, concreta, una por tarea y en el mismo orden. Usa solo lo que aparece en "datos" y en la situación: no añadas hechos nuevos. Resuelve tú las tareas con esos datos y comprueba que salen.')
+        if descartado:
+            pedido += f'\n\nEste ejercicio sustituye a otro que se ha descartado. {descartado} El nuevo es distinto, con pocos datos, y no puede tener esos fallos: cuenta los elementos, haz las cuentas y comprueba que los objetivos cuadran con los totales.'
         e = self._pedir(pedido, CASO, fuente, aviso)
         return {k: [peninsular(x) for x in v] if isinstance(v, list) else peninsular(v) for k, v in e.items()}
+
+    def proponer(self, apartado, criterios=(), otras=(), fuente='', aviso=''):
+        """Una actividad para clase, sin datos ni solución: los pone el docente según el grupo. `criterios`: [(código, texto)] entre los que elegir."""
+        pedido = (f'Propón una actividad de clase para practicar el apartado «{apartado}». El docente la desarrollará según el nivel del grupo.\n'
+                  '- "titulo": de 3 a 9 palabras, sin numerar.\n'
+                  '- "actividad": en 25 a 60 palabras y tratando al alumnado de «tú» (recibes, corrige, entrega; nunca «recibiréis» ni «corregid»), qué tiene que hacer y qué tiene que entregar o comprobar. Con lo explicado en el apartado, y que se pueda hacer en un aula.\n'
+                  '- "prepara": en 8 a 25 palabras, qué material tiene que llevar el docente. Si no hace falta ninguno, dilo.\n'
+                  '- "adaptar": en 15 a 40 palabras, cómo hacerla más sencilla y cómo hacerla más exigente.\n'
+                  'No inventes una empresa, ni nombres, ni datos, ni cifras, ni des la solución.')
+        if otras:
+            pedido += f" Ya hay estas actividades en el tema; propón algo distinto: {'; '.join(otras)}."
+        esquema = PROPUESTA
+        if len(criterios) == 1:
+            pedido += f'\nTiene que servir para evaluar este criterio oficial, sin citarlo: «{criterios[0][1]}». ' + COMPLETO
+        elif criterios:
+            pedido += '\nTiene que servir para evaluar uno de estos criterios oficiales, el que mejor corresponda a este apartado. No lo cites en los textos; pon su código en "criterio", o "ninguno". ' + COMPLETO + '\n' + '\n'.join(f'{c}: {t}' for c, t in criterios)
+            esquema = {**PROPUESTA, 'required': [*PROPUESTA['required'], 'criterio'], 'properties': {**PROPUESTA['properties'], 'criterio': {'type': 'string', 'enum': [*(c for c, _ in criterios), 'ninguno']}}}
+        r = self._pedir(pedido, esquema, fuente, aviso)
+        codigo = criterios[0][0] if len(criterios) == 1 else r.get('criterio', 'ninguno')
+        return {'tipo': 'propuesta', 'titulo': peninsular(r['titulo']).rstrip('.'), 'situacion': peninsular(r['actividad']), 'prepara': peninsular(r['prepara']), 'adaptar': peninsular(r['adaptar']),
+                'datos': [], 'tareas': [], 'solucion': [], **({'criterio': codigo} if codigo != 'ninguno' else {})}
+
+    def dar_textos(self, lugar, fuente='', aviso=''):
+        """Tres textos para copiar contrarreloj. Las pulsaciones y las cuentas las pone el programa."""
+        esquema = {'type': 'object', 'required': ['titulo', 'situacion', 'textos'], 'properties': {'titulo': TXT, 'situacion': TXT, 'textos': {
+            'type': 'object', 'required': ['espanol', 'ingles', 'frances'], 'properties': {'espanol': TXT, 'ingles': TXT, 'frances': TXT}}}}
+        pedido = (f'Prepara un ejercicio de velocidad de escritura: tres textos para copiar en un teclado. Sucede en: {lugar}.\n'
+                  '- "titulo": corto y sin numerar.\n- "situacion": en 25 a 50 palabras, qué documentos son y por qué hay que copiarlos en tres idiomas. No expliques las tareas.\n'
+                  '- "textos": uno en español, uno en inglés y otro en francés. Cada uno, un solo párrafo seguido de 65 a 90 palabras, natural, con datos ficticios, alguna cifra y signos de puntuación. '
+                  'Perfectamente escritos en su idioma, con todas sus tildes y acentos. Que traten asuntos distintos y no sean traducciones unos de otros.')
+        e = self._pedir(pedido, esquema, fuente, aviso)
+        return {'titulo': peninsular(e['titulo']), 'situacion': peninsular(e['situacion']), 'textos': {k: re.sub(r'\s+', ' ', v).strip() for k, v in e['textos'].items()}}
 
     def preguntar(self, apartado, fuente='', aviso=''):
         """Dos preguntas de reflexión."""

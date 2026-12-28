@@ -1,19 +1,25 @@
 """Editor_modulo / Editor_unidad: monta el manual de un bloque, tema a tema."""
 import json
 import re
-import shutil
 import time
 
 import boe
 import cobertura
 import controles
+import cronometro
 import correccion
 import errores
 import fuentes
 import gramatica
+import lector
 import manual
 import modelo
+import repaso
+import reglas
 import reparto
+import soluciones
+import ejemplos
+import notas as notas_md
 from redactor import Redactor
 
 BORRADORES = boe.DATOS / 'borradores'
@@ -55,6 +61,25 @@ def _texto(bloques):
 
 def repetidas(bloques, escritas):
     return [f for f in _frases(_texto(bloques)) if any(reparto.parecido(f, e) > 0.75 for e in escritas or ())]
+
+
+# No corta tras una abreviatura: «Sr. Martínez», «pág. 5».
+FIN_DE_FRASE = re.compile(r'(?<=[.!?])(?<!\b[Ss]r\.)(?<!\b[Dd]r\.)(?<!\b[Ss]ra\.)(?<!\b[Dd]ra\.)(?<!\bpág\.)(?<!\btel\.)(?<!\b[Aa]vda\.)(?<!\b[cC]\.)\s+(?=[A-ZÁÉÍÓÚÑ¿¡«])')
+
+
+def sin_frases_repetidas(bloques, escritas):
+    """Quita solo las frases que ya están escritas y conserva lo nuevo."""
+    def ya(f):
+        partes = _frases(f)
+        return bool(partes) and (any(reparto.parecido(f, e) > 0.75 for e in escritas) or all(any(reparto.parecido(p, e) > 0.75 for e in escritas) for p in partes))
+
+    salida = []
+    for b in bloques:
+        texto = ' '.join(f for f in FIN_DE_FRASE.split(b['texto']) if not ya(f))
+        elementos = [x for x in b['elementos'] if not ya(x)]
+        if elementos or (texto and not b['elementos']):
+            salida.append({**b, 'texto': texto, 'elementos': elementos})
+    return salida
 
 
 def _palabras(t):
@@ -123,6 +148,8 @@ def defectos(bloques, minimo, fuente='', escritas=()):
     frases = [f.strip().lower() for f in re.split(r'[.!?]\s', todo) if len(f.split()) > 7]
     if len(frases) > len(set(frases)):
         d.append('repite frases')
+    d += controles.aviso_letras(lineas)
+    d += [p for x in bloques for p in reglas.porcentajes(x['texto'] + ' ' + ' '.join(x['elementos']))]
     if copias := repetidas(bloques, escritas):
         d.append('repite lo que ya está escrito en otro apartado; quita esto y aporta algo nuevo: ' + ' / '.join(f'«{f}»' for f in copias[:5]))
     if sectores := re.findall(r'\b[Ee]n una? (?:clínica|almacén|academia|ayuntamiento|taller|oficina|hospital|tienda|empresa)\b[^,.]*', todo) if escritas is not None and not any(b['tipo'] == 'ejemplo' for b in bloques) else []:
@@ -130,14 +157,20 @@ def defectos(bloques, minimo, fuente='', escritas=()):
     return d
 
 
+VUELTAS = 1  # veces que se devuelve al redactor lo que falta del programa oficial, con dos intentos; lo que siga faltando, en un comentario
+
+
 class Editor:
-    def __init__(self, cert, modulo, bloque, carpeta, programa='', prueba=False):
+    def __init__(self, cert, modulo, bloque, carpeta, programa='', prueba=False, ejercicios=False):
+        self.con_ejercicios = ejercicios  # con datos y solución; si no, propuestas de actividad que desarrolla el docente
+        self.hechos, self.temas, self.en_curso = {}, [], {}
         tipo = 'modulo' if bloque is modulo else 'unidad'
         self.nombre, self.nombre_redactor = f'Editor_{tipo}', f'Redactor_{tipo}'
         self.cert, self.modulo, self.bloque, self.programa = cert, modulo, bloque, programa
         marca = f'_{prueba}' if prueba else ''
         self.reparto = {}
         self.ruta = carpeta / f"{bloque['codigo']}_manual{marca}.docx"
+        self.huella = ''  # del último Word que ha escrito el Editor: si el archivo no coincide, alguien lo ha corregido
         self.borrador = BORRADORES / cert['codigo'] / f"{bloque['codigo']}{marca}.json"
 
     def _contexto(self):
@@ -194,26 +227,30 @@ class Editor:
         escritas += _frases(_texto(b))
         return b, pegas
 
-    def _subtema(self, redactor, tema, s, clave, claves, escritas):
+    def _subtema(self, redactor, tema, s, clave, claves, escritas, exigencias):
         """Un apartado completo: explicación, ejemplo, ejercicios y preguntas."""
         t0, titulo = time.time(), s['titulo'] or tema['titulo']
         citas, fuente = fuentes.para(titulo, tema['titulo'])
         lugar, *otros = self._lugares(clave, claves)
         propios = self.reparto['conceptos'].get(clave, [])
-        entrada, pegas = self._apartado(redactor, titulo, tema['titulo'], 25 if s['puntos'] else 200, escritas, con_puntos=bool(s['puntos']), propios=propios)
+        entrada, pegas = self._apartado(redactor, titulo, tema['titulo'], 25 if s['puntos'] else 200, escritas, con_puntos=bool(s['puntos']), propios=propios, exigido=exigencias.get(clave, ()))
         puntos = []
-        for punto in s['puntos']:
-            b, p = self._apartado(redactor, titulo, tema['titulo'], 90, escritas, punto=punto, hermanos=[p for p in s['puntos'] if p != punto], propios=propios)
+        for i, punto in enumerate(s['puntos'], 1):
+            b, p = self._apartado(redactor, titulo, tema['titulo'], 90, escritas, punto=punto, hermanos=[p for p in s['puntos'] if p != punto], propios=propios,
+                                  exigido=exigencias.get(f'{clave}.{i}', ()))
             puntos.append(b)
             pegas = [*pegas, *(f'{punto}: {x}' for x in p)]
         persona = reparto.PERSONAS[claves.index(clave) % len(reparto.PERSONAS)]
         bloque = lambda r: [{'tipo': 'ejemplo', 'texto': r, 'elementos': []}]
         caso, p1 = self._exigir(lambda a: redactor.ejemplificar(titulo, lugar, persona, fuente, a),
-                                lambda r: [*defectos(bloque(r), 60, fuente, escritas), *controles.ejemplo(r)])
+                                lambda r: [*defectos(bloque(r), 40, fuente, escritas), *controles.ejemplo(r), *(['el ejemplo es demasiado largo: 70 palabras como máximo y una sola situación'] if len(r.split()) > 90 else [])])
         ejemplo = bloque(controles.sin_correcciones_vacias(caso)) if caso else []
         escritas += _frases(_texto(ejemplo or []))
         ejercicios, p2 = [], []
-        for tipo, sitio in zip(tipos_de_ejercicio(titulo), otros):
+        if not self.con_ejercicios:
+            e, p2 = self._proponer(redactor, titulo, fuente)
+            ejercicios = [e] if e else []
+        for tipo, sitio in zip(tipos_de_ejercicio(titulo) if self.con_ejercicios else (), otros):
             e, p = self._ejercicio(redactor, tipo, titulo, sitio, ejercicios[0] if ejercicios else None, fuente)
             ejercicios += [e] if e else []
             p2 += p
@@ -224,6 +261,16 @@ class Editor:
         return {**s, 'textos': {'entrada': entrada, 'puntos': puntos}, 'ejemplo': ejemplo or [], 'ejercicios': ejercicios or [],
                 'preguntas': preguntas or [], 'pegas': pegas, 'citas': citas}
 
+    def _proponer(self, redactor, titulo, fuente, criterio=None):
+        """Una propuesta de actividad. Sin `criterio`, el redactor elige entre los del tema que aún no tienen ninguna."""
+        libres = [criterio] if criterio else [c for c in self.criterios_tema if c[0] not in {p.get('criterio') for p in self.propuestas}] or self.criterios_tema
+        otras = [p['titulo'] for p in self.propuestas]
+        e, pegas = self._exigir(lambda a: redactor.proponer(titulo, libres, otras, fuente, a),
+                                lambda r: [*defectos([{'tipo': 'parrafo', 'texto': r['situacion'], 'elementos': [r['prepara'], r['adaptar']]}], 30, fuente, None), *controles.propuesta(r, otras)])
+        if e:
+            self.propuestas.append(e)
+        return e, pegas
+
     @staticmethod
     def _contar(titulo, texto, t0, pegas):
         print(f"      {titulo[:74]}: {len(texto.split())} palabras, {time.time() - t0:.0f} s{'  REVISAR: ' + '; '.join(pegas)[:300] if pegas else ''}", flush=True)
@@ -233,9 +280,13 @@ class Editor:
         tema, h = temas[n], previo or {}
         titulos = [s['titulo'] for s in tema['subtemas'] if s['titulo']] or [tema['titulo']]
         fuente, claves = fuentes.para('', tema['titulo'])[1], [c for c, _ in reparto.claves(temas)]
+        if not solo:
+            self.en_curso = {str(n): h}  # se va guardando: si se corta, sigue por el apartado que tocaba
+        self._fijar_exigencias(temas, n, h)
+        self._preparar_propuestas(temas, n, h)
         with Redactor(self.nombre_redactor, self._encargo(temas, n)) as redactor:
             print(f"  [{redactor.nombre} {n + 1}] creado: {tema['titulo']}", flush=True)
-            if not solo or 'introduccion' in solo:
+            if not solo and 'introduccion' not in h or 'introduccion' in solo:
                 t0 = time.time()
                 r, pegas = self._exigir(lambda a: redactor.introducir(tema['titulo'], titulos, fuente, a), lambda r: defectos(r, 60, fuente, None))
                 h['introduccion'] = {'bloques': r or [], 'pegas': pegas}
@@ -245,68 +296,225 @@ class Editor:
                 hechos[:] = [None if k + 1 in solo else x for k, x in enumerate(hechos)]
             for k, s in enumerate(tema['subtemas']):
                 if hechos[k] is None:
-                    hechos[k] = self._subtema(redactor, tema, s, f'{n + 1}.{k + 1}', claves, list(self._escrito(antes, h)))
+                    hechos[k] = self._subtema(redactor, tema, s, f'{n + 1}.{k + 1}', claves, list(self._escrito(antes, h)), h['exigencias'])
+                    self._guardar(self.hechos, self.temas)
                 else:
                     redactor.recordar(s['titulo'], hechos[k]['textos']['entrada'])
             self._completar(redactor, temas, n, h, antes)
         print(f'  [{self.nombre_redactor} {n + 1}] entregado y destruido', flush=True)
         return h
 
-    def _completar(self, redactor, temas, n, h, antes):
-        """Comprueba lo que pide el BOE y encarga lo que falte: los contenidos, como explicación; los criterios, como ejercicio."""
-        tema = temas[n]
+    def _preparar_propuestas(self, temas, n, h):
+        self.criterios_tema = cobertura.criterios(self.bloque, temas, n)
+        self.propuestas = [e for s in h.get('subtemas', []) if s for e in s['ejercicios'] if e['tipo'] == 'propuesta']
+
+    def _fijar_exigencias(self, temas, n, h):
+        """La lista cerrada de lo que pide el BOE para este tema. Se hace una sola vez, antes de redactar."""
+        lista = [x for x in [*cobertura.contenidos(temas[n], n), *cobertura.criterios(self.bloque, temas, n)] if x[0] not in h.get('exigencias', {})]
+        if lista:
+            t0 = time.time()
+            h['exigencias'] = {**h.get('exigencias', {}), **cobertura.exigencias(f"{self._contexto()} Tema «{temas[n]['titulo']}».", lista)}
+            print(f"  [{self.nombre}] lista cerrada del programa oficial, tema {n + 1}: {sum(len(h['exigencias'][c]) for c, _ in lista)} puntos de {len(lista)} epígrafes y criterios, {time.time() - t0:.0f} s", flush=True)
+
+    def _completar(self, redactor, temas, n, h, antes, pendientes=False):
+        """Comprueba lo que pide el BOE y encarga lo que falte: los contenidos, como explicación; los criterios, como ejercicio.
+
+        Con `pendientes` solo mira lo que quedó sin cubrir. Devuelve lo añadido: [(número de apartado, bloques, ejercicio)]."""
+        tema, anadido = temas[n], []
         contexto = f"{self._contexto()} Tema «{tema['titulo']}»."
+        self._fijar_exigencias(temas, n, h)
 
         def explicar(x):
             s = h['subtemas'][int(x['apartado'].split('.')[1]) - 1]
             titulo = s['titulo'] or tema['titulo']
-            fuente, escritas = fuentes.para(titulo, tema['titulo'])[1], list(self._escrito(antes, h))
-            b, pegas = self._exigir(lambda a: redactor.completar(titulo, x['criterio'], x['que_falta'], fuente, a), lambda r: defectos(r, 40, fuente, escritas))
+            # Lo exige el programa oficial: solo se rechaza si ya está en este mismo apartado, no si lo menciona otro.
+            fuente, escritas = fuentes.para(titulo, tema['titulo'])[1], list(self._escrito([], {'subtemas': [s]}))
+            b, pegas = self._exigir(lambda a: sin_frases_repetidas(redactor.completar(titulo, x['criterio'], x['que_falta'] + (f". Un intento anterior se rechazó: {x['rechazo']}" if x.get('rechazo') else ''), fuente, a), escritas), lambda r: defectos(r, 30, fuente))
             if b and not pegas:
                 punto = x['codigo'].split('.')[2:] if x['codigo'][0].isdigit() else []
                 destino = s['textos']['puntos'][int(punto[0]) - 1] if punto else s['textos']['puntos'][-1] if s['puntos'] and not x['codigo'][0].isdigit() else s['textos']['entrada']
                 destino.extend(b)
+                anadido.append((int(x['apartado'].split('.')[1]) - 1, b, None))
                 redactor.recordar(x['criterio'], b, len(fuente))
                 print(f"      explicación añadida en {x['apartado']}: {x['codigo']} {x['criterio'][:70]}", flush=True)
+            else:
+                x['rechazo'] = '; '.join(pegas)[:400] or 'sin respuesta'
+                x['sin_fuente'] = 'atribuye a una norma' in x['rechazo']
+                print(f"      explicación rechazada en {x['apartado']}: {x['codigo']} {'; '.join(pegas)[:200] or 'sin respuesta'}", flush=True)
 
         def practicar(x):
             s = h['subtemas'][int(x['apartado'].split('.')[1]) - 1]
-            if sum('criterio' in e for e in s['ejercicios']) >= 2:  # más ejercicios extra en un apartado se repiten
+            if sum('criterio' in e for e in s['ejercicios']) >= 2 or any(e.get('criterio') == x['codigo'] for e in s['ejercicios']):  # más ejercicios extra en un apartado se repiten
                 return
             titulo, lugares = s['titulo'] or tema['titulo'], reparto.variados(self.reparto['lugares'])
             fuente, sitio = fuentes.para(titulo, tema['titulo'])[1], lugares[-1 - len(h.get('ejercicios_extra', [])) % len(lugares)]
-            e, pegas = self._exigir(lambda a: redactor.ejercitar(titulo, sitio, '; '.join(y['titulo'] for y in s['ejercicios']), fuente, a, x['criterio']),
-                                    lambda r: [*defectos([{'tipo': 'parrafo', 'texto': r['situacion'], 'elementos': [*r['datos'], *r['tareas']]}], 40, fuente, None),
-                                               *controles.caso(r, libre=True)])
+            if not self.con_ejercicios:
+                e, pegas = self._proponer(redactor, titulo, fuente, (x['codigo'], x['criterio']))
+                if e:
+                    s['ejercicios'].append(e)
+                    anadido.append((int(x['apartado'].split('.')[1]) - 1, None, e))
+                    print(f"      actividad propuesta en {x['apartado']}: {x['codigo']} {x['criterio'][:70]}{' REVISAR: ' + '; '.join(pegas)[:160] if pegas else ''}", flush=True)
+                return
+            de_velocidad = cronometro.PIDE.search(x['criterio'])
+            if de_velocidad:
+                e, pegas = self._exigir(lambda a: redactor.dar_textos(sitio, fuente, a),
+                                        lambda r: [*defectos([{'tipo': 'parrafo', 'texto': f"{r['situacion']} {r['textos']['espanol']}", 'elementos': []}], 60, fuente, None), *cronometro.defectos(r)])
+            else:
+                e, pegas = self._exigir(lambda a: redactor.ejercitar(titulo, sitio, '; '.join(y['titulo'] for y in s['ejercicios']), fuente, a, x['criterio']),
+                                        lambda r: [*defectos([{'tipo': 'parrafo', 'texto': r['situacion'], 'elementos': [*r['datos'], *r['tareas']]}], 40, fuente, None),
+                                                   *controles.caso(r, libre=True)])
+            if e and pegas:
+                print(f"      ejercicio rechazado en {x['apartado']}: {x['codigo']} {'; '.join(pegas)[:200]}", flush=True)
             if e and not pegas:
-                s['ejercicios'].append({**e, 'tipo': 'caso', 'criterio': x['codigo']})
+                e = cronometro.montar({**e, 'tipo': 'cronometro', 'criterio': x['codigo']}) if de_velocidad else {**e, 'tipo': 'caso', 'criterio': x['codigo']}
+                s['ejercicios'].append(e)
+                anadido.append((int(x['apartado'].split('.')[1]) - 1, None, e))
                 h.setdefault('ejercicios_extra', []).append(x['codigo'])
                 print(f"      ejercicio añadido en {x['apartado']}: {x['codigo']} {x['criterio'][:70]}", flush=True)
 
         for que, rotulo, lista in (('contenidos', 'tabla de contenidos', cobertura.contenidos(tema, n)),
                                    ('criterios', 'criterios de evaluación', cobertura.criterios(self.bloque, temas, n))):
-            t0 = time.time()
+            t0, anterior = time.time(), None
+            if pendientes:
+                anterior = h.get(que, [])
+                abiertos = {x['codigo'] for x in anterior if x['estado'] != 'cubierto'}
+                lista = [x for x in lista if x[0] in abiertos]
+                if not lista:
+                    continue
             try:
                 estado = cobertura.comprobar(contexto, h, n, lista, que)
-                faltan = [x for x in estado if x['estado'] != 'cubierto']
-                for x in faltan:
-                    if que == 'contenidos':
-                        x['apartado'] = '.'.join(x['codigo'].split('.')[:2])  # cada epígrafe, en su sitio
-                    if que == 'contenidos' or x['estado'] == 'falta':
-                        explicar(x)
-                    if que == 'criterios':
-                        practicar(x)
-                if faltan:
+                primero = sum(x['estado'] == 'cubierto' for x in estado)
+                for vuelta in range(1, VUELTAS + 1):
+                    faltan = [x for x in estado if x['estado'] != 'cubierto' and not x.get('sin_fuente')]
+                    if not faltan:
+                        break
+                    print(f"      {rotulo}, vuelta {vuelta}: faltan {', '.join(x['codigo'] for x in faltan)}", flush=True)
+                    hechos_antes = len(anadido)
+                    for x in faltan:
+                        if que == 'contenidos':
+                            x['apartado'] = '.'.join(x['codigo'].split('.')[:2])  # cada epígrafe, en su sitio
+                        explicar(x)  # primero se enseña; en los criterios, además, se practica
+                        if que == 'criterios':
+                            practicar(x)
+                    if len(anadido) == hechos_antes:  # nada nuevo que comprobar; la siguiente vuelta ya sabe por qué se rechazó
+                        continue
                     nuevo = {x['codigo']: x for x in cobertura.comprobar(contexto, h, n, [(x['codigo'], x['criterio']) for x in faltan], que)}
-                    estado = [nuevo.get(x['codigo'], x) for x in estado]
+                    estado = [{**nuevo[x['codigo']], **{k: x[k] for k in ('rechazo', 'sin_fuente') if x.get(k)}} if x['codigo'] in nuevo else x for x in estado]
             except modelo.SinRespuesta:
                 print(f'  [{self.nombre}] AVISO: sin comprobar {rotulo} del tema {n + 1}', flush=True)
                 h.setdefault('sin_comprobar', []).append(rotulo)
                 continue
-            h[que] = estado
+            h[que] = [next((y for y in estado if y['codigo'] == x['codigo']), x) for x in anterior] if anterior else estado
             mal = [x for x in estado if x['estado'] != 'cubierto']
-            print(f"  [{self.nombre}] {rotulo}, tema {n + 1}: {len(estado) - len(mal)} de {len(estado)} cubiertos (al principio, {len(estado) - len(faltan)}), {time.time() - t0:.0f} s"
-                  + ''.join(f"\n      {x['estado'].upper()} {x['codigo']} {x['criterio'][:80]}: {x['que_falta'][:160]}" for x in mal), flush=True)
+            print(f"  [{self.nombre}] {rotulo}, tema {n + 1}: {len(estado) - len(mal)} de {len(estado)} cubiertos (al principio, {primero}), {time.time() - t0:.0f} s"
+                  + ''.join(f"\n      {x['estado'].upper()} {x['codigo']} {x['criterio'][:80]}: {x['que_falta'][:160]}{' (SIN FUENTE COMPROBADA)' if x.get('sin_fuente') else ''}" for x in mal), flush=True)
+        return anadido
+
+    def _completar_hecho(self, temas, n, h, antes):
+        """Encarga a un redactor nuevo lo que falta en un tema ya terminado y revisa solo lo añadido. Devuelve si ha cambiado algo."""
+        t0, tema = time.time(), temas[n]
+        self._preparar_propuestas(temas, n, h)
+        if all(x['estado'] == 'cubierto' for q in ('contenidos', 'criterios') for x in h.get(q, [])):
+            return False
+        with Redactor(self.nombre_redactor, self._encargo(temas, n)) as redactor:
+            print(f"  [{redactor.nombre} {n + 1}] creado para completar: {tema['titulo']}", flush=True)
+            for s in h['subtemas']:
+                redactor.recordar(s['titulo'] or tema['titulo'], [*s['textos']['entrada'], *(b for p in s['textos']['puntos'] for b in p)])
+            anadido = self._completar(redactor, temas, n, h, antes, pendientes=True)
+        print(f'  [{self.nombre_redactor} {n + 1}] entregado y destruido', flush=True)
+        if anadido:
+            dudas = list(h['revision']['dudas'])
+            self._revisar_anadido(tema, h, anadido)
+            self._repasar_anadido(temas, n, h, dudas, anadido)
+        print(f'  [{self.nombre}] tema {n + 1} completado: {len(anadido)} añadidos, {time.time() - t0:.0f} s', flush=True)
+        return bool(anadido)
+
+    def _revisar_anadido(self, tema, h, anadido):
+        contexto, rev = f"Certificado «{self.cert['nombre']}», {self.bloque['nombre']}, tema «{tema['titulo']}».", h['revision']
+        secciones = []
+        for k, bloques, e in anadido:
+            titulo = h['subtemas'][k]['titulo'] or tema['titulo']
+            fuente = fuentes.para(titulo, tema['titulo'])[1]
+            if bloques:
+                secciones.append((titulo, list(correccion._de_bloques(bloques)), fuente))
+            elif e['tipo'] == 'propuesta':
+                secciones.append((f"Actividad de {h['subtemas'][k]['titulo']}", [(e, q) for q in ('situacion', 'prepara', 'adaptar')], fuente))
+            elif e['tipo'] == 'cronometro':
+                secciones.append((f'Textos para copiar de {titulo}', [(e, 'situacion'), *((e['textos'], q) for q in e['textos'])], ''))
+        cambios, dudas, descartes, fallos = correccion.revisar(contexto, secciones)
+        sol_cambios, sol_dudas = [], []
+        for k, _, e in anadido:
+            if e and e['tipo'] == 'cronometro':
+                cronometro.montar(e)
+            elif e and e['tipo'] != 'propuesta':
+                titulo = h['subtemas'][k]['titulo'] or tema['titulo']
+                try:
+                    c, d = soluciones.revisar_ejercicio(contexto, titulo, soluciones._explicado(h['subtemas'][k]), e, fuentes.para(titulo, tema['titulo'])[1])
+                except modelo.SinRespuesta:
+                    fallos.append(e['titulo'])
+                    continue
+                sol_cambios, sol_dudas = sol_cambios + c, sol_dudas + d
+        if gramatica.disponible():
+            faltas, avisos = gramatica.corregir([(sec, c, k) for sec, sitios, _ in secciones if not sec.startswith('Textos') for c, k in sitios])
+            cambios, dudas = cambios + faltas, dudas + avisos
+        for destino, nuevos in ((rev['cambios'], cambios), (rev['dudas'], dudas), (rev['descartes'], descartes), (rev['sin_revisar'], fallos),
+                                (rev['soluciones']['cambios'], sol_cambios), (rev['soluciones']['dudas'], sol_dudas)):
+            destino.extend(nuevos)
+        print(f"  [{self.nombre}] revisado lo añadido: {len(cambios) + len(sol_cambios)} correcciones, {len(dudas) + len(sol_dudas)} dudas"
+              f"{', SIN REVISAR: ' + '; '.join(fallos) if fallos else ''}", flush=True)
+
+    def _encargar_otro(self, temas, n, h):
+        """Función que pide a un redactor nuevo otro ejercicio en lugar de uno defectuoso."""
+        tema = temas[n]
+        lugares, usados = reparto.variados(self.reparto['lugares']), [0]
+
+        def pedir(k, i, e, motivos):
+            s = h['subtemas'][k]
+            titulo, criterio = s['titulo'] or tema['titulo'], e.get('criterio', '')
+            fuente = fuentes.para(titulo, tema['titulo'])[1]
+            otros = [x for j, x in enumerate(s['ejercicios']) if j != i]
+            sitio = lugares[(11 * n + 3 * k + usados[0]) % len(lugares)]
+            usados[0] += 1
+            pide = next((x['criterio'] for x in h.get('criterios', []) if x['codigo'] == criterio), '')
+            libre = bool(criterio) or 'cotejo' in tipos_de_ejercicio(titulo)
+            with Redactor(self.nombre_redactor, self._encargo(temas, n)) as redactor:
+                redactor.recordar(titulo, [*s['textos']['entrada'], *(b for p in s['textos']['puntos'] for b in p)])
+                r, pegas = self._exigir(lambda a: redactor.ejercitar(titulo, sitio, '; '.join(x['titulo'] for x in otros), fuente, a, pide,
+                                                                     f"Se llamaba «{e['titulo']}» y tenía estos fallos: {' / '.join(motivos)[:900]}"),
+                                        lambda r: [*defectos([{'tipo': 'parrafo', 'texto': r['situacion'], 'elementos': [*r['datos'], *r['tareas']]}], 60, fuente, None),
+                                                   *controles.caso(r, next((x for x in otros if x['tipo'] == 'caso'), None), libre)])
+            return r and {**r, 'tipo': 'caso', **({'criterio': criterio} if criterio else {})}, pegas
+        return pedir
+
+    def _repasar_anadido(self, temas, n, h, dudas, anadido):
+        """Lo que se añade al final también pasa por la segunda opinión. `dudas`: las que ya había, que no se vuelven a mirar."""
+        tema, rev = temas[n], h['revision']
+        contexto = f"Certificado «{self.cert['nombre']}», {self.bloque['nombre']}, tema «{tema['titulo']}»."
+        nuevas = [d for d in rev['dudas'] if not any(d is x for x in dudas)]
+        rev['dudas'] = nuevas
+        textos = repaso.textos(contexto, h, tema['titulo'])
+        rev['dudas'] = [*dudas, *rev['dudas']]
+        titulos = {e['titulo'] for _, _, e in anadido if e and e['tipo'] == 'caso'}
+        bien, rehechos, pendientes = repaso.ejercicios(contexto, h, tema['titulo'], self._encargar_otro(temas, n, h), titulos) if titulos else (0, 0, 0)
+        repaso.limpiar(h)
+        print(f'  [{self.nombre}] repasado lo añadido: {textos} textos y {bien} soluciones corregidos, {rehechos} ejercicios sustituidos, {pendientes} con avisos', flush=True)
+
+    def _repasar(self, temas, n, h, antes):
+        """Segunda opinión sobre los avisos y otro ejercicio en lugar de cada uno defectuoso. Después se vuelven a mirar los criterios."""
+        t0, tema = time.time(), temas[n]
+        contexto = f"Certificado «{self.cert['nombre']}», {self.bloque['nombre']}, tema «{tema['titulo']}»."
+        print(f'  [{self.nombre}] repaso del tema {n + 1}: avisos pendientes y ejercicios defectuosos', flush=True)
+        textos = repaso.textos(contexto, h, tema['titulo'])
+        soluciones_ok, rehechos, pendientes = repaso.ejercicios(contexto, h, tema['titulo'], self._encargar_otro(temas, n, h))
+        repaso.limpiar(h)
+        if rehechos:
+            try:
+                h['criterios'] = cobertura.comprobar(f"{self._contexto()} Tema «{tema['titulo']}».", h, n, cobertura.criterios(self.bloque, temas, n), 'criterios')
+            except modelo.SinRespuesta:
+                h.setdefault('sin_comprobar', []).append('criterios de evaluación')
+            self._completar_hecho(temas, n, h, antes)
+        h['repasado'] = True
+        print(f'  [{self.nombre}] repasado el tema {n + 1}: {textos} textos y {soluciones_ok} soluciones corregidos, {rehechos} ejercicios sustituidos, {pendientes} con avisos, {time.time() - t0:.0f} s', flush=True)
 
     def _ejercicio(self, redactor, tipo, titulo, sitio, otro, fuente):
         """Un ejercicio. En los de errores, el redactor da las líneas correctas y el programa pone los fallos."""
@@ -340,68 +548,145 @@ class Editor:
                 'datos': [malas.get(n, l) for n, l in enumerate(e['lineas'], 1)], 'tareas': tareas, 'errores': puestos,
                 'solucion': [f'Tienen error las líneas {numeros}. Las demás están bien.', 'Está en la tabla, columna «Correcto».', 'Está en la tabla, columna «Error».']}, p
 
+    def _fase(self, h, nombre, vacio, hacer):
+        """Una parte de la revisión. Se guarda al terminar, para no repetirla si algo se corta. Si falla, queda señalada y se sigue."""
+        fases = h.setdefault('fases', {})
+        if nombre not in fases:
+            try:
+                fases[nombre] = list(hacer())
+            except modelo.FALLO as e:
+                modelo.anotar(e, f'revisión de {nombre}')
+                fases[nombre] = list(vacio)
+            self._guardar(self.hechos, self.temas)
+        return fases[nombre]
+
     def _revisar_tema(self, temas, n, h):
         """Revisión final: corrige errores reales y deja constancia de cada cambio."""
         t0, tema = time.time(), temas[n]
         contexto = f"Certificado «{self.cert['nombre']}», {self.bloque['nombre']}, tema «{tema['titulo']}»."
-        cambios, dudas, descartes, fallos = correccion.revisar(contexto, [
-            (seccion, sitios, fuentes.para(apartado, tema['titulo'])[1]) for seccion, sitios, apartado in correccion.huecos(h) if sitios])
+        cambios, dudas, descartes, fallos = self._fase(h, 'textos', ([], [], [], ['todos los textos']), lambda: correccion.revisar(contexto, [
+            (seccion, sitios, fuentes.para(apartado, tema['titulo'])[1]) for seccion, sitios, apartado in correccion.huecos(h)
+            if sitios and not seccion.startswith('Ejemplo de ')]))  # los ejemplos se revisan aparte, una sola vez
+        print(f'  [{self.nombre}] textos comprobados: {len(cambios)} correcciones, {len(dudas)} dudas, {time.time() - t0:.0f} s', flush=True)
+        t1 = time.time()
+        ej_cambios, ej_dudas, ej_fallos = self._fase(h, 'ejemplos', ([], [], ['todos los ejemplos']), lambda: ejemplos.revisar(contexto, h, tema['titulo']))
+        cambios = [*cambios, *ej_cambios]
+        dudas = [d for d in dudas if not any(d['antes'] in e['antes'] or e['antes'] in d['antes'] for e in ej_dudas)] + ej_dudas
+        fallos = [*fallos, *ej_fallos]
+        print(f'  [{self.nombre}] ejemplos comprobados aparte: {len(ej_cambios)} correcciones, {len(ej_dudas)} dudas, {time.time() - t1:.0f} s', flush=True)
+        t1 = time.time()
+        sol_cambios, sol_dudas, sol_fallos = self._fase(h, 'soluciones', ([], [], ['todas las soluciones']), lambda: soluciones.revisar(contexto, h, tema['titulo']))
+        print(f"  [{self.nombre}] ejercicios resueltos aparte: {len(sol_cambios)} soluciones corregidas, {len(sol_dudas)} dudas"
+              f"{', SIN REVISAR: ' + '; '.join(sol_fallos) if sol_fallos else ''}, {time.time() - t1:.0f} s", flush=True)
+        h.pop('fases', None)
         gramatica_ok = gramatica.disponible()
         if gramatica_ok:
-            faltas = gramatica.corregir([(sec, c, k) for sec, sitios, _ in [*correccion.huecos(h), *correccion.huecos_casos(h)] for c, k in sitios])
+            faltas, avisos = gramatica.corregir([(sec, c, k) for sec, sitios, _ in [*correccion.huecos(h), *correccion.huecos_casos(h), *correccion.huecos_preguntas(h)] for c, k in sitios])
             cambios += faltas
-            print(f'  [{self.nombre}] corrector gramatical: {len(faltas)} faltas corregidas', flush=True)
+            dudas += avisos
+            print(f'  [{self.nombre}] corrector gramatical: {len(faltas)} faltas corregidas, {len(avisos)} palabras señaladas', flush=True)
         else:
             print(f'  [{self.nombre}] AVISO: falta el corrector gramatical (herramientas/)', flush=True)
-        h['revision'] = {'gramatica': gramatica_ok, 'cambios': cambios, 'dudas': dudas, 'descartes': descartes, 'sin_revisar': fallos}
+        h['revision'] = {'gramatica': gramatica_ok, 'cambios': cambios, 'dudas': dudas, 'descartes': descartes, 'sin_revisar': [*fallos, *sol_fallos],
+                         'soluciones': {'cambios': sol_cambios, 'dudas': sol_dudas}}
         print(f"  [{self.nombre}] revisado el tema {n + 1}: {len(cambios)} errores corregidos, {len(dudas)} dudas en comentarios, {len(descartes)} propuestas descartadas"
               f"{', SIN REVISAR: ' + '; '.join(fallos) if fallos else ''}, {time.time() - t0:.0f} s", flush=True)
 
+    def _copiar_sin_revisar(self, n, h):
+        """Guarda el tema tal como lo entrega el redactor, para poder evaluar la revisión."""
+        f = self.borrador.with_suffix('.sin_revisar.json')
+        copia = json.loads(f.read_text(encoding='utf-8')) if f.exists() else {'reparto': self.reparto, 'temas': {}}
+        copia['temas'][str(n)] = h
+        f.write_text(json.dumps(copia, ensure_ascii=False, indent=1), encoding='utf-8')
+
     def _guardar(self, hechos, temas):
         self.borrador.parent.mkdir(parents=True, exist_ok=True)
-        self.borrador.write_text(json.dumps({'completo': len(hechos) == len(temas), 'reparto': self.reparto, 'temas': hechos}, ensure_ascii=False, indent=1),
+        self.borrador.write_text(json.dumps({'completo': len(hechos) == len(temas), 'reparto': self.reparto, 'docx': self.huella, 'temas': hechos, 'en_curso': self.en_curso}, ensure_ascii=False, indent=1),
                                  encoding='utf-8')
 
     def _montar(self, hechos, temas):
-        doc = manual.Manual(self.cert, self.modulo, self.bloque, temas, self.ruta)
+        doc = manual.Manual(self.cert, self.modulo, self.bloque, temas, self.ruta, any(e['tipo'] != 'propuesta' for h in hechos.values() for s in h['subtemas'] for e in s['ejercicios']))
         for n, t in enumerate(temas):
             if str(n) in hechos:
                 doc.anadir_tema(n + 1, t['titulo'], hechos[str(n)], DUDOSO)
         doc.anadir_solucionario(temas, hechos)
+        if self._corregido():  # lo han cambiado mientras se trabajaba: se guarda aparte
+            aparte = self.ruta.with_name(f'{self.ruta.stem}_corregido_{time.strftime("%Y%m%d_%H%M%S")}.docx')
+            self.ruta.rename(aparte)
+            print(f'[{self.nombre}] AVISO: el Word tenía cambios tuyos; está guardado como {aparte.name}', flush=True)
         doc.guardar()
+        self.huella = lector.huella(self.ruta)
+        self._guardar(hechos, temas)
         return doc
 
-    def editar(self, solo_temas=None, rehacer=()):
+    def _corregido(self):
+        return bool(self.huella) and self.ruta.exists() and lector.huella(self.ruta) != self.huella
+
+    def editar(self, solo_temas=None, rehacer=(), notas=(), completar=False):
+        """Redacta y revisa tema a tema y monta el Word. Las diapositivas se encargan aparte, con el Word ya corregido."""
         temas = temario(self.bloque)
         previo = json.loads(self.borrador.read_text(encoding='utf-8')) if self.borrador.exists() else {}
-        hechos = previo.get('temas', {})
+        hechos, self.huella = previo.get('temas', {}), previo.get('docx', '')
+        self.con_ejercicios |= any(e['tipo'] != 'propuesta' for h in hechos.values() for s in h['subtemas'] for e in s['ejercicios'])  # no se mezclan
+        self.hechos, self.temas, a_medias = hechos, temas, previo.get('en_curso', {})
         if hechos and 'reparto' not in previo:
             print(f"[{self.nombre}] {self.ruta.name} es de la versión anterior y no se toca. Para rehacerlo, borra el .docx y {self.borrador}.")
             return
-        if self.ruta.exists() and previo.get('completo') and all('revision' in h for h in hechos.values()) and not rehacer:
+        if self.ruta.exists() and previo.get('completo') and all('revision' in h and 'repasado' in h for h in hechos.values()) and not rehacer and not notas and not completar:
             print(f"[{self.nombre}] {self.ruta.name} ya está terminado y revisado; no se toca.")
             return
-        print(f"[{self.nombre}] {self.bloque['codigo']} {self.bloque['nombre']}: {len(temas)} temas", flush=True)
+        if self._corregido():
+            print(f'[{self.nombre}] {self.ruta.name} tiene correcciones hechas en Word y no se toca, para no perderlas. '
+                  'Si quieres generarlo otra vez, cambia antes el nombre de ese archivo.')
+            return
+        print(f"[{self.nombre}] {self.bloque['codigo']} {self.bloque['nombre']}: {len(temas)} temas. Empieza a las {time.strftime('%H:%M:%S')}", flush=True)
+        inicio = time.time()
         self.reparto = previo.get('reparto') or reparto.repartir(self._contexto(), temas, self.bloque['capacidades'])
         for n in range(len(temas)):
-            antes = [hechos[str(i)] for i in range(n) if str(i) in hechos]
+            antes = [hechos[str(i)] for i in range(len(temas)) if i != n and str(i) in hechos]
             solo = [int(p) if p.isdigit() else p for x, _, p in (r.partition('.') for r in rehacer) if x == str(n + 1)]
             if str(n) not in hechos and (not solo_temas or n + 1 in solo_temas):
-                hechos[str(n)] = self._redactar_tema(temas, n, antes=antes)
+                if str(n) in a_medias:
+                    print(f'  [{self.nombre}] el tema {n + 1} se quedó a medias: se sigue por donde iba', flush=True)
+                hechos[str(n)] = self._redactar_tema(temas, n, a_medias.get(str(n)), antes=antes)
+                self.en_curso = {}
+                self._guardar(hechos, temas)
             elif str(n) in hechos and solo:
                 self._redactar_tema(temas, n, hechos[str(n)], solo, antes)
                 hechos[str(n)].pop('revision', None)
-            else:
+                hechos[str(n)].pop('repasado', None)
+            elif str(n) not in hechos:
                 continue
-            self._guardar(hechos, temas)
-            self._montar(hechos, temas)
-        if len(hechos) == len(temas) or solo_temas:
-            print(f'[{self.nombre}] Redacción terminada ({modelo.MODELO}). Revisión final (buscan {modelo.BUSCADOR} y {modelo.REVISOR}; decide {modelo.REVISOR})...', flush=True)
-            if all('revision' not in h for h in hechos.values()):  # copia del borrador tal como lo entregan los redactores
-                shutil.copy(self.borrador, self.borrador.with_suffix('.sin_revisar.json'))
-            for n in range(len(temas)):
-                if str(n) in hechos and 'revision' not in hechos[str(n)]:
-                    self._revisar_tema(temas, n, hechos[str(n)])
-                    self._guardar(hechos, temas)
+            h = hechos[str(n)]
+            if 'revision' not in h:
+                self._guardar(hechos, temas)
+                self._montar(hechos, temas)
+                self._copiar_sin_revisar(n, h)
+                print(f'  [{self.nombre}] revisión del tema {n + 1} (redacta {modelo.MODELO}; buscan {modelo.BUSCADOR} y {modelo.REVISOR}; decide {modelo.REVISOR})...', flush=True)
+                self._revisar_tema(temas, n, h)
+                self._guardar(hechos, temas)
+            if 'repasado' not in h and (not solo_temas or n + 1 in solo_temas):
+                self._repasar(temas, n, h, antes)
+                self._guardar(hechos, temas)
+            if completar and (not solo_temas or n + 1 in solo_temas) and self._completar_hecho(temas, n, h, antes):
+                self._guardar(hechos, temas)
+            if propias := [x for x in notas if x['apartado'].split('.')[0] == str(n + 1)]:
+                t0 = time.time()
+                hechas = notas_md.aplicar(f"Certificado «{self.cert['nombre']}», {self.bloque['nombre']}, tema «{temas[n]['titulo']}».", h, temas[n]['titulo'], n, propias)
+                print(f'  [{self.nombre}] notas del tema {n + 1}: {hechas} de {len(propias)} aplicadas, {time.time() - t0:.0f} s', flush=True)
+                self._guardar(hechos, temas)
         doc = self._montar(hechos, temas)
         print(f"[{self.nombre}] {self.ruta.name}: {len(hechos)} de {len(temas)} temas, {doc.comentarios} comentarios en el documento", flush=True)
+        self._resumir(hechos, time.time() - inicio)
+
+    def _resumir(self, hechos, segundos):
+        """Lo que queda sin cubrir del programa oficial, junto y al final."""
+        todos = [(q, x) for _, h in sorted(hechos.items(), key=lambda p: int(p[0])) for q in ('contenidos', 'criterios') for x in h.get(q, [])]
+        cuenta = lambda q: f"{sum(x['estado'] == 'cubierto' for c, x in todos if c == q)} de {sum(c == q for c, _ in todos)}"
+        print(f"[{self.nombre}] RESUMEN: contenidos {cuenta('contenidos')}, criterios {cuenta('criterios')}. Tiempo de esta ejecución: {int(segundos // 3600)} h {int(segundos % 3600 // 60)} min", flush=True)
+        for _, x in todos:
+            if x['estado'] != 'cubierto':
+                print(f"   INCOMPLETO {x['codigo']}: {x['que_falta'][:260]}{' (sin fuente comprobada: hay que añadirla)' if x.get('sin_fuente') else ''}", flush=True)
+        for n, h in hechos.items():
+            for q in h.get('sin_comprobar', []):
+                print(f'   SIN COMPROBAR {q} del tema {int(n) + 1}', flush=True)

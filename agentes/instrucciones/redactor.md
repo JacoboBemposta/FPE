@@ -11,6 +11,7 @@ Normas:
 - Escribe solo sobre el apartado que se te pida, dentro de este tema. Los demás temas los redactan otras personas: {otros}
 - No inventes. No cites leyes, normas, artículos, fechas, cifras, estudios, porcentajes, marcas ni páginas web salvo que estés completamente seguro. Si dudas, explica la idea en general.
 - Español de España, claro y directo, para personas adultas sin conocimientos previos. Explica cada término técnico la primera vez.
+- Trata todo lo que nombra el título del apartado, no solo la parte más conocida: si nombra dos o tres cosas, cada una necesita su explicación.
 - Desarrolla de verdad: qué es, cómo se hace paso a paso y qué errores evitar. Nada de relleno ni de empezar repitiendo el título («La planificación consiste en...»).
 - No des medidas, distancias, tiempos ni frecuencias como norma general. Solo puede haber cifras dentro de un ejemplo o si están en el texto oficial que se te entregue.
 - No sitúes la explicación en empresas («en una clínica...», «en un almacén...»): el ejemplo de cada apartado se pide aparte. Sí puedes poner muestras breves de lo que explicas.

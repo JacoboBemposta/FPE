@@ -1,13 +1,17 @@
 """Revisor: contrasta lo extraído con fuentes oficiales y devuelve un veredicto al director."""
 import difflib
 import io
+import json
 import re
 import unicodedata
+import zipfile
 
+import docx
 import pypdf
 import requests
 
 import boe
+import editor
 import modelo
 
 FICHA = 'https://web.lanbide.eus/descargas/egailancas/certificados/ficha/{}_FIR.pdf'
@@ -207,3 +211,60 @@ def revisar(cert, con_modelo=True):
         _revisar_modificaciones(cert, v)
     v['aprobado'] = not v['errores'] and not v['correcciones']
     return v
+
+
+def _con_manual(destinos):
+    """Los bloques que llevan manual: todos menos las prácticas y los módulos divididos en unidades."""
+    return [(b, carpeta) for _, b, carpeta in destinos if not b['codigo'].startswith('MP') and not b.get('unidades')]
+
+
+def _temas_que_faltan(archivo, b):
+    """Números de los temas oficiales que no tienen su título en el Word."""
+    titulos = [p.text for p in docx.Document(archivo).paragraphs if p.style.name == 'Heading 1']
+    return [n for n in range(1, len(editor.temario(b)) + 1) if not any(re.match(rf'{n}\.\s', t) for t in titulos)]
+
+
+def comprobar_paquete(ruta, destinos):
+    """Lo que falta en el .zip de un certificado; lista vacía si están todos los módulos y unidades con todos sus temas."""
+    try:
+        with zipfile.ZipFile(ruta) as z:
+            if malo := z.testzip():
+                return [f'el archivo {malo} está dañado']
+            dentro, faltan = {n.rsplit('/', 1)[-1]: n for n in z.namelist()}, []
+            for _, b, _ in destinos:
+                if f"{b['codigo']}_programa.docx" not in dentro:
+                    faltan.append(f"{b['codigo']}: el programa oficial")
+            for b, _ in _con_manual(destinos):
+                nombre = dentro.get(f"{b['codigo']}_manual.docx")
+                if not nombre:
+                    faltan.append(f"{b['codigo']}: el manual")
+                elif sin := _temas_que_faltan(io.BytesIO(z.read(nombre)), b):
+                    faltan.append(f"{b['codigo']}: temas {', '.join(map(str, sin))}")
+            return faltan
+    except (zipfile.BadZipFile, KeyError, ValueError) as e:
+        return [f'no se puede leer ({e})']
+
+
+def visto_bueno(certificado, destinos):
+    """(lo que falta, avisos) de los manuales terminados. Lo que el BOE pide y no se ha cubierto es aviso: ya va en un comentario del Word."""
+    faltan, avisos = [], []
+    for _, b, carpeta in destinos:
+        if not (carpeta / f"{b['codigo']}_programa.docx").exists():
+            faltan.append(f"{b['codigo']}: el programa oficial")
+    for b, carpeta in _con_manual(destinos):
+        codigo, manual = b['codigo'], carpeta / f"{b['codigo']}_manual.docx"
+        borrador = editor.BORRADORES / certificado / f'{codigo}.json'
+        if not manual.exists() or not borrador.exists():
+            faltan.append(f'{codigo}: el manual')
+            continue
+        d = json.loads(borrador.read_text(encoding='utf-8'))
+        if sin := _temas_que_faltan(manual, b):
+            faltan.append(f"{codigo}: temas {', '.join(map(str, sin))}")
+        if not d.get('completo') or any('revision' not in h or 'repasado' not in h for h in d['temas'].values()):
+            faltan.append(f'{codigo}: terminar la redacción o la revisión')
+        for n, h in sorted(d['temas'].items(), key=lambda x: int(x[0])):
+            if abiertos := [x['codigo'] for q in ('contenidos', 'criterios') for x in h.get(q, []) if x['estado'] != 'cubierto']:
+                avisos.append(f"{codigo}, tema {int(n) + 1}: sin cubrir del todo {', '.join(abiertos)}")
+            if sin := [*h.get('sin_comprobar', []), *h.get('revision', {}).get('sin_revisar', [])]:
+                avisos.append(f"{codigo}, tema {int(n) + 1}: sin comprobar {', '.join(sin)}")
+    return faltan, avisos

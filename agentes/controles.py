@@ -1,6 +1,8 @@
 """Controles automáticos, sin IA: pares iguales, muestras de error y datos de los ejercicios."""
 import re
 
+import reglas
+
 COMILLAS = re.compile(r'«[^»]*»|“[^”]*”|"[^"\n]*"|(?<!\w)\'[^\'\n]{1,60}\'(?!\w)')
 _PIEZA = r'[«“"\']?(?P<x>[^\s«»“”"\'(),;:](?:[^«»“”"(),;:\n]{0,40}?[^\s«»“”"\'(),;:])?)[»”"\']?'
 _IGUAL = r'[«“"\']?(?P=x)[»”"\']?(?=\s*(?:[),.;:?!\]]|$))'
@@ -34,20 +36,47 @@ def sin_correcciones_vacias(texto):
     return buenas if len(buenas) > len(texto) / 2 else texto
 
 
+MISMA_CITA = re.compile(r'«([^»]+)»[^«».]{0,20}\b(?:en (?:lugar|vez) de|por)\s+«\1»')
+
+
 def ejemplo(texto):
     d = []
     if m := ETIQUETA.search(texto):
         d.append(f'contiene la etiqueta «{m[0]}»; escribe solo el relato')
-    if m := NO_CAMBIA.search(texto) or LEE_Y_DEJA.search(texto) or COMPARA_IGUAL.search(texto):
+    if m := NO_CAMBIA.search(texto) or LEE_Y_DEJA.search(texto) or COMPARA_IGUAL.search(texto) or MISMA_CITA.search(texto):
         d.append(f'corrige un dato y lo deja igual: «{m[0]}»')
     return d
+
+
+_LETRAS = {'ç': 'ç', 'ñ': 'ñ', 'diéresis': 'üïäöë', 'ü': 'ü'}
+_LETRA = r'(?:la (?:letra )?|una |letra )?(?P<l>ç|ñ|ü|diéresis)(?!\w)'
+_CITA = r'[«“"](?P<w>[^«»“”"\n]{3,40})[»”"]'
+CON_LETRA = [re.compile(r'(?<!\w)' + _LETRA + r'(?P<medio>[^«»“”"\n.;]{0,60}?\b(?:palabras?|nombres?|apellidos?|ejemplo|como)\b[^«»“”"\n.;]{0,20}?|\s*\()' + _CITA, re.I),
+             re.compile(r'(?:palabras?|nombres?|apellidos?)\s+(?:propi[oa]s?\s+)?(?:con|que (?:llevan?|contienen?|tienen?))\s+' + _LETRA + r'(?P<medio>[^«»“”"\n.;]{0,30}?)' + _CITA, re.I),
+             re.compile(_CITA + r'(?P<medio>[^«»“”"\n.;]{0,40}?\b(?:con|contiene|lleva|tiene|incluye)\s+)' + _LETRA, re.I)]
+_NIEGA = re.compile(r'\b(?:no|sin|ni|falta|debe|debería|debía)\b', re.I)
+
+
+def letras_falsas(texto):
+    """[(palabra, letra)]: se dice que una palabra lleva ç, ñ o diéresis y no es verdad."""
+    malas = []
+    for p in CON_LETRA:
+        for m in p.finditer(texto):
+            letra = m['l'].lower()
+            if not _NIEGA.search(m['medio']) and not _NIEGA.search(texto[max(0, m.start() - 12):m.start()]) and not set(_LETRAS[letra]) & set(m['w'].lower()):
+                malas.append((m['w'], letra))
+    return list(dict.fromkeys(malas))
+
+
+def aviso_letras(texto):
+    return [f'dice que «{w}» lleva {l}, y no es verdad; usa una palabra que la lleve o quita esa afirmación' for w, l in letras_falsas(texto)[:3]]
 
 
 BUSCA_ERRORES = re.compile(r'\b(?:corr[ei][gj]\w+|errores|erróne[oa]s?|incorrect[oa]s?|mal escrit[oa]s?)\b', re.I)
 SIN_BASE = re.compile(r'(?:normas?|reglas?|protocolos?|formatos?|criterios?|política) (?:establecid[oa]s? )?(?:de|por) la empresa|convi[eé]rt\w*|convertir\b|tipo de cambio', re.I)
 
 
-INGLES = re.compile(r'\b(?:whose|which|[a-z]{4,}ly)\b')
+INGLES = re.compile(r'\b(?:whose|which|[a-z]{4,}ly|[a-z]{3,}tions?|[a-z]{3,}stances?)\b')
 VACILA = re.compile(r'\bRevisemos\b|en realidad,? (?:ambos|coinciden)|en el planteamiento|no hay (?:ningún )?error(?:es)? entre|[Tt]odas las líneas coinciden')
 
 
@@ -76,6 +105,19 @@ def lineas(e, dudosas):
     return d
 
 
+CORTADA = re.compile(r'(?:^|\s)(?:de|del|a|al|en|el|la|los|las|un|una|y|o|con|por|para|que|según)\s*[.:]?$', re.I)
+
+
+def estructura(e):
+    """Lo que hace imposible un ejercicio: tareas cortadas o que no casan con las soluciones."""
+    d = []
+    if cortas := [t for t in e['tareas'] if len(t.split()) < 4 or CORTADA.search(t)]:
+        d.append('tiene tareas cortadas o sin sentido: ' + ' / '.join(f'«{t}»' for t in cortas))
+    if len(e['solucion']) != len(e['tareas']):
+        d.append('debe tener una solución por tarea')
+    return d + reglas.ejercicio(e)
+
+
 def caso(e, otro=None, libre=False):
     """Defectos de un ejercicio sin errores que buscar: decidir, clasificar, ordenar o planificar."""
     d = []
@@ -96,6 +138,21 @@ def caso(e, otro=None, libre=False):
         d.append(f'la solución duda o no resuelve nada («{m[0]}»); comprueba los datos y da la respuesta definitiva')
     if m := en_ingles(' '.join([dado, *e['solucion']])):
         d.append(f'hay palabras en inglés: {", ".join(m[:3])}')
-    if len(e['solucion']) != len(e['tareas']):
-        d.append('debe tener una solución por tarea')
+    d += aviso_letras('\n'.join([e['situacion'], *e['datos'], *e['tareas'], *e['solucion']]))
+    return d + estructura(e)
+
+
+VOSOTROS = re.compile(r'\b(?:\w+(?:áis|éis)|vosotr[oa]s|vuestr[oa]s?|\w+[aei]dl[oa]s?|(?:localiz|corrig|correg|entreg|anot|indic|compar|revis|grab|escrib|marc|señal|prepar|elabor|redact|identific|explic|calcul|clasific|comprob|complet|le|hac|eleg|propon|justific)[aei]d)\b', re.I)
+
+
+def propuesta(p, otras=()):
+    """Defectos de una actividad propuesta: tiene que ser breve y dejar los datos al docente."""
+    d = [f'"{k}" tiene {n} palabras; debe tener entre {a} y {b}' for k, c, a, b in (('actividad', 'situacion', 20, 75), ('prepara', 'prepara', 3, 35), ('adaptar', 'adaptar', 10, 55))
+         if not a <= (n := len(p[c].split())) <= b]
+    if len(re.findall(r'\d+', p['situacion'])) > 2:
+        d.append('lleva datos o cifras; eso lo pone el docente')
+    if p['titulo'].lower() in {x.lower() for x in otras}:
+        d.append('el título ya se ha usado')
+    if m := VOSOTROS.search(p['situacion']):
+        d.append(f'habla de «vosotros» («{m[0]}»); dirígete al alumnado de «tú»: recibes, corrige, entrega')
     return d

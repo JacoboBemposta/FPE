@@ -51,7 +51,10 @@ def para(titulo, tema='', parte=None):
             citas.append('Ley 31/1995, de 8 de noviembre, de Prevención de Riesgos Laborales (BOE-A-1995-24292)')
             partes = ['LEY 31/1995\n' + _tramo('BOE-A-1995-24292', 'Artículo 15.', 'Artículo 16.')
                       + '\n' + _tramo('BOE-A-1995-24292', 'Artículo 29.', 'Artículo 30.'),
-                      'REAL DECRETO 488/1997\n' + _tramo('BOE-A-1997-8671', 'Artículo 3.', 'Artículo 6.'), *partes]
+                      'REAL DECRETO 488/1997\n' + _tramo('BOE-A-1997-8671', 'Artículo 3.', 'Artículo 6.'), *partes,
+                      'REAL DECRETO 486/1997\n' + _tramo('BOE-A-1997-8669', 'Artículo 3.', 'Artículo 4.') + '\n' + _tramo('BOE-A-1997-8669', 'Artículo 5.', 'Artículo 6.')
+                      + '\nANEXO III\n' + _tramo('BOE-A-1997-8669', 'ANEXO III', 'ANEXO IV')]
+            citas.append('Real Decreto 486/1997, de 14 de abril, sobre seguridad y salud en los lugares de trabajo (BOE-A-1997-8669)')
     if re.search(r'confidencialidad|protección de datos', titulo, re.I):
         citas.append('Ley Orgánica 3/2018, de 5 de diciembre, de Protección de Datos Personales y garantía de los derechos digitales (BOE-A-2018-16673)')
         partes.append('LEY ORGÁNICA 3/2018\n' + _tramo('BOE-A-2018-16673', 'Artículo 5.', 'Artículo 6.'))

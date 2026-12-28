@@ -52,38 +52,44 @@ def palabras_raras(texto):
     return {a['mal'].lower() for a in avisos([texto]) if a['regla'] == 'MORFOLOGIK_RULE_ES'}
 
 
-SEGURAS = {'Y_E_O_U', 'A_PARTICIPIO'}
+SEGURAS = {'Y_E_O_U'}  # «y incidencias»: no cambia el significado
 SIN_TILDE = {'guión', 'fué', 'fuí', 'dió', 'vió'}
 MUESTRA = re.compile(r'(?:en lugar de|en vez de|y no|sin separar)\s+\S*\s*$', re.I)
 
 
-def _segura(a, texto):
-    """Solo faltas claras. Los nombres de teclas, las muestras entre comillas y los errores puestos como ejemplo no se tocan."""
+def _clase(a, texto):
+    """'cambia' las faltas claras, 'avisa' de las palabras que el diccionario no conoce y None para el resto.
+
+    Una palabra desconocida nunca se sustituye: puede ser correcta («remitos», «dictante») y la propuesta, otra cosa («remotos», «distante»).
+    """
+    if controles.en_muestra(texto, a['inicio'], a['fin']):
+        return None
+    if a['mal'].lower() in SIN_TILDE and a['propuestas']:
+        return 'cambia'
     antes, despues = texto[:a['inicio']], texto[a['fin']:]
-    if a['mal'].lower() in SIN_TILDE and a['propuestas'] and not controles.en_muestra(texto, a['inicio'], a['fin']):
-        return True
-    if not a['propuestas'] or controles.en_muestra(texto, a['inicio'], a['fin']) or MUESTRA.search(antes) or antes[-1:] in '"\'«“[-' and antes or despues[:1] in '"\'»”]-' and despues:
-        return False
-    if a['regla'] in SEGURAS:
-        return True
-    mal, bien = a['mal'], a['propuestas'][0]
-    cambios = [x for x in difflib.SequenceMatcher(None, mal, bien, autojunk=False).get_opcodes() if x[0] != 'equal']
-    return (a['regla'] == 'MORFOLOGIK_RULE_ES' and mal.isalpha() and mal.islower() and len(mal) >= 6 and bien.isalpha() and bien.islower()
-            and max(sum(b - a for _, a, b, _, _ in cambios), sum(d - c for _, _, _, c, d in cambios)) <= 1)  # una sola letra
+    if MUESTRA.search(antes) or antes[-1:] in '"\'«“[-' and antes or despues[:1] in '"\'»”]-' and despues:
+        return None
+    if a['regla'] in SEGURAS and a['propuestas']:
+        return 'cambia'
+    return 'avisa' if a['regla'] == 'MORFOLOGIK_RULE_ES' and a['mal'].isalpha() and a['mal'][1:].islower() and len(a['mal']) >= 5 and (a['mal'].islower() or re.search(r'(?:^|[.!?:]\s+)$', antes) or a['mal'].lower().endswith(('ías', 'aste', 'emos'))) else None
 
 
 def corregir(sitios):
-    """Corrige en su sitio las faltas seguras. `sitios`: [(sección, contenedor, clave)]. Devuelve los cambios."""
-    textos, cambios = [c[k] for _, c, k in sitios], []
+    """Corrige en su sitio las faltas claras. `sitios`: [(sección, contenedor, clave)]. Devuelve (cambios, avisos)."""
+    textos, cambios, senaladas = [c[k] for _, c, k in sitios], [], {}
     for a in reversed(avisos(textos) if textos else []):  # de atrás adelante, para no mover las posiciones
         seccion, c, k = sitios[a['n']]
-        t = c[k]
-        if t[a['inicio']:a['fin']] == a['mal'] and _segura(a, textos[a['n']]):
-            i, f = max(0, a['inicio'] - 40), a['fin'] + 40
-            i = t.find(' ', i) + 1 if i else 0
-            nuevo = t[:a['inicio']] + a['propuestas'][0] + t[a['fin']:]
-            cola = t[a['fin']:f].rsplit(' ', 1)[0] if f < len(t) else t[a['fin']:]
-            c[k] = nuevo
-            cambios.append({'seccion': seccion, 'antes': t[i:a['fin']] + cola, 'despues': t[i:a['inicio']] + a['propuestas'][0] + cola,
-                            'motivo': f"Corrector gramatical: {a['mensaje']}"})
-    return cambios[::-1]
+        t, clase = c[k], _clase(a, textos[a['n']])
+        if t[a['inicio']:a['fin']] != a['mal'] or not clase:
+            continue
+        if clase == 'avisa':
+            senaladas[a['mal'].lower()] = {'seccion': seccion, 'antes': a['mal'], 'despues': 'sin propuesta', 'propone': 'diccionario',
+                                           'motivo': f"El diccionario no conoce la palabra «{a['mal']}». Puede ser correcta: compruébala."}
+            continue
+        i, f = max(0, a['inicio'] - 40), a['fin'] + 40
+        i = t.find(' ', i) + 1 if i else 0
+        cola = t[a['fin']:f].rsplit(' ', 1)[0] if f < len(t) else t[a['fin']:]
+        c[k] = t[:a['inicio']] + a['propuestas'][0] + t[a['fin']:]
+        cambios.append({'seccion': seccion, 'antes': t[i:a['fin']] + cola, 'despues': t[i:a['inicio']] + a['propuestas'][0] + cola,
+                        'motivo': f"Corrector gramatical: {a['mensaje']}"})
+    return cambios[::-1], list(senaladas.values())[::-1]
