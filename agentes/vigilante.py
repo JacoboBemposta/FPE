@@ -8,7 +8,7 @@ Se usa igual que director.py, con las mismas opciones:
 Qué hace:
 - el trabajo se corta: lo relanza y el Editor sigue por donde iba;
 - no avanza en MINUTOS_PARADO: lo da por colgado, lo cierra y lo relanza;
-- Ollama no responde: lo arranca;
+- Ollama no responde: lo arranca o, si está en otro equipo (AGENTES_REMOTO=1), espera a que vuelva;
 - un archivo está abierto en Word o PowerPoint: espera a que se cierre;
 - el mismo fallo se repite sin que haya avanzado nada: se detiene y avisa, porque insistir no lo va a arreglar.
 Todo queda en datos/registros/ y el estado, en datos/estado.json. Solo toca los procesos que ha abierto él.
@@ -23,8 +23,6 @@ import subprocess
 import sys
 import threading
 import time
-
-import requests
 
 import modelo
 
@@ -45,7 +43,7 @@ class Vigilante:
         carpeta = DATOS / 'registros'
         carpeta.mkdir(parents=True, exist_ok=True)
         self.registro = carpeta / f"{re.sub(r'[^A-Za-z0-9_]+', '_', ' '.join(argumentos))[:60].strip('_')}_{time.strftime('%Y%m%d_%H%M%S')}.log"
-        self.ultimas, self.visto, self.proceso = [], time.time(), None
+        self.ultimas, self.visto, self.proceso, self.contado = [], time.time(), None, (None, '')
 
     def decir(self, texto):
         self._escribir(f"[vigilante {time.strftime('%H:%M:%S')}] {texto}")
@@ -57,8 +55,30 @@ class Vigilante:
 
     def estado(self, situacion, detalle=''):
         (DATOS / 'estado.json').write_text(json.dumps({
-            'trabajo': ' '.join(self.argumentos), 'situacion': situacion, 'detalle': detalle, 'empezo': time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(self.inicio)),
+            'trabajo': ' '.join(self.argumentos), 'situacion': situacion, 'detalle': detalle, 'progreso': self._progreso(), 'empezo': time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(self.inicio)),
             'actualizado': time.strftime('%Y-%m-%d %H:%M:%S'), 'incidencias': self.incidencias, 'registro': str(self.registro)}, ensure_ascii=False, indent=1), encoding='utf-8')
+
+    def _progreso(self):
+        """«3 de 28 temas», o vacío si aún no se sabe. Se calcula solo cuando se ha guardado algo nuevo."""
+        if '--manuales' not in self.argumentos or '--temas' in self.argumentos:
+            return ''
+        avance = self._avance()
+        if avance != self.contado[0]:
+            try:
+                import editor
+                codigo = self.argumentos[0].upper()
+                solo = [x for x in self.argumentos if re.fullmatch(r'(?:MF|UF)\w+', x)]
+                cert = json.loads((DATOS / 'certificados' / f'{codigo}.json').read_text(encoding='utf-8'))
+                bloques = [b for m in cert['modulos'] for b in (m['unidades'] or [m]) if not b['codigo'].startswith('MP') and (not solo or b['codigo'] in solo)]
+                hechos = 0
+                for b in bloques:
+                    f = DATOS / 'borradores' / codigo / f"{b['codigo']}.json"
+                    if f.exists():
+                        hechos += sum('repasado' in h for h in json.loads(f.read_text(encoding='utf-8'))['temas'].values())
+                self.contado = (avance, f'{hechos} de {sum(len(editor.temario(b)) for b in bloques)} temas')
+            except (OSError, ValueError, KeyError):  # aún no está el programa o se está guardando: se mira en la próxima
+                pass
+        return self.contado[1]
 
     def incidencia(self, texto):
         self.incidencias.append(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {texto}")
@@ -115,19 +135,23 @@ class Vigilante:
 
     def _ollama(self):
         """Comprueba que Ollama responde y tiene el modelo; si no responde, lo arranca. Devuelve el problema que no puede resolver, o vacío."""
+        if modelo.REMOTO:  # está en otro equipo: no se puede arrancar desde aquí
+            if modelo.falta() == 'no responde':
+                self.incidencia('el PC del modelo está apagado o sin conexión: se espera')
+                while modelo.falta() == 'no responde':
+                    self.estado('esperando', 'El PC del modelo está apagado o sin conexión')
+                    time.sleep(30)
+            return modelo.falta()
         for intento in range(3):
-            try:
-                hay = {m['name'] for m in requests.get(modelo.URL + '/api/tags', timeout=15).json()['models']}
-                faltan = {modelo.MODELO, modelo.BUSCADOR, modelo.REVISOR} - hay
-                return f"falta descargar el modelo {', '.join(sorted(faltan))} (ollama pull)" if faltan else ''
-            except (requests.RequestException, KeyError, ValueError):
-                if not (programa := shutil.which('ollama')):
-                    return 'Ollama no está instalado o no se encuentra'
-                self.incidencia(f'Ollama no responde: se arranca (intento {intento + 1} de 3)')
-                subprocess.Popen([programa, 'serve'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                 creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0) | getattr(subprocess, 'DETACHED_PROCESS', 0))
-                time.sleep(ESPERA)
-        return 'Ollama no arranca'
+            if (problema := modelo.falta()) != 'no responde':
+                return problema
+            if not (programa := shutil.which('ollama')):
+                return 'Ollama no está instalado o no se encuentra'
+            self.incidencia(f'Ollama no responde: se arranca (intento {intento + 1} de 3)')
+            subprocess.Popen([programa, 'serve'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0) | getattr(subprocess, 'DETACHED_PROCESS', 0))
+            time.sleep(ESPERA)
+        return '' if not modelo.falta() else 'Ollama no arranca'
 
     def _causa(self, codigo, colgado):
         if colgado:

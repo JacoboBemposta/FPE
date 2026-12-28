@@ -20,6 +20,7 @@
         <select id="rf-gen-curso" class="form-select form-select-sm pe-5 text-truncate"></select>
     </div>
     <p id="rf-gen-aviso" class="small mt-2 mb-0" role="status"></p>
+    <ul id="rf-gen-lista" class="list-unstyled small mt-3 mb-0" aria-label="Últimas solicitudes"></ul>
 </form>
 
 @push('scripts')
@@ -36,6 +37,44 @@
         aviso.textContent = texto;
         aviso.classList.toggle('text-danger', error);
     };
+
+    const lista = document.getElementById('rf-gen-lista');
+    const colores = { pendiente: 'neutral', en_curso: 'warning', terminada: 'success', error: 'warning' };
+    const actualizar = async () => {
+        try {
+            const r = await fetch(form.dataset.enviar, { headers: { Accept: 'application/json' } });
+            if (!r.ok) return;
+            lista.replaceChildren(...(await r.json()).map(s => {
+                const li = document.createElement('li');
+                li.className = 'border-top py-2';
+                const fila = document.createElement('div');
+                fila.className = 'd-flex align-items-center justify-content-between gap-2';
+                const que = document.createElement('span');
+                que.className = 'fw-semibold';
+                que.textContent = `${s.codigo} · ${s.tipo}`;
+                const estado = document.createElement('span');
+                estado.className = `rf-status-badge rf-status-${colores[s.estado] ?? 'neutral'}`;
+                estado.textContent = s.rotulo;
+                fila.append(que, estado);
+                li.append(fila);
+                if (s.detalle) {
+                    const detalle = document.createElement('div');
+                    detalle.className = 'text-muted text-break';
+                    detalle.textContent = s.detalle;
+                    li.append(detalle);
+                }
+                if (s.descarga) {
+                    const enlace = document.createElement('a');
+                    enlace.href = s.descarga;
+                    enlace.textContent = 'Descargar';
+                    li.append(enlace);
+                }
+                return li;
+            }));
+        } catch { /* se vuelve a intentar en la próxima */ }
+    };
+    actualizar();
+    setInterval(() => document.hidden || actualizar(), 30000);
 
     familia.addEventListener('change', async () => {
         const id = familia.value;
@@ -73,6 +112,7 @@
             });
             if (!r.ok) throw new Error();
             avisar((await r.json()).mensaje);
+            actualizar();
         } catch {
             avisar('No se ha podido guardar la solicitud. Recarga la página y prueba otra vez.', true);
         }

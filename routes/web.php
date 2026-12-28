@@ -118,6 +118,8 @@ Route::middleware(['auth', \App\Http\Middleware\CheckRole::class . ':admin'])
 
     // Material didáctico con IA
     Route::post('/solicitudes-material', [\App\Http\Controllers\SolicitudMaterialController::class, 'store'])->name('solicitudes-material.store');
+    Route::get('/solicitudes-material', [\App\Http\Controllers\SolicitudMaterialController::class, 'index'])->name('solicitudes-material.index');
+    Route::get('/solicitudes-material/{solicitud}/descargar', [\App\Http\Controllers\SolicitudMaterialController::class, 'descargar'])->name('solicitudes-material.descargar');
 
     // Suscripciones
     Route::post('/toggle-suscripciones', [SuscripcionConfigController::class, 'toggleSuscripciones']);

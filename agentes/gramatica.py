@@ -3,6 +3,7 @@ import difflib
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import tempfile
 
@@ -12,7 +13,7 @@ RAIZ = pathlib.Path(__file__).parent / 'herramientas'
 
 
 def _programas():
-    java = next(iter(RAIZ.glob('java/*/bin/java.exe')), None)
+    java = next(iter(RAIZ.glob('java/*/bin/java.exe')), None) or shutil.which('java')
     jar = next(iter(RAIZ.glob('languagetool/*/languagetool-commandline.jar')), None)
     return java, jar
 
