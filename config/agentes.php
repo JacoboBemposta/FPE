@@ -5,5 +5,8 @@
 return [
     'carpeta' => env('AGENTES_CARPETA', '/opt/redfpe-agentes'),
     'python' => env('AGENTES_PYTHON', '/opt/redfpe-agentes/.venv/bin/python'),
+    // Al abrirlo, también pueden pedir material las academias y los docentes con el correo verificado. Cerrado, solo el administrador.
+    'abierto' => (bool) env('AGENTES_ABIERTO', false),
+    'maximo_pendientes' => (int) env('AGENTES_MAXIMO_PENDIENTES', 3), // sin contar la que se está redactando; no limita al administrador
     'ollama' => env('AGENTES_OLLAMA', 'http://127.0.0.1:11435'),
 ];

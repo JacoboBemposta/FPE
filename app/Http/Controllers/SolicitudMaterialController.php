@@ -6,6 +6,7 @@ use App\Mail\SolicitudMaterialMail;
 use App\Models\Curso;
 use App\Models\SolicitudMaterial;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use ZipArchive;
@@ -18,28 +19,68 @@ class SolicitudMaterialController extends Controller
         return response()->json(SolicitudMaterial::partes($curso));
     }
 
-    /** Últimas solicitudes, para mostrar cómo van. */
-    public function index()
+    /** Últimas solicitudes y cómo está la cola. Cada persona ve solo las suyas; el administrador, todas. */
+    public function index(Request $request)
     {
-        return response()->json(SolicitudMaterial::with('curso:id,codigo,nombre')->latest('id')->limit(5)->get()->map(fn ($s) => [
-            'codigo' => $s->curso->codigo,
-            'parte' => $s->parte,
-            'tipo' => SolicitudMaterial::TIPOS[$s->tipo] ?? $s->tipo,
-            'estado' => $s->estado,
-            'rotulo' => SolicitudMaterial::ESTADOS[$s->estado] ?? $s->estado,
-            'detalle' => $s->detalle,
-            'descarga' => $s->estado === 'terminada' ? route('admin.solicitudes-material.descargar', $s) : null,
-        ]));
+        $admin = $request->user()->rol === 'admin';
+        $solicitudes = SolicitudMaterial::with('curso:id,codigo,nombre')->when(! $admin, fn ($c) => $c->where('user_id', $request->user()->id))
+            ->latest('id')->limit(5)->get();
+
+        return response()->json([
+            'solicitudes' => $solicitudes->map(fn ($s) => [
+                'codigo' => $s->curso->codigo,
+                'parte' => $s->parte,
+                'tipo' => SolicitudMaterial::TIPOS[$s->tipo] ?? $s->tipo,
+                'estado' => $s->estado,
+                'rotulo' => SolicitudMaterial::ESTADOS[$s->estado] ?? $s->estado,
+                'detalle' => $admin ? $s->detalle : $this->detalle($s),
+                'descarga' => $s->estado === 'terminada' ? route('material.descargar', $s) : null,
+            ]),
+            'cola' => $this->cola($admin),
+        ]);
     }
 
-    /** Guarda la petición como pendiente. La recoge «php artisan material:trabajar». */
+    /** El detalle técnico es para el administrador. A los demás se les dice lo que necesitan saber. */
+    private function detalle(SolicitudMaterial $s): string
+    {
+        return match ($s->estado) {
+            'en_curso' => 'Se está redactando. Te lo enviaremos por correo al terminar.',
+            'pendiente' => 'Esperando su turno. Te lo enviaremos por correo al terminar.',
+            'terminada' => 'Es un borrador: revísalo por completo antes de usarlo.',
+            default => 'Ha surgido un problema y lo estamos revisando. No hace falta que vuelvas a pedirlo.',
+        };
+    }
+
+    private function cola(bool $admin): array
+    {
+        $delante = SolicitudMaterial::trabajos(['pendiente', 'en_curso']);
+        $llena = ! $admin && $this->llena();
+        $n = $delante->count();
+        $espera = SolicitudMaterial::espera($delante->sum(fn ($s) => $s->horas()));
+
+        return [
+            'llena' => $llena,
+            'texto' => $llena ? 'Ahora no se admiten materiales nuevos por sobrecarga: hay demasiados pendientes. Los que ya estén hechos sí se entregan.'
+                : match ($n) { 0 => 'No hay solicitudes por delante.', 1 => 'Hay una solicitud por delante.', default => "Hay {$n} solicitudes por delante." }
+                    . " Puede tardar {$espera}" . ($n ? ', según lo que haya pendiente.' : '.'),
+        ];
+    }
+
+    private function llena(): bool
+    {
+        return SolicitudMaterial::trabajos(['pendiente'])->count() >= config('agentes.maximo_pendientes');
+    }
+
+    /** Guarda la petición como pendiente, y la recoge «php artisan material:trabajar». Si el material ya está hecho, lo entrega en el momento. */
     public function store(Request $request)
     {
+        $admin = $request->user()->rol === 'admin';
         $datos = $request->validate([
             'curso_id' => 'required|integer|exists:cursos,id',
-            'tipo' => ['required', Rule::in(array_keys(SolicitudMaterial::TIPOS))],
-            'parte' => 'nullable|string|max:20',
-        ]);
+            'tipo' => ['required', Rule::in($admin ? array_keys(SolicitudMaterial::TIPOS) : ['material'])],
+            'parte' => [$admin ? 'nullable' : 'required', 'string', 'max:20'],
+        ], ['parte.required' => 'Elige un módulo o una unidad: el certificado completo solo puede pedirlo el administrador.',
+            'tipo.in' => 'Ese documento no está disponible.']);
         $curso = Curso::findOrFail($datos['curso_id']);
         $datos['parte'] ??= null; // vacío: el certificado completo
         if ($datos['parte']) {
@@ -47,34 +88,70 @@ class SolicitudMaterialController extends Controller
             $validas = [...$partes->pluck('codigo'), ...$partes->pluck('unidades')->flatten(1)->pluck('codigo')];
             throw_unless(in_array($datos['parte'], $validas, true), ValidationException::withMessages(['parte' => 'Ese módulo o unidad no es de este certificado.']));
         }
-
-        $abierta = SolicitudMaterial::where($datos)->whereIn('estado', ['pendiente', 'en_curso'])->exists();
-        if (! $abierta) {
-            SolicitudMaterialMail::enviar(SolicitudMaterial::create([...$datos, 'estado' => 'pendiente', 'user_id' => $request->user()->id]));
-        }
         $que = SolicitudMaterial::TIPOS[$datos['tipo']] . ' de ' . ($datos['parte'] ? "{$datos['parte']} ({$curso->codigo})" : "{$curso->codigo} completo");
 
-        return response()->json([
-            'mensaje' => $abierta ? "{$que} ya estaba solicitado." : "Solicitud guardada: {$que}. Te hemos enviado un correo con las instrucciones.",
-        ], $abierta ? 200 : 201);
+        // De una en una: dos personas a la vez no pueden ocupar el mismo hueco.
+        return Cache::lock('solicitar-material', 15)->block(10, function () use ($request, $datos, $admin, $que) {
+            $mias = SolicitudMaterial::abiertas()->where('user_id', $request->user()->id);
+            if ((clone $mias)->where($datos)->exists()) {
+                return response()->json(['mensaje' => "{$que} ya estaba solicitado."]);
+            }
+
+            $nueva = new SolicitudMaterial([...$datos, 'estado' => 'pendiente', 'user_id' => $request->user()->id]);
+            if ($datos['tipo'] === 'material' && $nueva->archivos()) {
+                $nueva->fill(['estado' => 'terminada', 'detalle' => 'Ya estaba generado. Es un borrador: revísalo antes de usarlo.', 'iniciada_en' => now(), 'terminada_en' => now(), ...$nueva->guardado()])->save();
+                SolicitudMaterialMail::enviar($nueva, true);
+
+                return response()->json(['mensaje' => "{$que} ya estaba generado: puedes descargarlo y te lo hemos enviado por correo."], 201);
+            }
+
+            if (! $admin) {
+                $motivo = match (true) {
+                    $mias->exists() => 'Ya tienes una solicitud en marcha. Podrás hacer otra cuando termine.',
+                    $this->llena() && ! SolicitudMaterial::abiertas()->where($datos)->exists() => 'Ahora no se admiten materiales nuevos por sobrecarga: hay demasiados pendientes. Vuelve a intentarlo más tarde.',
+                    default => null,
+                };
+                if ($motivo) {
+                    return response()->json(['mensaje' => $motivo], 409);
+                }
+            }
+
+            $nueva->save();
+            SolicitudMaterialMail::enviar($nueva);
+
+            return response()->json(['mensaje' => "Solicitud guardada: {$que}. Te hemos enviado un correo con las instrucciones."], 201);
+        });
+    }
+
+    /** Vuelve a poner en la cola una solicitud que ha fallado. Los agentes continúan donde se quedaron. */
+    public function relanzar(SolicitudMaterial $solicitud)
+    {
+        if ($solicitud->tipo === 'presentacion' && ! $solicitud->tieneMaterial()) {
+            return back()->with('error', 'Antes de relanzar esa presentación hay que generar su material didáctico.');
+        }
+        $hecho = SolicitudMaterial::whereKey($solicitud->id)->where('estado', 'error')
+            ->update(['estado' => 'pendiente', 'detalle' => null, 'terminada_en' => null]);
+
+        return back()->with($hecho ? 'success' : 'error', $hecho ? 'Relanzada: vuelve a estar en la cola y seguirá donde se quedó.' : 'Esa solicitud ya no está en error.');
     }
 
     public function descargar(SolicitudMaterial $solicitud)
     {
         $archivos = $solicitud->estado === 'terminada' ? $solicitud->archivos() : [];
         abort_unless($archivos, 404);
-        if ($solicitud->tipo === 'material') {
+        if (str_ends_with($archivos[0], '.zip')) {
             return response()->download($archivos[0]);
         }
 
-        $ruta = tempnam(sys_get_temp_dir(), 'pres');
+        $ruta = tempnam(sys_get_temp_dir(), 'mat');
         $zip = new ZipArchive;
         abort_unless($zip->open($ruta, ZipArchive::OVERWRITE) === true, 500);
         foreach ($archivos as $archivo) {
             $zip->addFile($archivo, basename($archivo));
         }
         $zip->close();
+        $nombre = $solicitud->curso->codigo . ($solicitud->parte ? "_{$solicitud->parte}" : '');
 
-        return response()->download($ruta, $solicitud->curso->codigo . ($solicitud->parte ? "_{$solicitud->parte}" : '') . '_presentaciones.zip')->deleteFileAfterSend();
+        return response()->download($ruta, $nombre . ($solicitud->tipo === 'material' ? '_manuales.zip' : '_presentaciones.zip'))->deleteFileAfterSend();
     }
 }

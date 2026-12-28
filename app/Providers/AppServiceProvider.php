@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\SolicitudMaterial;
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\Facades\URL;
@@ -31,6 +34,11 @@ class AppServiceProvider extends ServiceProvider
             URL::forceRootUrl(config('app.url'));
             URL::forceScheme('https');
         }
+
+        // Material didáctico con IA
+        Gate::define('solicitar-material', fn (User $u) => $u->rol === 'admin'
+            || (config('agentes.abierto') && in_array($u->rol, ['academia', 'profesor'], true) && $u->hasVerifiedEmail()));
+        Gate::define('descargar-material', fn (User $u, SolicitudMaterial $s) => $u->rol === 'admin' || $s->user_id === $u->id);
 
         // Límite de envío de emails desde la plataforma (por usuario): evita abuso como canal de spam
         RateLimiter::for('emails', function (Request $request) {

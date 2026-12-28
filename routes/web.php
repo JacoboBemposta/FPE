@@ -29,7 +29,7 @@ Route::get('/public/js/{file}', function (string $file) {
 
 Route::get('/', function () {
     return view('welcome', [
-        'familias' => Auth::user()?->rol === 'admin' ? \App\Models\FamiliaProfesional::has('cursos')->orderBy('nombre')->get(['id', 'nombre']) : null,
+        'familias' => Auth::user()?->can('solicitar-material') ? \App\Models\FamiliaProfesional::has('cursos')->orderBy('nombre')->get(['id', 'nombre']) : null,
     ]);
 })->name('home');
 
@@ -88,6 +88,23 @@ Route::post('/chatbot', \App\Http\Controllers\ChatbotController::class)
     ->middleware('throttle:10,1')
     ->name('chatbot');
 
+// Material didáctico con IA: quién puede entrar lo decide «solicitar-material» (AppServiceProvider)
+Route::middleware(['auth', 'can:solicitar-material'])
+    ->prefix('material')
+    ->name('material.')
+    ->controller(\App\Http\Controllers\SolicitudMaterialController::class)
+    ->group(function () {
+        Route::get('/familias/{familia}/cursos', [FamiliaProfesionalController::class, 'getCursosByFamilia'])->name('cursos');
+        Route::get('/cursos/{curso}/partes', 'partes')->name('partes');
+        Route::get('/solicitudes', 'index')->name('index');
+        Route::post('/solicitudes', 'store')->name('store')->middleware('throttle:20,1');
+        Route::get('/solicitudes/{solicitud}/descargar', 'descargar')->name('descargar')->middleware('can:descargar-material,solicitud');
+    });
+
+// Baja de los comunicados, desde el enlace firmado del correo
+Route::match(['get', 'post'], '/novedades/baja/{usuario}', [\App\Http\Controllers\ComunicadoController::class, 'baja'])
+    ->name('novedades.baja')->middleware(['signed', 'throttle:20,1']);
+
 // ADMIN ROUTES
 Route::middleware(['auth', \App\Http\Middleware\CheckRole::class . ':admin'])
     ->prefix('admin')
@@ -116,11 +133,12 @@ Route::middleware(['auth', \App\Http\Middleware\CheckRole::class . ':admin'])
     Route::get('/cursos/{curso}/modulos', [CursoController::class, 'getModulosByCurso'])->name('cursos.modulos');
     Route::get('/modulos/{modulo}/unidades', [ModuloController::class, 'getUnidadesByModulo'])->name('modulos.unidades');
 
-    // Material didáctico con IA
-    Route::post('/solicitudes-material', [\App\Http\Controllers\SolicitudMaterialController::class, 'store'])->name('solicitudes-material.store');
-    Route::get('/solicitudes-material', [\App\Http\Controllers\SolicitudMaterialController::class, 'index'])->name('solicitudes-material.index');
-    Route::get('/cursos/{curso}/partes', [\App\Http\Controllers\SolicitudMaterialController::class, 'partes'])->name('solicitudes-material.partes');
-    Route::get('/solicitudes-material/{solicitud}/descargar', [\App\Http\Controllers\SolicitudMaterialController::class, 'descargar'])->name('solicitudes-material.descargar');
+    // Fallos al generar material y comunicados a los usuarios
+    Route::post('/solicitudes-material/{solicitud}/relanzar', [\App\Http\Controllers\SolicitudMaterialController::class, 'relanzar'])->name('solicitudes-material.relanzar');
+    Route::post('/comunicado', [\App\Http\Controllers\ComunicadoController::class, 'enviar'])->name('comunicado')->middleware('throttle:10,1');
+
+    // Enlaces de correos anteriores
+    Route::get('/solicitudes-material/{solicitud}/descargar', fn ($solicitud) => redirect()->route('material.descargar', $solicitud));
 
     // Suscripciones
     Route::post('/toggle-suscripciones', [SuscripcionConfigController::class, 'toggleSuscripciones']);

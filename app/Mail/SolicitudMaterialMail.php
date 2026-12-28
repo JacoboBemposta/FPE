@@ -63,9 +63,10 @@ class SolicitudMaterialMail extends Mailable implements ShouldQueue
             'certificado' => "{$s->curso->codigo} · {$s->curso->nombre}",
             'contenido' => $s->parte ? trim("{$s->parte} · " . ($parte['nombre'] ?? ''), ' ·') : 'Certificado completo',
             'corto' => $s->parte ?: $s->curso->codigo,
-            'delante' => SolicitudMaterial::whereIn('estado', ['pendiente', 'en_curso'])->where('id', '<', $s->id)->count(),
+            'delante' => ($delante = SolicitudMaterial::trabajos(['pendiente', 'en_curso'], $s->id))->count(),
+            'espera' => SolicitudMaterial::espera($s->horas() + $delante->sum(fn ($x) => $x->horas())),
             'en_curso' => $s->estado === 'en_curso',
-            'enlace' => $terminada ? route('admin.solicitudes-material.descargar', $s) : url('/'),
+            'enlace' => $terminada ? route('material.descargar', $s) : url('/'),
         ];
     }
 
