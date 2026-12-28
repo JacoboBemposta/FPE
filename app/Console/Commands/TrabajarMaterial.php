@@ -46,18 +46,18 @@ class TrabajarMaterial extends Command
             $this->cerrar($s, 'error', 'Este curso no es un Certificado de Profesionalidad con código oficial.');
             return;
         }
-        if ($s->tipo === 'presentacion' && ! (new SolicitudMaterial(['tipo' => 'material']))->setRelation('curso', $s->curso)->archivos()) {
-            $this->cerrar($s, 'error', 'Primero hay que generar el material didáctico de este certificado.');
+        if ($s->tipo === 'presentacion' && ! $s->tieneMaterial()) {
+            $this->cerrar($s, 'error', 'Primero hay que generar el material didáctico de ' . ($s->parte ?: 'este certificado') . '.');
             return;
         }
 
-        $this->info("{$codigo}: {$s->tipo}");
+        $this->info(trim("{$codigo} {$s->parte}") . ": {$s->tipo}");
         $s->update(['estado' => 'en_curso', 'detalle' => 'Empezando']);
         $carpeta = config('agentes.carpeta');
         $empezo = time();
         $segundos = 0;
         $this->proceso = new Process(
-            [config('agentes.python'), '-u', 'vigilante.py', $codigo, $s->tipo === 'material' ? '--manuales' : '--diapositivas'],
+            [config('agentes.python'), '-u', 'vigilante.py', $codigo, $s->tipo === 'material' ? '--manuales' : '--diapositivas', ...($s->parte ? ['--solo', $s->parte] : [])],
             $carpeta,
             ['AGENTES_OLLAMA' => config('agentes.ollama'), 'AGENTES_REMOTO' => '1', 'PYTHONIOENCODING' => 'utf-8'],
             null,
@@ -79,7 +79,7 @@ class TrabajarMaterial extends Command
         if ($bien && $s->archivos()) {
             $this->cerrar($s, 'terminada', 'Es un borrador: revísalo antes de usarlo.');
         } else {
-            $this->cerrar($s, 'error', $bien ? $this->loQueFalta($codigo) : ($this->estado($empezo) ?: 'El programa no ha arrancado.'));
+            $this->cerrar($s, 'error', $bien ? $this->loQueFalta($s->parte ? "{$codigo}_{$s->parte}" : $codigo) : ($this->estado($empezo) ?: 'El programa no ha arrancado.'));
         }
     }
 

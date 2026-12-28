@@ -120,7 +120,7 @@ if __name__ == '__main__':
     p.add_argument('codigo', help='por ejemplo ADGG0508')
     p.add_argument('--manuales', action='store_true', help='encarga los manuales (.docx), sin diapositivas')
     p.add_argument('--diapositivas', action='store_true', help='hace la presentación (.pptx) a partir del manual en Word, con las correcciones que tenga')
-    p.add_argument('--solo', nargs='+', metavar='COD', help='solo estos módulos o unidades, por ejemplo MF0973_1')
+    p.add_argument('--solo', nargs='+', metavar='COD', type=str.upper, help='solo estos módulos (con todas sus unidades) o unidades, por ejemplo MF0973_1 o UF0510')
     p.add_argument('--temas', nargs='+', type=int, metavar='N', help='solo estos temas')
     p.add_argument('--programa', default='', help='programa que usa el alumnado, por ejemplo "Microsoft Excel 365"')
     p.add_argument('--rehacer', nargs='+', default=(), metavar='N.N', help='vuelve a redactar solo estos apartados, por ejemplo 1.7 (con --solo)')
@@ -144,13 +144,26 @@ if __name__ == '__main__':
         preparado = dirigir(codigo)
         if not preparado:
             sys.exit(1)
-        entero = a.manuales and not (a.prueba or a.solo or a.temas or a.rehacer or a.notas or a.completar)
-        if entero and paquete.listo(codigo, preparado[1], carpetas.crear(*preparado)):
+        raiz, destinos = preparado[1], carpetas.crear(*preparado)
+        suyos, parte = destinos, ''
+        if a.solo:  # solo se trabaja en lo pedido: un módulo con todas sus unidades, o una unidad
+            parte = '_'.join(a.solo)
+            try:
+                a.solo = carpetas.elegir(preparado[0]['modulos'], a.solo)
+            except ValueError as e:
+                sys.exit(f'[director] {e}')
+            suyos = carpetas.parte(destinos, a.solo)
+            if all(c.startswith('MP') for c in a.solo):
+                sys.exit(f'[director] {parte} son prácticas en empresa: no está en el programa oficial con contenidos propios y no lleva manual')
+        if a.manuales and not (a.prueba or a.temas or a.rehacer or a.notas or a.completar) and paquete.listo(codigo, raiz, suyos, parte):
             sys.exit(0)
         if a.manuales:
             delegar_manuales(*preparado, a.solo, a.temas, a.programa, a.rehacer, a.prueba, notas.leer(a.notas) if a.notas else (), a.completar, a.ejercicios)
-            if not a.prueba:  # también al terminar el último que faltaba por separado
-                paquete.cerrar(codigo, preparado[1], carpetas.crear(*preparado))
+            if not a.prueba:
+                if parte and not a.temas:
+                    paquete.cerrar(codigo, raiz, suyos, parte)
+                if not parte or not revisor.visto_bueno(codigo, destinos)[0]:  # también al terminar el último que faltaba por separado
+                    paquete.cerrar(codigo, raiz, destinos)
         if a.diapositivas:
             delegar_diapositivas(*preparado, a.solo, a.temas, a.prueba)
     except (boe.NoDisponible, PermissionError) as e:

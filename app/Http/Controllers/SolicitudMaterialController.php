@@ -6,15 +6,23 @@ use App\Models\Curso;
 use App\Models\SolicitudMaterial;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use ZipArchive;
 
 class SolicitudMaterialController extends Controller
 {
+    /** Módulos y unidades de un certificado, para elegir qué generar. */
+    public function partes(Curso $curso)
+    {
+        return response()->json(SolicitudMaterial::partes($curso));
+    }
+
     /** Últimas solicitudes, para mostrar cómo van. */
     public function index()
     {
         return response()->json(SolicitudMaterial::with('curso:id,codigo,nombre')->latest('id')->limit(5)->get()->map(fn ($s) => [
             'codigo' => $s->curso->codigo,
+            'parte' => $s->parte,
             'tipo' => SolicitudMaterial::TIPOS[$s->tipo] ?? $s->tipo,
             'estado' => $s->estado,
             'rotulo' => SolicitudMaterial::ESTADOS[$s->estado] ?? $s->estado,
@@ -29,13 +37,21 @@ class SolicitudMaterialController extends Controller
         $datos = $request->validate([
             'curso_id' => 'required|integer|exists:cursos,id',
             'tipo' => ['required', Rule::in(array_keys(SolicitudMaterial::TIPOS))],
+            'parte' => 'nullable|string|max:20',
         ]);
+        $curso = Curso::findOrFail($datos['curso_id']);
+        $datos['parte'] ??= null; // vacío: el certificado completo
+        if ($datos['parte']) {
+            $partes = collect(SolicitudMaterial::partes($curso));
+            $validas = [...$partes->pluck('codigo'), ...$partes->pluck('unidades')->flatten(1)->pluck('codigo')];
+            throw_unless(in_array($datos['parte'], $validas, true), ValidationException::withMessages(['parte' => 'Ese módulo o unidad no es de este certificado.']));
+        }
 
         $abierta = SolicitudMaterial::where($datos)->whereIn('estado', ['pendiente', 'en_curso'])->exists();
         if (! $abierta) {
             SolicitudMaterial::create([...$datos, 'estado' => 'pendiente', 'user_id' => $request->user()->id]);
         }
-        $que = SolicitudMaterial::TIPOS[$datos['tipo']] . ' de ' . Curso::findOrFail($datos['curso_id'])->codigo;
+        $que = SolicitudMaterial::TIPOS[$datos['tipo']] . ' de ' . ($datos['parte'] ? "{$datos['parte']} ({$curso->codigo})" : "{$curso->codigo} completo");
 
         return response()->json([
             'mensaje' => $abierta ? "{$que} ya estaba solicitado." : "Solicitud guardada: {$que}.",
@@ -58,6 +74,6 @@ class SolicitudMaterialController extends Controller
         }
         $zip->close();
 
-        return response()->download($ruta, $solicitud->curso->codigo . '_presentaciones.zip')->deleteFileAfterSend();
+        return response()->download($ruta, $solicitud->curso->codigo . ($solicitud->parte ? "_{$solicitud->parte}" : '') . '_presentaciones.zip')->deleteFileAfterSend();
     }
 }

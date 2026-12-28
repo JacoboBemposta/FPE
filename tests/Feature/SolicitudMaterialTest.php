@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\SolicitudMaterial;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -18,13 +19,25 @@ class SolicitudMaterialTest extends TestCase
         Schema::create('users', fn ($t) => $t->id());
         Schema::create('familias_profesionales', function ($t) { $t->id(); $t->string('codigo'); $t->string('nombre'); $t->timestamps(); });
         Schema::create('cursos', function ($t) { $t->id(); $t->foreignId('familia_profesional_id'); $t->string('codigo'); $t->string('nombre'); $t->timestamps(); });
-        Schema::create('curso_modulo', function ($t) { $t->id(); $t->foreignId('curso_id'); $t->foreignId('modulo_id'); });
-        Schema::create('modulos', fn ($t) => $t->id());
+        Schema::create('curso_modulo', function ($t) { $t->id(); $t->foreignId('curso_id'); $t->foreignId('modulo_id'); $t->timestamps(); });
+        foreach (['modulos', 'unidades_formativas'] as $tabla) {
+            Schema::create($tabla, function ($t) { $t->id(); $t->string('codigo'); $t->string('nombre'); $t->integer('horas'); });
+        }
+        Schema::create('modulo_unidad', function ($t) { $t->id(); $t->foreignId('modulo_id'); $t->foreignId('unidad_formativa_id'); });
         (require database_path('migrations/2026_12_28_000000_create_solicitudes_material_table.php'))->up();
         (require database_path('migrations/2026_12_28_100000_add_detalle_to_solicitudes_material.php'))->up();
+        (require database_path('migrations/2026_12_28_200000_add_parte_to_solicitudes_material.php'))->up();
         DB::table('users')->insert(['id' => 1]);
         DB::table('familias_profesionales')->insert([['id' => 1, 'codigo' => 'ADG', 'nombre' => 'Administración y gestión'], ['id' => 2, 'codigo' => 'VAC', 'nombre' => 'Familia sin cursos']]);
         DB::table('cursos')->insert(['id' => 1, 'familia_profesional_id' => 1, 'codigo' => 'ADGG0508', 'nombre' => 'Operaciones de grabación']);
+        DB::table('modulos')->insert([['id' => 1, 'codigo' => 'MF0973_1', 'nombre' => 'Grabación', 'horas' => 90], ['id' => 2, 'codigo' => 'MF0974_1', 'nombre' => 'Tratamiento', 'horas' => 150], ['id' => 3, 'codigo' => 'MP0110', 'nombre' => 'Prácticas', 'horas' => 80]]);
+        DB::table('unidades_formativas')->insert([['id' => 1, 'codigo' => 'UF0510', 'nombre' => 'Textos', 'horas' => 60], ['id' => 2, 'codigo' => 'UF0511.', 'nombre' => 'Datos', 'horas' => 50]]);
+        foreach ([1, 2, 3] as $m) {
+            DB::table('curso_modulo')->insert(['curso_id' => 1, 'modulo_id' => $m]);
+        }
+        foreach ([1, 2] as $u) {
+            DB::table('modulo_unidad')->insert(['modulo_id' => 2, 'unidad_formativa_id' => $u]);
+        }
     }
 
     private function usuario(string $rol): User
@@ -92,9 +105,48 @@ class SolicitudMaterialTest extends TestCase
             ->assertJsonPath('1.estado', 'error')->assertJsonPath('1.detalle', 'Primero hay que generar el material didáctico de este certificado.');
     }
 
+    public function test_se_puede_pedir_solo_un_modulo_o_una_unidad(): void
+    {
+        $c = $this->agentes("import sys; a=sys.argv; open('datos/orden.txt','a').write(' '.join(a[1:])+'\\n'); open('materiales/ADGG0508_Operaciones/ADGG0508_'+a[-1]+'.zip','w').write('zip')");
+        $this->actingAs($this->usuario('admin'));
+        $partes = $this->getJson('/admin/cursos/1/partes')->assertOk()->assertJsonCount(2)->json();
+        $this->assertSame(['UF0510', 'UF0511'], array_column($partes[1]['unidades'], 'codigo'));
+
+        $pedir = fn ($parte, $tipo = 'material') => $this->postJson('/admin/solicitudes-material', ['curso_id' => 1, 'tipo' => $tipo, 'parte' => $parte]);
+        $pedir('MF0973_1')->assertCreated();
+        $pedir('MF0973_1')->assertOk();
+        $pedir('UF0510')->assertCreated();
+        $pedir('MP0110')->assertUnprocessable();
+        $pedir('UF9999')->assertUnprocessable()->assertJsonValidationErrors('parte');
+        $this->artisan('material:trabajar --una')->assertSuccessful();
+        $this->artisan('material:trabajar --una')->assertSuccessful();
+        $this->assertSame("ADGG0508 --manuales --solo MF0973_1\nADGG0508 --manuales --solo UF0510\n", str_replace("\r", '', file_get_contents("$c/datos/orden.txt")));
+        $this->getJson('/admin/solicitudes-material')->assertJsonPath('0.parte', 'UF0510')->assertJsonPath('0.estado', 'terminada');
+        $this->get('/admin/solicitudes-material/2/descargar')->assertDownload('ADGG0508_UF0510.zip');
+    }
+
+    public function test_las_presentaciones_necesitan_el_material_de_lo_pedido(): void
+    {
+        $c = $this->agentes('');
+        $tiene = fn ($parte) => (new SolicitudMaterial(['curso_id' => 1, 'tipo' => 'presentacion', 'parte' => $parte]))->tieneMaterial();
+        $zip = fn ($n) => touch("$c/materiales/ADGG0508_Operaciones/$n.zip");
+        $zip('ADGG0508_UF0510');
+        $this->assertSame([true, false, false, false], array_map($tiene, ['UF0510', 'UF0511', 'MF0974_1', null]));
+        $zip('ADGG0508_UF0511');
+        $this->assertSame([true, false, false], array_map($tiene, ['MF0974_1', 'MF0973_1', null]));
+        $zip('ADGG0508_MF0973_1');
+        $this->assertTrue($tiene(null));
+        $p = "$c/materiales/ADGG0508_Operaciones/MF0974_1_T/UF0510_X";
+        mkdir($p, 0777, true);
+        touch("$p/UF0510_presentacion.pptx");
+        $hay = fn ($parte) => count((new SolicitudMaterial(['curso_id' => 1, 'tipo' => 'presentacion', 'parte' => $parte]))->archivos());
+        $this->assertSame([1, 1, 0, 0, 1], array_map($hay, ['UF0510', 'MF0974_1', 'UF0511', 'MF0973_1', null]));
+    }
+
     public function test_los_demas_no_pueden_solicitar(): void
     {
         $this->post('/admin/solicitudes-material', ['curso_id' => 1, 'tipo' => 'material'])->assertRedirect('/login');
+        $this->actingAs($this->usuario('profesor'))->getJson('/admin/cursos/1/partes')->assertForbidden();
         $this->actingAs($this->usuario('profesor'))->postJson('/admin/solicitudes-material', ['curso_id' => 1, 'tipo' => 'material'])->assertForbidden();
         $this->assertSame(0, DB::table('solicitudes_material')->count());
     }
