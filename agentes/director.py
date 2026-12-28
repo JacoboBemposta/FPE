@@ -36,7 +36,7 @@ def reponer_programas(cert, raiz):
 def dirigir(codigo, salida=MATERIALES):
     """Devuelve (certificado, carpeta) si está aprobado y preparado; None si el revisor lo frena."""
     guardado = boe.DATOS / 'certificados' / f'{codigo}.json'
-    indice = next(salida.glob(f'{codigo}_*/{codigo}_indice.docx'), None)
+    indice = next(salida.glob(f'*/{codigo}_*/{codigo}_indice.docx'), None)
     if indice and guardado.exists():
         print(f'[director] {codigo} ya está preparado en {indice.parent}')
         cert = json.loads(guardado.read_text(encoding='utf-8'))
@@ -75,7 +75,7 @@ def dirigir(codigo, salida=MATERIALES):
 
     print('[revisor] Visto bueno.')
     v['aplicadas'] = aplicadas
-    raiz = indice.parent if indice else salida / carpetas.nombre_carpeta(codigo, cert['nombre'], 60)
+    raiz = indice.parent if indice else carpetas.raiz(salida, codigo, cert['nombre'])
     destinos = carpetas.crear(cert, raiz)
     print(f'[carpetas] {len(destinos)} carpetas en {raiz}')
     for modulo, b, carpeta in destinos:

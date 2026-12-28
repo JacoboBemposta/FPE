@@ -24,6 +24,9 @@ Si el PC está apagado, el trabajo espera y después sigue por donde iba.
 
 - **Servidor:** `sudo apt install openjdk-21-jre-headless python3-venv`; crear `/opt/redfpe-agentes` con `.venv` (`requirements.txt`) y
   `herramientas/languagetool`; `datos/` y `materiales/` deben ser de `www-data`; copiar `deploy/redfpe-agentes.service` a `/etc/systemd/system/` y activarlo.
-- **Clave del PC:** en `~/.ssh/authorized_keys` del servidor, limitada a prestar el modelo:
-  `restrict,port-forwarding,permitlisten="127.0.0.1:11435",permitopen="127.0.0.1:1",command="/bin/false" ssh-ed25519 …`
+- **Clave del PC:** en `~/.ssh/authorized_keys` del servidor, limitada a prestar el modelo y a recoger los documentos:
+  `restrict,port-forwarding,permitlisten="127.0.0.1:11435",permitopen="127.0.0.1:1",command="/bin/bash /var/www/redfpe/deploy/entregar-material.sh" ssh-ed25519 …`
 - **PC:** una tarea programada ejecuta `pythonw tunel.py` al iniciar sesión. Registro: `agentes/datos/tunel.log`.
+- **Dónde queda cada documento:** `materiales/Familia profesional/Certificado/Módulo/Unidad formativa`, igual en los tres sitios: el servidor,
+  la copia nocturna (`agentes-FECHA.tar.gz`, que se sube a Drive) y el PC, que recoge lo nuevo cada diez minutos (`agentes/copia.py`) sin borrar
+  ni pisar lo que se haya corregido en él. La tabla `solicitudes_material` anota la carpeta, los archivos y cuándo empezó y terminó.

@@ -52,7 +52,7 @@ class TrabajarMaterial extends Command
         }
 
         $this->info(trim("{$codigo} {$s->parte}") . ": {$s->tipo}");
-        $s->update(['estado' => 'en_curso', 'detalle' => 'Empezando']);
+        $s->update(['estado' => 'en_curso', 'detalle' => 'Empezando', 'iniciada_en' => $s->iniciada_en ?? now()]);
         $carpeta = config('agentes.carpeta');
         $empezo = time();
         $segundos = 0;
@@ -68,7 +68,7 @@ class TrabajarMaterial extends Command
         while ($this->proceso->isRunning() && ! $this->parar) {
             sleep(1);
             if (++$segundos % 10 === 0 && ($detalle = $this->estado($empezo))) {
-                $s->update(['detalle' => $detalle]);
+                $s->update(['detalle' => $detalle, ...$s->guardado()]);
             }
         }
         if ($this->parar) {
@@ -85,7 +85,7 @@ class TrabajarMaterial extends Command
 
     private function cerrar(SolicitudMaterial $s, string $estado, string $detalle): void
     {
-        $s->update(['estado' => $estado, 'detalle' => mb_substr($detalle, 0, 480)]);
+        $s->update(['estado' => $estado, 'detalle' => mb_substr($detalle, 0, 480), 'terminada_en' => now(), ...$s->guardado()]);
         $this->info("{$s->curso->codigo}: {$estado}. {$detalle}");
     }
 
