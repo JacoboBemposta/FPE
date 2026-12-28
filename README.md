@@ -247,7 +247,7 @@ El modelo ocupa unos 36 GB entre memoria RAM y gráfica. Se puede cambiar con la
 
 **En producción**: el administrador solicita el material desde la portada; un servicio del servidor recoge las solicitudes y ejecuta los agentes, y el modelo lo presta un PC con Ollama mediante una conexión SSH que solo abre él ([detalles](deploy/README.md)).
 
-**Limitaciones actuales**: solo se ha probado a fondo con el módulo MF0973_1; un tema tarda alrededor de una hora en un PC con gráfica de 8 GB; muchos apartados de otros módulos aún no tienen ficha con datos comprobados; algunos decretos del BOE están publicados como imagen y no se pueden leer; y faltan el envío por correo y el botón en la web.
+**Limitaciones actuales**: solo se ha probado a fondo con el módulo MF0973_1; un tema tarda alrededor de una hora en un PC con gráfica de 8 GB; muchos apartados de otros módulos aún no tienen ficha con datos comprobados; algunos decretos del BOE están publicados como imagen y no se pueden leer; y faltan el envío por correo y el acceso para docentes y academias.
 
 ---
 
