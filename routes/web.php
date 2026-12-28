@@ -28,7 +28,9 @@ Route::get('/public/js/{file}', function (string $file) {
 })->where('file', '.*\.js$');
 
 Route::get('/', function () {
-    return view('welcome');
+    return view('welcome', [
+        'familias' => Auth::user()?->rol === 'admin' ? \App\Models\FamiliaProfesional::has('cursos')->orderBy('nombre')->get(['id', 'nombre']) : null,
+    ]);
 })->name('home');
 
 // Ruta específica para actualizar rol (primera vez)
@@ -113,6 +115,9 @@ Route::middleware(['auth', \App\Http\Middleware\CheckRole::class . ':admin'])
     Route::get('/familias/{familia}/cursos', [FamiliaProfesionalController::class, 'getCursosByFamilia'])->name('familias.cursos');
     Route::get('/cursos/{curso}/modulos', [CursoController::class, 'getModulosByCurso'])->name('cursos.modulos');
     Route::get('/modulos/{modulo}/unidades', [ModuloController::class, 'getUnidadesByModulo'])->name('modulos.unidades');
+
+    // Material didáctico con IA
+    Route::post('/solicitudes-material', [\App\Http\Controllers\SolicitudMaterialController::class, 'store'])->name('solicitudes-material.store');
 
     // Suscripciones
     Route::post('/toggle-suscripciones', [SuscripcionConfigController::class, 'toggleSuscripciones']);
