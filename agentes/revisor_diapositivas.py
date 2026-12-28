@@ -7,7 +7,6 @@ import re
 import modelo
 import presentador
 import textos
-import gramatica
 from redactor import peninsular
 
 TXT = {'type': 'string'}
@@ -67,20 +66,10 @@ class Revisor:
             return self._duda(d, cita, motivo, propuesta)
         antes = _pegas(d, manual)
         c[k] = viejo.replace(cita, propuesta)
-        raras = gramatica.palabras_raras(c[k]) - gramatica.palabras_raras(viejo + ' ' + manual) if gramatica.disponible() else set()
-        if not propuesta or not r['propuesta_correcta'] or raras or _pegas(d, manual) - antes:
+        if not propuesta or not r['propuesta_correcta'] or _pegas(d, manual) - antes:
             c[k] = viejo
             return self._duda(d, cita, motivo, propuesta)
         self.cambios.append((cita, propuesta))
-
-    def _raras(self, grupo, manual):
-        """Palabras que ni el diccionario ni el manual conocen: no dependen de que el modelo las vea."""
-        if not gramatica.disponible():
-            return []
-        sitios = [(d, c, k) for d in grupo for c, k in _campos(d)]
-        conocidas = manual.lower()
-        return [(*sitios[a['n']], a['mal']) for a in gramatica.avisos([c[k] for _, c, k in sitios])
-                if a['regla'] == 'MORFOLOGIK_RULE_ES' and a['mal'].isalpha() and not a['mal'].isupper() and a['mal'].lower() not in conocidas]
 
     def revisar(self, diapositivas):
         """Revisa y corrige en su sitio las diapositivas de un tema."""
@@ -93,11 +82,8 @@ class Revisor:
         for (apartado, notas), grupo in grupos.items():
             manual = notas.split('\n\n', 1)[-1]
             sitios = [(d, c, k) for d in grupo for c, k in _campos(d)]
-            raras = self._raras(grupo, manual)
             pedido = textos.instruccion('revisor-diapositivas', contexto=self.contexto, seccion=apartado, manual=manual) + '\n'
             pedido += '\n'.join(f'[{i}] {c[k]}' for i, (_, c, k) in enumerate(sitios, 1))
-            if raras:
-                pedido += '\n\nEl diccionario no conoce estas palabras y tampoco están en el manual; señálalas si están mal: ' + ', '.join(sorted({p for *_, p in raras}))
             try:
                 errores = _preguntar(pedido, BUSCAR, 2500)['errores']
             except modelo.SinRespuesta:
@@ -110,6 +96,3 @@ class Revisor:
                     if e['cita'].strip() and e['cita'].strip() not in c[k]:  # a veces se equivoca de número
                         d, c, k = next(((x, y, z) for x, y, z in sitios if e['cita'].strip() in y[z]), (d, c, k))
                     self._probar(apartado, manual, d, c, k, e)
-            for d, c, k, palabra in raras:  # las que siguen ahí sin que nadie las haya señalado
-                if palabra in c[k] and not any(palabra in x['cita'] for x in d.get('comentarios', [])):
-                    self._duda(d, palabra, 'El diccionario no conoce esta palabra y no está en el manual. Comprueba si está bien escrita.')

@@ -84,6 +84,8 @@ def _nuevo(titulo, pie):
     s.page_width, s.page_height = Cm(21), Cm(29.7)
     s.left_margin = s.right_margin = Cm(2.2)
     s.top_margin = s.bottom_margin = Cm(2)
+    for x in doc.styles.element.iter(qn('w:lang')):  # para que Word y LibreOffice corrijan en español
+        x.set(qn('w:val'), 'es-ES')
     doc.styles['Normal'].font.name = 'Calibri'
     doc.styles['Normal'].font.size = Pt(10.5)
     for n in ('Title', 'Heading 1', 'Heading 2', 'Heading 3'):

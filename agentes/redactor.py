@@ -61,7 +61,7 @@ class Redactor:
     def escribir(self, apartado, punto='', hermanos=(), con_puntos=False, propios=(), exigido=(), fuente='', aviso=''):
         """Redacta la explicación de un apartado o uno de sus puntos. Devuelve la lista de bloques."""
         if punto:
-            pedido = f'Dentro del apartado «{apartado}», desarrolla solo este punto: «{punto}». Entre 130 y 220 palabras.'
+            pedido = f'Dentro del apartado «{apartado}», desarrolla solo este punto: «{punto}». Entre {'250 y 450' if len(exigido) > 6 else '130 y 220'} palabras.'
             if hermanos:
                 pedido += f' Los otros puntos del apartado se piden aparte, no los toques: {"; ".join(hermanos)}.'
         elif con_puntos:

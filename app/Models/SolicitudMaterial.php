@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 class SolicitudMaterial extends Model
 {
@@ -95,6 +96,21 @@ class SolicitudMaterial extends Model
             $es('2 GB libres') => 'Libera espacio en el servidor y relánzalo.',
             default => 'Relánzalo: continúa donde se quedó. Si vuelve a fallar por lo mismo, hay que revisar el motivo.',
         };
+    }
+
+    /** Hora aproximada de finalización que calcula el vigilante, redondeada a los 10 minutos siguientes. Null si no la hay o está parado. */
+    public function finPrevisto(): ?Carbon
+    {
+        $ruta = config('agentes.carpeta') . '/datos/estado.json';
+        clearstatcache(true, $ruta);
+        if ($this->estado !== 'en_curso' || ! is_file($ruta) || filemtime($ruta) < time() - 300) {
+            return null;
+        }
+        $e = json_decode((string) file_get_contents($ruta), true) ?: [];
+        $trabajo = $this->curso->codigo . ($this->tipo === 'material' ? ' --manuales' : ' --diapositivas') . ($this->parte ? " --solo {$this->parte}" : '');
+
+        return ($e['trabajo'] ?? '') === $trabajo && ! empty($e['acaba'])
+            ? Carbon::createFromTimestamp((int) ceil($e['acaba'] / 600) * 600, config('app.timezone')) : null;
     }
 
     public function scopeAbiertas($consulta)

@@ -22,8 +22,8 @@ Los agentes y los documentos están en `/opt/redfpe-agentes`, fuera de la web; `
 El modelo no cabe en el servidor: lo presta un PC con Ollama mediante una conexión SSH que abre el propio PC (`agentes/tunel.py`).
 Si el PC está apagado, el trabajo espera y después sigue por donde iba.
 
-- **Servidor:** `sudo apt install openjdk-21-jre-headless python3-venv`; crear `/opt/redfpe-agentes` con `.venv` (`requirements.txt`) y
-  `herramientas/languagetool`; `datos/` y `materiales/` deben ser de `www-data`; copiar `deploy/redfpe-agentes.service` a `/etc/systemd/system/` y activarlo.
+- **Servidor:** `sudo apt install python3-venv`; crear `/opt/redfpe-agentes` con `.venv` (`requirements.txt`);
+  `datos/` y `materiales/` deben ser de `www-data`; copiar `deploy/redfpe-agentes.service` a `/etc/systemd/system/` y activarlo.
 - **Clave del PC:** en `~/.ssh/authorized_keys` del servidor, limitada a prestar el modelo y a recoger los documentos:
   `restrict,port-forwarding,permitlisten="127.0.0.1:11435",permitopen="127.0.0.1:1",command="/bin/bash /var/www/redfpe/deploy/entregar-material.sh" ssh-ed25519 …`
 - **PC:** una tarea programada ejecuta `pythonw tunel.py` al iniciar sesión. Registro: `agentes/datos/tunel.log`.

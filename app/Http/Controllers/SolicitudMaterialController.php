@@ -19,11 +19,11 @@ class SolicitudMaterialController extends Controller
         return response()->json(SolicitudMaterial::partes($curso));
     }
 
-    /** Últimas solicitudes y cómo está la cola. Cada persona ve solo las suyas; el administrador, todas. */
+    /** Solicitudes sin terminar y cómo está la cola; lo terminado se entrega por correo. Cada persona ve solo las suyas; el administrador, todas. */
     public function index(Request $request)
     {
         $admin = $request->user()->rol === 'admin';
-        $solicitudes = SolicitudMaterial::with('curso:id,codigo,nombre')->when(! $admin, fn ($c) => $c->where('user_id', $request->user()->id))
+        $solicitudes = SolicitudMaterial::with('curso:id,codigo,nombre')->where('estado', '!=', 'terminada')->when(! $admin, fn ($c) => $c->where('user_id', $request->user()->id))
             ->latest('id')->limit(5)->get();
 
         return response()->json([
@@ -32,12 +32,24 @@ class SolicitudMaterialController extends Controller
                 'parte' => $s->parte,
                 'tipo' => SolicitudMaterial::TIPOS[$s->tipo] ?? $s->tipo,
                 'estado' => $s->estado,
-                'rotulo' => SolicitudMaterial::ESTADOS[$s->estado] ?? $s->estado,
-                'detalle' => $admin ? $s->detalle : $this->detalle($s),
-                'descarga' => $s->estado === 'terminada' ? route('material.descargar', $s) : null,
+                'rotulo' => (SolicitudMaterial::ESTADOS[$s->estado] ?? $s->estado) . $this->desde($s),
+                'detalle' => ! $admin ? $this->detalle($s) : ($s->estado === 'en_curso' ? null : $s->detalle),
             ]),
             'cola' => $this->cola($admin),
         ]);
+    }
+
+    /** « · desde las 20:00 · fin aproximado: 22:20» si se está haciendo ahora; con la fecha si es de otro día. */
+    private function desde(SolicitudMaterial $s): string
+    {
+        if ($s->estado !== 'en_curso' || ! $s->iniciada_en) {
+            return '';
+        }
+
+        $hora = fn ($t) => ($t->isToday() ? '' : 'el ' . $t->format('d/m') . ' a ') . 'las ' . $t->format('H:i');
+        $fin = $s->finPrevisto();
+
+        return ' · desde ' . $hora($s->iniciada_en) . ($fin ? ' · fin aproximado: ' . $hora($fin) : '');
     }
 
     /** El detalle técnico es para el administrador. A los demás se les dice lo que necesitan saber. */
@@ -46,7 +58,6 @@ class SolicitudMaterialController extends Controller
         return match ($s->estado) {
             'en_curso' => 'Se está redactando. Te lo enviaremos por correo al terminar.',
             'pendiente' => 'Esperando su turno. Te lo enviaremos por correo al terminar.',
-            'terminada' => 'Es un borrador: revísalo por completo antes de usarlo.',
             default => 'Ha surgido un problema y lo estamos revisando. No hace falta que vuelvas a pedirlo.',
         };
     }
@@ -102,7 +113,7 @@ class SolicitudMaterialController extends Controller
                 $nueva->fill(['estado' => 'terminada', 'detalle' => 'Ya estaba generado. Es un borrador: revísalo antes de usarlo.', 'iniciada_en' => now(), 'terminada_en' => now(), ...$nueva->guardado()])->save();
                 SolicitudMaterialMail::enviar($nueva, true);
 
-                return response()->json(['mensaje' => "{$que} ya estaba generado: puedes descargarlo y te lo hemos enviado por correo."], 201);
+                return response()->json(['mensaje' => "{$que} ya estaba generado: te lo hemos enviado por correo."], 201);
             }
 
             if (! $admin) {

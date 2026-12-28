@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Carbon\CarbonPeriod;
 use App\Models\User;
 use App\Services\EstadisticasMaterial;
 use App\Services\EstadisticasWeb;
@@ -37,12 +38,16 @@ class EstadisticasTest extends TestCase
         $g = fn ($valor, $vistas, $visitas) => ['count' => $vistas, 'sum' => ['visits' => $visitas], 'dimensions' => ['valor' => $valor]];
 
         return ['data' => ['viewer' => ['accounts' => [[
-            'dias' => [$g(now('UTC')->subDay()->toDateString(), 30, 12), $g(now('UTC')->toDateString(), 10, 3)],
-            'anterior' => [['count' => 20, 'sum' => ['visits' => 10]]],
-            'paginas' => [$g('/', 25, 10), $g('/<b>x</b>', 15, 5)],
-            'origenes' => [$g('', 20, 9), $g('www.google.com', 20, 6), $g('redfpe.es', 9, 0)],
-            'paises' => [$g('ES', 40, 15)],
-            'dispositivos' => [$g('mobile', 30, 10), $g('desktop', 10, 5)],
+            // Llegan por semanas: las que haya se suman.
+            'dias_0' => [$g(now('UTC')->toDateString(), 10, 3)],
+            'dias_1' => [$g(now('UTC')->subDay()->toDateString(), 30, 12)],
+            'anterior_0' => [['count' => 12, 'sum' => ['visits' => 6]]],
+            'anterior_1' => [['count' => 8, 'sum' => ['visits' => 4]]],
+            'paginas_0' => [$g('/<b>x</b>', 15, 5), $g('/', 5, 4)],
+            'paginas_1' => [$g('/', 20, 6)],
+            'origenes_0' => [$g('', 20, 9), $g('www.google.com', 20, 6), $g('redfpe.es', 9, 0)],
+            'paises_0' => [$g('ES', 40, 15)],
+            'dispositivos_0' => [$g('mobile', 30, 10), $g('desktop', 10, 5)],
         ]]]], 'errors' => null];
     }
 
@@ -58,9 +63,19 @@ class EstadisticasTest extends TestCase
         $this->assertSame([0, 12, 3], array_column(array_slice($r['serie'], -3), 'visitas'));
         $this->assertSame(['Directo o desconocido', 'www.google.com'], array_column($r['origenes'], 'nombre'));
         $this->assertSame(['Móvil', 'Ordenador'], array_column($r['dispositivos'], 'nombre'));
+        $this->assertSame([['nombre' => 'Inicio', 'total' => 25], ['nombre' => '/<b>x</b>', 'total' => 15]], $r['paginas']);
+
+        // Treinta días son cinco consultas de una semana como mucho: con más, Cloudflare solo da una muestra.
+        app(EstadisticasWeb::class)->resumen(30);
+        Http::assertSent(function ($p) {
+            preg_match_all('/(dias|anterior)_\d: \w+\(.*?date_geq: "(.*?)", date_leq: "(.*?)"/', $p['query'], $m, PREG_SET_ORDER);
+            $dias = array_merge(...array_map(fn ($x) => array_map(fn ($d) => $d->toDateString(), CarbonPeriod::create($x[2], $x[3])->toArray()), $m));
+
+            return count($m) === 10 && count($dias) === 60 && count(array_unique($dias)) === 60 && max($dias) === now('UTC')->toDateString();
+        });
 
         app(EstadisticasWeb::class)->resumen(7);
-        Http::assertSentCount(1);
+        Http::assertSentCount(2);
         Http::assertSent(fn ($p) => $p->hasHeader('Authorization', 'Bearer secreta') && $p['variables'] === ['cuenta' => 'cta'] && substr_count($p['query'], '{') === substr_count($p['query'], '}'));
     }
 

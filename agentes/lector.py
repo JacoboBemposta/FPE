@@ -8,7 +8,6 @@ from docx.oxml.ns import qn
 
 NUMERO = re.compile(r'^\s*\d+(?:\.\d+)*[.)]\s+')
 DUDA = re.compile(r'^(?:Posible error, no se ha cambiado|Puede ser inventado|Puede estar fuera del tema): «(.+?)»(?:\.| Motivo:)', re.S)
-# Los avisos del diccionario no cuentan: son palabras sueltas que pueden ser correctas y quitarlas dejaría frases cojas.
 DEL_EDITOR = ('Revisar este apartado.', 'Revisar el programa oficial de este tema.')
 PARA_ID, HECHO = ('{http://schemas.microsoft.com/office/word/2010/wordml}paraId', '{http://schemas.microsoft.com/office/word/2012/wordml}done')
 

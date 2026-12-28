@@ -28,7 +28,7 @@
         <select id="rf-gen-parte" class="form-select form-select-sm pe-5 text-truncate"></select>
     </div>
     <p id="rf-gen-aviso" class="small mt-2 mb-0" role="status"></p>
-    <ul id="rf-gen-lista" class="list-unstyled small mt-3 mb-0" aria-label="Últimas solicitudes"></ul>
+    <ul id="rf-gen-lista" class="list-unstyled small mt-3 mb-0" aria-label="Solicitudes sin terminar"></ul>
 </form>
 
 @push('scripts')
@@ -50,7 +50,7 @@
     };
 
     const lista = document.getElementById('rf-gen-lista');
-    const colores = { pendiente: 'neutral', en_curso: 'warning', terminada: 'success', error: 'warning' };
+    const colores = { pendiente: 'neutral', en_curso: 'warning', error: 'warning' };
     const actualizar = async () => {
         try {
             const r = await fetch(form.dataset.enviar, { headers: { Accept: 'application/json' } });
@@ -77,12 +77,6 @@
                     detalle.className = 'text-muted text-break';
                     detalle.textContent = s.detalle;
                     li.append(detalle);
-                }
-                if (s.descarga) {
-                    const enlace = document.createElement('a');
-                    enlace.href = s.descarga;
-                    enlace.textContent = 'Descargar';
-                    li.append(enlace);
                 }
                 return li;
             }));

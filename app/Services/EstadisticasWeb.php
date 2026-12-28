@@ -34,29 +34,44 @@ class EstadisticasWeb
 
             return ['error' => 'Cloudflare no ha devuelto las visitas. Vuelve a intentarlo en unos minutos; si continúa, revisa la clave de lectura.'];
         }
-        $resumen = $this->ordenar($datos, $dias);
+        $resumen = $this->ordenar($this->juntar($datos), $dias);
         Cache::put("visitas-web-{$dias}", $resumen, now()->addMinutes(10));
 
         return $resumen;
     }
 
+    /**
+     * Cloudflare solo da una muestra cuando el periodo es largo, y con pocas visitas la muestra sale vacía.
+     * Por eso se pide por semanas, todas en la misma consulta («dias_0», «dias_1»…), y se suman en juntar().
+     */
     private function consulta(int $dias): string
     {
         $sitio = json_encode(array_values(config('services.cloudflare_analytics.sitio')));
         // Cloudflare agrupa por día en hora UTC.
         $hoy = now('UTC');
         $filtro = fn (int $desde, int $hasta) => "filter: {date_geq: \"{$hoy->copy()->subDays($desde)->toDateString()}\", date_leq: \"{$hoy->copy()->subDays($hasta)->toDateString()}\", requestHost_in: {$sitio}}";
-        $actual = $filtro($dias - 1, 0);
-        $grupo = fn (string $alias, string $campo, string $orden) => "{$alias}: rumPageloadEventsAdaptiveGroups(limit: 8, orderBy: [{$orden}], {$actual}) { count sum { visits } dimensions { valor: {$campo} } }";
+        $partes = [];
+        for ($n = 0; $n * 7 < $dias; $n++) {
+            $hasta = $n * 7;
+            $desde = min($hasta + 6, $dias - 1);
+            $actual = $filtro($desde, $hasta);
+            $partes[] = "dias_{$n}: rumPageloadEventsAdaptiveGroups(limit: 100, orderBy: [date_ASC], {$actual}) { count sum { visits } dimensions { valor: date } }";
+            $partes[] = "anterior_{$n}: rumPageloadEventsAdaptiveGroups(limit: 1, {$filtro($desde + $dias, $hasta + $dias)}) { count sum { visits } }";
+            foreach (['paginas' => ['requestPath', 'count_DESC'], 'origenes' => ['refererHost', 'sum_visits_DESC'], 'paises' => ['countryName', 'sum_visits_DESC'], 'dispositivos' => ['deviceType', 'sum_visits_DESC']] as $alias => [$campo, $orden]) {
+                $partes[] = "{$alias}_{$n}: rumPageloadEventsAdaptiveGroups(limit: 50, orderBy: [{$orden}], {$actual}) { count sum { visits } dimensions { valor: {$campo} } }";
+            }
+        }
 
-        return 'query ($cuenta: string!) { viewer { accounts(filter: {accountTag: $cuenta}) { '
-            . "dias: rumPageloadEventsAdaptiveGroups(limit: 100, orderBy: [date_ASC], {$actual}) { count sum { visits } dimensions { valor: date } } "
-            . "anterior: rumPageloadEventsAdaptiveGroups(limit: 1, {$filtro(2 * $dias - 1, $dias)}) { count sum { visits } } "
-            . $grupo('paginas', 'requestPath', 'count_DESC') . ' '
-            . $grupo('origenes', 'refererHost', 'sum_visits_DESC') . ' '
-            . $grupo('paises', 'countryName', 'sum_visits_DESC') . ' '
-            . $grupo('dispositivos', 'deviceType', 'sum_visits_DESC')
-            . ' } } }';
+        return 'query ($cuenta: string!) { viewer { accounts(filter: {accountTag: $cuenta}) { ' . implode(' ', $partes) . ' } } }';
+    }
+
+    /** Suma las semanas: «paginas_0», «paginas_1»… quedan en «paginas», con un total por página. */
+    private function juntar(array $d): array
+    {
+        return collect($d)->groupBy(fn ($grupos, $alias) => preg_replace('/_\d+$/', '', $alias), true)
+            ->map(fn ($semanas) => $semanas->flatten(1)->groupBy(fn ($g) => (string) data_get($g, 'dimensions.valor'))
+                ->map(fn ($iguales, $valor) => ['count' => $iguales->sum('count'), 'sum' => ['visits' => $iguales->sum('sum.visits')], 'dimensions' => ['valor' => (string) $valor]])
+                ->values()->all())->all();
     }
 
     private function ordenar(array $d, int $dias): array
@@ -69,7 +84,7 @@ class EstadisticasWeb
         ])->values()->all();
         $lista = fn (string $que, string $medida, callable $nombre) => collect($d[$que] ?? [])
             ->map(fn ($g) => ['nombre' => $nombre((string) $g['dimensions']['valor']), 'total' => (int) data_get($g, $medida)])
-            ->filter(fn ($f) => $f['total'] > 0)->values()->all();
+            ->filter(fn ($f) => $f['total'] > 0)->sortByDesc('total')->take(8)->values()->all();
         $dispositivos = ['desktop' => 'Ordenador', 'mobile' => 'Móvil', 'tablet' => 'Tableta'];
 
         return [

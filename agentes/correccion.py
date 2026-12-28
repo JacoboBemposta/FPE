@@ -9,7 +9,6 @@ Tres filtros con contextos limpios:
 import difflib
 
 import controles
-import gramatica
 import modelo
 import textos as textos_md
 
@@ -46,7 +45,7 @@ def huecos(tema):
 
 
 def huecos_casos(tema):
-    """Los ejercicios que no llevan errores a propósito, para el corrector gramatical."""
+    """Los ejercicios que no llevan errores a propósito, para leerlos."""
     for s in tema['subtemas']:
         for e in s['ejercicios']:
             if e['tipo'] == 'caso':
@@ -150,9 +149,6 @@ def revisar(contexto, secciones):
     for i, (f, c, k, _) in enumerate(propuestas):
         vale, razon = opinion[i, modelo.REVISOR]
         otro, su_razon = opinion.get((i, modelo.BUSCADOR), (False, ''))
-        if vale and gramatica.disponible() and (raras := gramatica.palabras_raras(f['despues']) - gramatica.palabras_raras(f['antes'])):
-            descartes.append({**f, 'descarte': f'la corrección mete palabras que no existen: {", ".join(sorted(raras))}'})
-            continue
         if vale and c[k].count(f['antes']) == 1:
             c[k] = c[k].replace(f['antes'], f['despues'])
             cambios.append({**f, 'motivo': razon})

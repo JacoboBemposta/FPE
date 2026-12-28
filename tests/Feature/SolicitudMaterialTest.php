@@ -94,7 +94,8 @@ class SolicitudMaterialTest extends TestCase
         $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => 'material'])->assertCreated();
         $this->get('/material/solicitudes/1/descargar')->assertNotFound();
         $this->artisan('material:trabajar --una')->assertSuccessful();
-        $this->getJson('/material/solicitudes')->assertOk()->assertJsonPath('solicitudes.0.estado', 'terminada');
+        $this->getJson('/material/solicitudes')->assertOk()->assertJsonCount(0, 'solicitudes'); // lo terminado sale de la lista
+        $this->assertSame('terminada', SolicitudMaterial::find(1)->estado);
         $this->get('/material/solicitudes/1/descargar')->assertOk()->assertDownload('ADGG0508_Operaciones.zip');
         $this->actingAs($this->usuario('academia'))->get('/material/solicitudes/1/descargar')->assertForbidden();
         $this->getJson('/material/solicitudes')->assertForbidden();
@@ -113,6 +114,45 @@ class SolicitudMaterialTest extends TestCase
             ->assertJsonPath('solicitudes.1.estado', 'error')->assertJsonPath('solicitudes.1.detalle', 'Primero hay que generar el material didáctico de este certificado.');
     }
 
+    public function test_en_curso_muestra_solo_la_hora_de_inicio(): void
+    {
+        $this->travelTo(now()->setTime(21, 0));
+        $this->actingAs($this->usuario('admin'));
+        $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => 'material'])->assertCreated();
+        $hoy = now()->setTime(20, 0);
+        foreach ([[$hoy, 'En curso · desde las 20:00'], [$hoy->copy()->subDay(), 'En curso · desde el ' . $hoy->copy()->subDay()->format('d/m') . ' a las 20:00']] as [$inicio, $rotulo]) {
+            DB::table('solicitudes_material')->update(['estado' => 'en_curso', 'detalle' => '0 de 6 temas', 'iniciada_en' => $inicio]);
+            $this->getJson('/material/solicitudes')->assertOk()->assertJsonPath('solicitudes.0.rotulo', $rotulo)->assertJsonPath('solicitudes.0.detalle', null);
+        }
+    }
+
+    public function test_en_curso_muestra_la_hora_aproximada_de_finalizacion(): void
+    {
+        $c = storage_path('framework/testing/agentes_fin');
+        @mkdir("{$c}/datos", 0777, true);
+        config(['agentes.carpeta' => $c]);
+        $hoy = now()->setTime(20, 0);
+        $this->travelTo($hoy->copy()->setTime(21, 0));
+        $this->actingAs($this->usuario('admin'));
+        $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => 'material', 'parte' => 'UF0510'])->assertCreated();
+        DB::table('solicitudes_material')->update(['estado' => 'en_curso', 'iniciada_en' => $hoy]);
+        $trabajo = 'ADGG0508 --manuales --solo UF0510';
+        $manana = $hoy->copy()->addDay()->setTime(3, 1);
+        foreach ([
+            [$trabajo, $hoy->copy()->setTime(22, 12)->timestamp, ' · fin aproximado: las 22:20'],
+            [$trabajo, $manana->timestamp, ' · fin aproximado: el ' . $manana->format('d/m') . ' a las 03:10'],
+            [$trabajo, null, ''],
+            ['ADGG0508 --manuales', $manana->timestamp, ''],
+        ] as [$t, $acaba, $final]) {
+            file_put_contents("{$c}/datos/estado.json", json_encode(['trabajo' => $t, 'acaba' => $acaba]));
+            $this->getJson('/material/solicitudes')->assertOk()->assertJsonPath('solicitudes.0.rotulo', 'En curso · desde las 20:00' . $final);
+        }
+        file_put_contents("{$c}/datos/estado.json", json_encode(['trabajo' => $trabajo, 'acaba' => $manana->timestamp]));
+        touch("{$c}/datos/estado.json", time() - 600); // sin noticias desde hace 10 minutos
+        $this->getJson('/material/solicitudes')->assertJsonPath('solicitudes.0.rotulo', 'En curso · desde las 20:00');
+        \Illuminate\Support\Facades\File::deleteDirectory($c);
+    }
+
     public function test_se_puede_pedir_solo_un_modulo_o_una_unidad(): void
     {
         $c = $this->agentes("import sys; a=sys.argv; open('datos/orden.txt','a').write(' '.join(a[1:])+'\\n'); open('materiales/Administración y gestión/ADGG0508_Operaciones/ADGG0508_'+a[-1]+'.zip','w').write('zip')");
@@ -129,7 +169,8 @@ class SolicitudMaterialTest extends TestCase
         $this->artisan('material:trabajar --una')->assertSuccessful();
         $this->artisan('material:trabajar --una')->assertSuccessful();
         $this->assertSame("ADGG0508 --manuales --solo MF0973_1\nADGG0508 --manuales --solo UF0510\n", str_replace("\r", '', file_get_contents("$c/datos/orden.txt")));
-        $this->getJson('/material/solicitudes')->assertJsonPath('solicitudes.0.parte', 'UF0510')->assertJsonPath('solicitudes.0.estado', 'terminada');
+        $this->getJson('/material/solicitudes')->assertJsonCount(0, 'solicitudes');
+        $this->assertSame('terminada', SolicitudMaterial::find(2)->estado);
         $this->get('/material/solicitudes/2/descargar')->assertDownload('ADGG0508_UF0510.zip');
     }
 
@@ -233,7 +274,7 @@ PY);
         $mia = SolicitudMaterial::latest('id')->first();
         $this->assertSame('terminada', $mia->estado);
         $this->get("/material/solicitudes/{$mia->id}/descargar")->assertDownload('ADGG0508_MF0974_1.zip');
-        $this->getJson('/material/solicitudes')->assertJsonCount(1, 'solicitudes');
+        $this->getJson('/material/solicitudes')->assertJsonCount(0, 'solicitudes');
         $this->actingAs($this->usuario('profesor', 2))->get("/material/solicitudes/{$mia->id}/descargar")->assertForbidden();
         $this->actingAs($this->usuario('admin'))->get("/material/solicitudes/{$mia->id}/descargar")->assertOk();
         $this->get("/admin/solicitudes-material/{$mia->id}/descargar")->assertRedirect("/material/solicitudes/{$mia->id}/descargar");

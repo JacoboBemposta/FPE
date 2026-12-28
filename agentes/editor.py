@@ -8,9 +8,9 @@ import cobertura
 import controles
 import cronometro
 import correccion
+import erratas
 import errores
 import fuentes
-import gramatica
 import lector
 import manual
 import modelo
@@ -167,7 +167,8 @@ class Editor:
         self.hechos, self.temas, self.en_curso = {}, [], {}
         tipo = 'modulo' if bloque is modulo else 'unidad'
         self.nombre, self.nombre_redactor = f'Editor_{tipo}', f'Redactor_{tipo}'
-        self.cert, self.modulo, self.bloque, self.programa = cert, modulo, bloque, programa
+        corregido = erratas.sin_erratas(bloque)  # el manual no hereda las erratas del BOE
+        self.cert, self.modulo, self.bloque, self.programa = cert, corregido if bloque is modulo else erratas.sin_erratas(modulo), corregido, programa
         self.prueba = prueba
         marca = f'_{prueba}' if prueba else ''
         self.reparto = {}
@@ -412,6 +413,27 @@ class Editor:
                   + ''.join(f"\n      {x['estado'].upper()} {x['codigo']} {x['criterio'][:80]}: {x['que_falta'][:160]}{' (SIN FUENTE COMPROBADA)' if x.get('sin_fuente') else ''}" for x in mal), flush=True)
         return anadido
 
+    def _mirar_en_la_unidad(self, hechos):
+        """Un criterio puede trabajarse en otro tema: antes de avisar de que falta, se busca en los demás."""
+        for n, h in sorted(hechos.items(), key=lambda p: int(p[0])):
+            for i, x in enumerate(h.get('criterios', [])):
+                if x['estado'] == 'cubierto' or x.get('buscado_en_la_unidad') or not x.get('puntos'):
+                    continue
+                puntos = x['puntos']
+                for m, otro in sorted(hechos.items(), key=lambda p: int(p[0])):
+                    faltan = [p['punto'] for p in puntos if not p['esta']]
+                    if m == n or not faltan:
+                        continue
+                    try:
+                        r = cobertura.comprobar(f"{self._contexto()} Tema «{self.temas[int(m)]['titulo']}».", {**otro, 'exigencias': {x['codigo']: faltan}}, int(m), [(x['codigo'], x['criterio'])])
+                    except modelo.SinRespuesta:
+                        break
+                    halla = {p['punto']: p for p in r[0]['puntos'] if p['esta']}
+                    puntos = [halla.get(p['punto'], p) if not p['esta'] else p for p in puntos]
+                else:
+                    h['criterios'][i] = x = {**cobertura.resumir(x['codigo'], x['criterio'], puntos), 'buscado_en_la_unidad': True}
+                    print(f"  [{self.nombre}] {x['codigo']} buscado en los demás temas: {'cubierto en ' + x['apartado'] if x['estado'] == 'cubierto' else 'sigue ' + x['estado']}", flush=True)
+
     def _completar_hecho(self, temas, n, h, antes):
         """Encarga a un redactor nuevo lo que falta en un tema ya terminado y revisa solo lo añadido. Devuelve si ha cambiado algo."""
         t0, tema = time.time(), temas[n]
@@ -456,9 +478,6 @@ class Editor:
                     fallos.append(e['titulo'])
                     continue
                 sol_cambios, sol_dudas = sol_cambios + c, sol_dudas + d
-        if gramatica.disponible():
-            faltas, avisos = gramatica.corregir([(sec, c, k) for sec, sitios, _ in secciones if not sec.startswith('Textos') for c, k in sitios])
-            cambios, dudas = cambios + faltas, dudas + avisos
         for destino, nuevos in ((rev['cambios'], cambios), (rev['dudas'], dudas), (rev['descartes'], descartes), (rev['sin_revisar'], fallos),
                                 (rev['soluciones']['cambios'], sol_cambios), (rev['soluciones']['dudas'], sol_dudas)):
             destino.extend(nuevos)
@@ -498,7 +517,6 @@ class Editor:
         rev['dudas'] = [*dudas, *rev['dudas']]
         titulos = {e['titulo'] for _, _, e in anadido if e and e['tipo'] == 'caso'}
         bien, rehechos, pendientes = repaso.ejercicios(contexto, h, tema['titulo'], self._encargar_otro(temas, n, h), titulos) if titulos else (0, 0, 0)
-        repaso.limpiar(h)
         print(f'  [{self.nombre}] repasado lo añadido: {textos} textos y {bien} soluciones corregidos, {rehechos} ejercicios sustituidos, {pendientes} con avisos', flush=True)
 
     def _repasar(self, temas, n, h, antes):
@@ -508,7 +526,6 @@ class Editor:
         print(f'  [{self.nombre}] repaso del tema {n + 1}: avisos pendientes y ejercicios defectuosos', flush=True)
         textos = repaso.textos(contexto, h, tema['titulo'])
         soluciones_ok, rehechos, pendientes = repaso.ejercicios(contexto, h, tema['titulo'], self._encargar_otro(temas, n, h))
-        repaso.limpiar(h)
         if rehechos:
             try:
                 h['criterios'] = cobertura.comprobar(f"{self._contexto()} Tema «{tema['titulo']}».", h, n, cobertura.criterios(self.bloque, temas, n), 'criterios')
@@ -581,15 +598,7 @@ class Editor:
         print(f"  [{self.nombre}] ejercicios resueltos aparte: {len(sol_cambios)} soluciones corregidas, {len(sol_dudas)} dudas"
               f"{', SIN REVISAR: ' + '; '.join(sol_fallos) if sol_fallos else ''}, {time.time() - t1:.0f} s", flush=True)
         h.pop('fases', None)
-        gramatica_ok = gramatica.disponible()
-        if gramatica_ok:
-            faltas, avisos = gramatica.corregir([(sec, c, k) for sec, sitios, _ in [*correccion.huecos(h), *correccion.huecos_casos(h), *correccion.huecos_preguntas(h)] for c, k in sitios])
-            cambios += faltas
-            dudas += avisos
-            print(f'  [{self.nombre}] corrector gramatical: {len(faltas)} faltas corregidas, {len(avisos)} palabras señaladas', flush=True)
-        else:
-            print(f'  [{self.nombre}] AVISO: falta el corrector gramatical (herramientas/)', flush=True)
-        h['revision'] = {'gramatica': gramatica_ok, 'cambios': cambios, 'dudas': dudas, 'descartes': descartes, 'sin_revisar': [*fallos, *sol_fallos],
+        h['revision'] = {'cambios': cambios, 'dudas': dudas, 'descartes': descartes, 'sin_revisar': [*fallos, *sol_fallos],
                          'soluciones': {'cambios': sol_cambios, 'dudas': sol_dudas}}
         print(f"  [{self.nombre}] revisado el tema {n + 1}: {len(cambios)} errores corregidos, {len(dudas)} dudas en comentarios, {len(descartes)} propuestas descartadas"
               f"{', SIN REVISAR: ' + '; '.join(fallos) if fallos else ''}, {time.time() - t0:.0f} s", flush=True)
@@ -683,6 +692,8 @@ class Editor:
                 hechas = notas_md.aplicar(f"Certificado «{self.cert['nombre']}», {self.bloque['nombre']}, tema «{temas[n]['titulo']}».", h, temas[n]['titulo'], n, propias)
                 print(f'  [{self.nombre}] notas del tema {n + 1}: {hechas} de {len(propias)} aplicadas, {time.time() - t0:.0f} s', flush=True)
                 self._guardar(hechos, temas)
+        if len(hechos) == len(temas) > 1:
+            self._mirar_en_la_unidad(hechos)
         doc = self._montar(hechos, temas)
         print(f"[{self.nombre}] {self.ruta.name}: {len(hechos)} de {len(temas)} temas, {doc.comentarios} comentarios en el documento", flush=True)
         self._resumir(hechos, time.time() - inicio)
