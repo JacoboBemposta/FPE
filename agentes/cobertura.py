@@ -73,31 +73,84 @@ def _esta(cita, todo):
     return bool(trozos) and all(casi(x) for x in trozos)
 
 
+def _trozos(t):
+    """Separa por comas, puntos y puntos y coma, sin tocar lo que va entre paréntesis."""
+    trozos = [x.strip(' .') for x in re.split(r'[,;](?![^(]*\))|\.(?=\s|$)(?![^(]*\))', t)]
+    return [x for x in trozos if x and not re.fullmatch(r'etc|(?:entre )?otr[oa]s', x, re.I)]
+
+
+def nombrados(epigrafe):
+    """Lo que nombra un epígrafe oficial, con sus mismas palabras: «Cabos: firme, seno y gaza» -> firme, seno, gaza.
+
+    Lo separa el programa y no el modelo: así no se queda nada fuera ni se exige nada que el BOE no diga.
+    Si no es una enumeración, vale el epígrafe entero.
+    """
+    t = re.sub(r' \(dentro de «.*»\)$', '', epigrafe).strip(' .')
+    lista = _trozos(t.split(':', 1)[1] if ':' in t else t)
+    if len(lista) > 1 or ':' in t:
+        if m := re.match(r'(.+?) (?:y|e) (.+)$', lista[-1] if lista else ''):  # el último «y» cierra la enumeración
+            lista[-1:] = [m[1], m[2]]
+    corta = len(lista) > 1 and all(len(x.split()) <= 5 for x in lista)
+    return list(dict.fromkeys(lista)) if corta else [t]
+
+
 def exigencias(contexto, lista):
-    """{código: [punto obligatorio, ...]} con lo que nombra el texto oficial y nada más. El programa comprueba cada punto con sus palabras."""
-    salida = {}
+    """{código: [punto obligatorio, ...]} con palabras del texto oficial y nada más.
+
+    Los epígrafes los separa el programa. Los criterios, que son frases, el modelo; pero solo puede copiar trozos.
+    """
+    salida = {c: nombrados(t) for c, t in lista if c[0].isdigit()}
+    lista = [(c, t) for c, t in lista if c not in salida]
+    trozo = {'type': 'string'}
     for i in range(0, len(lista), 6):
         grupo = lista[i:i + 6]
-        punto = {'type': 'object', 'required': ['palabras', 'punto'], 'properties': {'palabras': {'type': 'string'}, 'punto': {'type': 'string'}}}
         try:
             r = modelo.conversar_json([{'role': 'user', 'content': f"""{contexto}
-Estos son textos del programa oficial. De cada uno, haz la lista de lo que un manual tiene que tratar para cumplirlo.
+Estos son criterios de evaluación oficiales. Separa cada uno en las cosas distintas que nombra.
 
 """ + '\n'.join(f'{c}: {t}' for c, t in grupo) + """
 
-- De 1 a 5 puntos por texto: uno por cada cosa que el texto nombra. Si solo nombra una, un punto.
-- "palabras": las palabras del texto oficial de las que sale el punto, copiadas letra por letra.
-- "punto": qué hay que tratar, en 4 a 15 palabras.
-- No añadas nada que el texto no nombre: ni leyes, ni programas, ni cantidades, ni ejemplos tuyos. Lo que va tras «u otros» no se exige."""}],
-                {'type': 'object', 'required': [c for c, _ in grupo], 'properties': {c: {'type': 'array', 'minItems': 1, 'maxItems': 5, 'items': punto} for c, _ in grupo}},
+- De 1 a 4 trozos por criterio, copiados letra por letra del texto. Si solo pide una cosa, un trozo.
+- Cada trozo tiene que entenderse solo. No repitas la misma idea en dos trozos.
+- No añadas nada: ni palabras tuyas, ni ejemplos."""}],
+                {'type': 'object', 'required': [c for c, _ in grupo], 'properties': {c: {'type': 'array', 'minItems': 1, 'maxItems': 4, 'items': trozo} for c, _ in grupo}},
                 maximo=3000, temperatura=0, modelo=modelo.REVISOR, piensa=modelo.PIENSA)
         except modelo.SinRespuesta:
             r = {}
         for c, t in grupo:
             plano = _llano(t)
-            buenos = [x['punto'].strip().rstrip('.') for x in r.get(c, []) if _llano(x['palabras']) and _llano(x['palabras']) in plano]
+            buenos = [x.strip().rstrip('.') for x in r.get(c, []) if len(_llano(x).split()) >= 2 and _llano(x) in plano]
             salida[c] = list(dict.fromkeys(buenos)) or [t]  # sin lista válida, se exige el texto oficial tal cual
     return salida
+
+
+SEGUNDA = {'type': 'object', 'required': ['cita', 'razon', 'falta'], 'properties': {'cita': {'type': 'string'}, 'razon': {'type': 'string'}, 'falta': {'type': 'boolean'}}}
+
+
+def _segunda_lectura(contexto, todo, plano, oficial, y):
+    """Antes de decir que falta algo, otra lectura mira solo ese punto. Si demuestra con una frase que está, no falta."""
+    try:
+        r = modelo.conversar_json([{'role': 'user', 'content': f"""{contexto}
+Un revisor dice que a este tema le falta una parte del programa oficial. Comprueba si es verdad.
+
+TEXTO DEL TEMA:
+<<<
+{todo}
+>>>
+
+TEXTO OFICIAL: {oficial}
+PARTE QUE FALTARÍA: {y['punto']}
+MOTIVO DEL REVISOR: {y['que_falta'] or 'no la encuentra'}
+
+- "cita": la frase del tema que mejor trata esa parte, copiada letra por letra. Vacía si no hay ninguna.
+- "razon": en una frase, si el tema dice algo de esa parte o no.
+- "falta": falso si el tema dice qué es, para qué sirve, dónde está o cómo se hace, aunque sea breve o con otras palabras. También es falso si el motivo pide algo que el TEXTO OFICIAL no nombra, como clases, más detalle o más ejemplos.
+  Verdadero solo si esa parte no aparece o únicamente se menciona su nombre."""}], SEGUNDA, contexto=32768, maximo=1500, temperatura=0, modelo=modelo.REVISOR, piensa=modelo.PIENSA)
+    except modelo.SinRespuesta:
+        return y
+    if not r['falta'] and _esta(r['cita'], plano):
+        return {**y, 'esta': True, 'cita': r['cita'], 'que_falta': '', 'segunda_lectura': r['razon']}
+    return {**y, 'que_falta': r['razon'] if r['falta'] else y['que_falta']}
 
 
 def comprobar(contexto, tema, n, lista, que='criterios', solo=None):
@@ -117,11 +170,11 @@ def comprobar(contexto, tema, n, lista, que='criterios', solo=None):
         salida = []
         for x, y in zip(a, b):  # de cada punto vale el mejor resultado de las dos mitades
             puntos = [p if p['esta'] else q for p, q in zip(x['puntos'], y['puntos'])]
-            salida.append(_resumir(x['codigo'], x['criterio'], puntos))
+            salida.append(resumir(x['codigo'], x['criterio'], puntos))
         return salida
 
 
-def _resumir(codigo, criterio, puntos):
+def resumir(codigo, criterio, puntos):
     """El estado sale de contar los puntos: el revisor no lo elige."""
     si, no = [p for p in puntos if p['esta']], [p for p in puntos if not p['esta']]
     return {'codigo': codigo, 'criterio': criterio, 'estado': 'cubierto' if not no else 'parcial' if si else 'falta', 'apartado': (no or si)[0]['apartado'],
@@ -141,7 +194,7 @@ def _comprobar(contexto, tema, n, lista, que, solo):
     filas = [(c, t, i, p) for c, t in lista for i, p in enumerate(exigido.get(c) or [t], 1)]
     campo = {'type': 'object', 'required': ['cita', 'que_falta', 'esta', 'apartado'], 'properties': {
         'cita': {'type': 'string'}, 'que_falta': {'type': 'string'}, 'esta': {'type': 'boolean'}, 'apartado': {'type': 'string', 'enum': claves}}}
-    vistos = {}
+    vistos, oficial = {}, dict(lista)
     for i in range(0, len(filas), 8):  # de ocho en ocho, para que mire cada uno con atención
         grupo = filas[i:i + 8]
         ids = [f'{c}-{k}' for c, _, k, _ in grupo]
@@ -171,5 +224,5 @@ De cada punto:
             y = {'punto': p, **r[x]}
             if y['esta'] and not _esta(y['cita'], plano):
                 y = {**y, 'esta': False, 'que_falta': 'no se ha encontrado la frase que lo demuestra', 'cita_falsa': y['cita']}
-            vistos[c, k] = y
-    return [_resumir(c, t, [vistos[c, k] for k in range(1, len(exigido.get(c) or [t]) + 1)]) for c, t in lista]
+            vistos[c, k] = y if y['esta'] else _segunda_lectura(contexto, todo, plano, oficial[c], y)
+    return [resumir(c, t, [vistos[c, k] for k in range(1, len(exigido.get(c) or [t]) + 1)]) for c, t in lista]

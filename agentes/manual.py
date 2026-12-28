@@ -70,13 +70,10 @@ class Manual:
     def _parrafo(self, texto, dudoso, estilo=None):
         p = self.doc.add_paragraph(style=estilo)
         r = p.add_run(texto)
-        for c in self.dudas:  # solo lo pendiente: lo ya corregido queda en el borrador, sin comentario
+        for c in (d for d in self.dudas if d.get('propone') != 'diccionario'):  # los borradores antiguos aún los llevan; solo lo pendiente: lo ya corregido queda en el borrador, sin comentario
             if c['antes'] in texto and id(c) not in self.avisadas:  # cada aviso, una sola vez
                 self.avisadas.add(id(c))
                 self.comentarios += 1
-                if c.get('propone') == 'diccionario':
-                    self.doc.add_comment(r, text=c['motivo'], author='Editor', initials='Ed')
-                    continue
                 if c.get('clase'):
                     que = 'Puede ser inventado' if c['clase'] == 'inventado' else 'Puede estar fuera del tema'
                     self.doc.add_comment(r, text=f"{que}: «{c['antes']}». {c['motivo']}", author='Editor', initials='Ed')
@@ -138,7 +135,7 @@ class Manual:
         if faltan := [x for x in [*tema.get('contenidos', []), *tema.get('criterios', [])] if x['estado'] != 'cubierto'] or tema.get('sin_comprobar'):
             self.comentarios += 1
             r = self.doc.add_paragraph().add_run('Revisar el programa oficial de este tema.')
-            self.doc.add_comment(r, text='Del programa oficial falta o está incompleto: ' + ' / '.join(x if isinstance(x, str) else f"{x['codigo']} {x['criterio']} ({x['estado']}: {x['que_falta']})" for x in faltan), author='Editor', initials='Ed')
+            self.doc.add_comment(r, text='Puede faltar del programa oficial: ' + ' / '.join(x if isinstance(x, str) else f"{x['codigo']} «{p['punto']}»{': ' + p['que_falta'] if p['que_falta'] else ''}" for x in faltan for p in ([p for p in x['puntos'] if not p['esta']] if isinstance(x, dict) else [0])), author='Editor', initials='Ed')
         if sin := tema.get('revision', {}).get('sin_revisar'):
             self.comentarios += 1
             self.doc.add_comment(self.doc.add_paragraph().add_run('Revisar este apartado.'), text='El Editor no ha podido comprobar estas partes: ' + '; '.join(sin), author='Editor', initials='Ed')
@@ -175,7 +172,7 @@ class Manual:
             return self._propuestas(lista)
         self.doc.add_heading('Ejercicios prácticos', 3)
         for k, e in enumerate(lista, 1):
-            self.dudas = [*(d for d in propias if d.get('propone') == 'diccionario'), *(d for d in en_enunciado if d['ejercicio'] == e['titulo'])]
+            self.dudas = [d for d in en_enunciado if d['ejercicio'] == e['titulo']]
             p = self.doc.add_paragraph()
             p.add_run(f"Ejercicio {k}. {re.sub(r'^(ejercicio )?[0-9]+[.:) -]+ *', '', e['titulo'], flags=re.I)}").bold = True
             p.paragraph_format.keep_with_next = True
@@ -203,8 +200,7 @@ class Manual:
                 self.doc.add_heading(f"{n}.{k}. {s['titulo'] or t['titulo']}", 2)
                 revisadas = hechos[str(n - 1)].get('revision', {}).get('soluciones', {})
                 for i, e in enumerate(s['ejercicios'], 1):
-                    palabras = [x for x in hechos[str(n - 1)].get('revision', {}).get('dudas', []) if x.get('propone') == 'diccionario' and x['seccion'] == f"Ejercicio de {s['titulo']}"]
-                    self.dudas = palabras + [x for x in revisadas.get('dudas', []) if x['donde'] == 'solucion' and x['ejercicio'] == e['titulo']]
+                    self.dudas = [x for x in revisadas.get('dudas', []) if x['donde'] == 'solucion' and x['ejercicio'] == e['titulo']]
                     self.doc.add_heading(f"Ejercicio {i}. {e['titulo']}", 3)
                     if e.get('errores'):
                         documento._tabla(self.doc, [('Línea', 'Con error', 'Correcto', 'Error'), *((str(x['linea']), x['mal'], x['bien'], x['tipo']) for x in e['errores'])], (1.4, 5.8, 5.8, 3.6))

@@ -182,7 +182,7 @@ ollama pull qwen4:35b-a3b
 ```
 
 - El modelo ocupa unos 36 GB entre memoria RAM y gráfica. Se puede cambiar con `AGENTES_MODELO`, `AGENTES_BUSCADOR` y `AGENTES_REVISOR`.
-- El corrector gramatical es opcional: [LanguageTool](https://languagetool.org) y un Java portátil, en `agentes/herramientas/languagetool` y `agentes/herramientas/java`.
+- Los agentes no pasan un corrector ortográfico: los Word salen marcados como texto en español para que los revise el de Word o LibreOffice.
 - Las instrucciones de cada agente (`agentes/instrucciones/*.md`) y las fichas de datos (`agentes/fichas/*.md`) se editan sin tocar código. En las instrucciones hay que conservar los huecos entre llaves, como `{contexto}`.
 
 </details>
@@ -204,7 +204,7 @@ ollama pull qwen4:35b-a3b
 | **Datos** | MySQL 8.0 |
 | **Integraciones** | Google OAuth 2.0 (Socialite), Stripe Checkout y webhooks |
 | **Analítica web** | Cloudflare Web Analytics, sin cookies, consultada desde el panel con su API GraphQL |
-| **IA** | Python 3, Ollama, Qwen 4, `bge-m3`, LanguageTool |
+| **IA** | Python 3, Ollama, Qwen 4, `bge-m3` |
 | **Documentos** | `pypdf`, `python-docx`, `python-pptx` |
 | **Infraestructura** | Oracle Cloud (Ubuntu, ARM), Nginx, PHP-FPM, systemd, Let's Encrypt |
 | **Pruebas** | PHPUnit |

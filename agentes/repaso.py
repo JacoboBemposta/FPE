@@ -7,7 +7,6 @@ el Redactor hace otro ejercicio completo y se revisa desde cero.
 import controles
 import correccion
 import fuentes
-import gramatica
 import modelo
 import notas
 import soluciones
@@ -26,8 +25,6 @@ def opinar(contexto, seccion, parrafo, cita, motivo, fuente):
             return '', False, razon
         if not nuevo or nuevo == cita:
             return '', True, razon
-        if gramatica.disponible() and (raras := {p for p in gramatica.palabras_raras(nuevo) if p not in f'{cita}\n{parrafo}'.lower()}):
-            return '', True, f"la corrección mete palabras que no existen: {', '.join(sorted(raras))}"
         vale, nota = correccion.aprobar(contexto, seccion, parrafo, cita, nuevo, motivo, fuente, modelo.REVISOR)
         return (nuevo, True, razon) if vale else ('', True, nota)
     except modelo.FALLO:
@@ -38,7 +35,7 @@ def textos(contexto, h, titulo_tema):
     """Avisos sobre explicaciones y ejemplos. Devuelve (corregidos, los que siguen pendientes)."""
     rev, quedan, hechos = h['revision'], [], 0
     for d in rev['dudas']:
-        if d.get('propone') == 'diccionario' or d.get('clase'):
+        if d.get('clase'):
             quedan.append(d)
             continue
         huecos = [(sec, c, k, ap) for sec, sitios, ap in correccion.huecos(h) for c, k in sitios if sec == d['seccion']]
@@ -127,11 +124,6 @@ def ejercicios(contexto, h, titulo_tema, pedir, solo=None):
                 print('        se queda el anterior, con su aviso', flush=True)
                 continue
             nuevo, cambios, avisos = mejor
-            if gramatica.disponible():
-                sitios = [(nuevo, 'situacion'), *((nuevo[q], j) for q in ('datos', 'tareas', 'solucion') for j in range(len(nuevo[q])))]
-                f, a = gramatica.corregir([(f'Ejercicio de {titulo}', c, q) for c, q in sitios])
-                rev['cambios'] += f
-                rev['dudas'] += a
             s['ejercicios'][i] = nuevo
             sol['cambios'] += cambios
             sol['dudas'] += avisos
@@ -141,10 +133,3 @@ def ejercicios(contexto, h, titulo_tema, pedir, solo=None):
         if not any(controles.estructura(e) for e in s['ejercicios'] if e['tipo'] == 'caso'):
             s['pegas'] = [p for p in s['pegas'] if 'debe tener una solución por tarea' not in p]
     return corregidos, rehechos, pendientes
-
-
-def limpiar(h):
-    """Quita los avisos del diccionario sobre palabras que ya no están."""
-    todo = '\n'.join(c[k] for f in (correccion.huecos, correccion.huecos_casos, correccion.huecos_preguntas) for _, sitios, _ in f(h) for c, k in sitios)
-    todo += '\n'.join(x for s in h['subtemas'] for e in s['ejercicios'] for x in e['datos'])
-    h['revision']['dudas'] = [d for d in h['revision']['dudas'] if d.get('propone') != 'diccionario' or d['antes'] in todo]

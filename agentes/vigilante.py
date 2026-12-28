@@ -33,6 +33,8 @@ REPETICIONES = 3  # fallos seguidos sin avanzar
 TOPE = 8  # veces que puede salir el mismo fallo en todo el trabajo, aunque avance algo
 CADA = float(os.environ.get('VIGILANTE_CADA', 10))
 ESPERA = float(os.environ.get('VIGILANTE_ESPERA', 20))
+RITMO = DATOS / 'ritmo.json'  # minutos por apartado o criterio del programa oficial, según los temas ya hechos en este equipo
+MINUTOS_PARTE = 9.0  # hasta que haya uno propio
 PUERTO = 47311  # sirve solo para que no haya dos vigilantes a la vez
 ORDEN = [sys.executable, '-u', str(AQUI / os.environ.get('VIGILANTE_PROGRAMA', 'director.py'))]
 
@@ -44,6 +46,12 @@ class Vigilante:
         carpeta.mkdir(parents=True, exist_ok=True)
         self.registro = carpeta / f"{re.sub(r'[^A-Za-z0-9_]+', '_', ' '.join(argumentos))[:60].strip('_')}_{time.strftime('%Y%m%d_%H%M%S')}.log"
         self.ultimas, self.visto, self.proceso, self.contado = [], time.time(), None, (None, '')
+        self.tema_desde, self.ultimo_estado = self.inicio, self.inicio  # cuándo empezó el tema en curso, sin contar las paradas
+        self.hecho, self.quedan, self.entero = None, [], False  # partes hechas, las de cada tema que falta y si el tema en curso se ha visto entero
+        try:
+            self.ritmo = float(json.loads(RITMO.read_text(encoding='utf-8'))['minutos_por_parte'])
+        except (OSError, ValueError, KeyError, TypeError):
+            self.ritmo = MINUTOS_PARTE
 
     def decir(self, texto):
         self._escribir(f"[vigilante {time.strftime('%H:%M:%S')}] {texto}")
@@ -54,8 +62,12 @@ class Vigilante:
             f.write(linea + '\n')
 
     def estado(self, situacion, detalle=''):
+        ahora = time.time()
+        if situacion != 'trabajando' or ahora - self.ultimo_estado > CADA + 60:  # parado, o el PC suspendido: ese rato no es del tema
+            self.tema_desde += ahora - self.ultimo_estado
+        self.ultimo_estado, progreso = ahora, self._progreso()
         (DATOS / 'estado.json').write_text(json.dumps({
-            'trabajo': ' '.join(self.argumentos), 'situacion': situacion, 'detalle': detalle, 'progreso': self._progreso(), 'empezo': time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(self.inicio)),
+            'trabajo': ' '.join(self.argumentos), 'situacion': situacion, 'detalle': detalle, 'progreso': progreso, 'acaba': self._acaba(ahora) if situacion == 'trabajando' else None, 'empezo': time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(self.inicio)),
             'actualizado': time.strftime('%Y-%m-%d %H:%M:%S'), 'incidencias': self.incidencias, 'registro': str(self.registro)}, ensure_ascii=False, indent=1), encoding='utf-8')
 
     def _progreso(self):
@@ -66,21 +78,53 @@ class Vigilante:
         if avance != self.contado[0]:
             try:
                 import carpetas
+                import cobertura
                 import editor
                 codigo = self.argumentos[0].upper()
                 solo = [x.upper() for x in self.argumentos if re.fullmatch(r'(?:MF|UF)\w+', x, re.I)]
                 cert = json.loads((DATOS / 'certificados' / f'{codigo}.json').read_text(encoding='utf-8'))
                 solo = carpetas.elegir(cert['modulos'], solo)
-                bloques = [b for m in cert['modulos'] for b in (m['unidades'] or [m]) if not b['codigo'].startswith('MP') and (not solo or b['codigo'] in solo)]
-                hechos = 0
+                # Una unidad que se repite en varios módulos se redacta una sola vez.
+                bloques = {b['codigo']: b for m in cert['modulos'] for b in (m['unidades'] or [m]) if not b['codigo'].startswith('MP') and (not solo or b['codigo'] in solo)}.values()
+                hechos, temas, peso, quedan, empezado = 0, 0, 0, [], False
                 for b in bloques:
                     f = DATOS / 'borradores' / codigo / f"{b['codigo']}.json"
-                    if f.exists():
-                        hechos += sum('repasado' in h for h in json.loads(f.read_text(encoding='utf-8'))['temas'].values())
-                self.contado = (avance, f'{hechos} de {sum(len(editor.temario(b)) for b in bloques)} temas')
+                    borrador = json.loads(f.read_text(encoding='utf-8'))['temas'] if f.exists() else {}
+                    temario = editor.temario(b)
+                    temas += len(temario)
+                    for n, t in enumerate(temario):
+                        # Lo que lleva tiempo es cada apartado (explicación, ejemplo, actividad y preguntas) y cada criterio; los puntos sueltos, poco.
+                        partes = len(t['subtemas']) + len(cobertura.criterios(b, temario, n))
+                        h = borrador.get(str(n)) or {}
+                        if 'repasado' in h:
+                            hechos, peso = hechos + 1, peso + partes
+                        else:
+                            empezado = empezado or not quedan and bool(h)
+                            quedan.append(partes)
+                self._medir(peso, quedan, empezado)
+                self.contado = (avance, f'{hechos} de {temas} temas')
             except (OSError, ValueError, KeyError):  # aún no está el programa o se está guardando: se mira en la próxima
                 pass
         return self.contado[1]
+
+    def _medir(self, peso, quedan, empezado):
+        """Al acabar un tema, ajusta el ritmo con lo que ha tardado de verdad y lo guarda para los próximos trabajos."""
+        ahora = time.time()
+        if self.hecho is None:
+            self.entero = not empezado  # si venía a medias de otro día, su tiempo no sirve para medir
+        elif peso > self.hecho:
+            if self.entero:
+                self.ritmo = (self.ritmo + (ahora - self.tema_desde) / 60 / (peso - self.hecho)) / 2
+                RITMO.write_text(json.dumps({'minutos_por_parte': round(self.ritmo, 2)}), encoding='utf-8')
+            self.tema_desde, self.entero = ahora, True
+        self.hecho, self.quedan = peso, quedan
+
+    def _acaba(self, ahora):
+        """Hora aproximada de finalización (segundos desde 1970), o None si no se sabe. No usa el modelo."""
+        if self.hecho is None or not self.contado[1]:
+            return None
+        este, *otros = [e * self.ritmo * 60 for e in self.quedan] or [0]
+        return round(max(self.tema_desde + este, ahora + este / 10) + sum(otros) + 120)  # al final, montar el documento y el paquete
 
     def incidencia(self, texto):
         self.incidencias.append(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {texto}")
