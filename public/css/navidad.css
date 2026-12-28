@@ -211,7 +211,7 @@
     25% { opacity: 1; }
 }
 
-/* Cielo: estrellas, luna, estrella fugaz y trineo */
+/* Cielo: estrellas, luna, estrella fugaz y Reyes Magos */
 .rf-navidad-cielo {
     position: absolute;
     inset: 0;
@@ -259,14 +259,14 @@
     animation: navidad-fugaz 9s ease-in 2s infinite;
 }
 
-.rf-navidad-trineo {
+.rf-navidad-reyes {
     position: absolute;
     top: 48px;
     left: 0;
     animation: navidad-vuelo 22s linear -5s infinite;
 }
 
-.rf-navidad-trineo img {
+.rf-navidad-reyes img {
     display: block;
     height: auto;
     animation: navidad-balanceo 2.4s ease-in-out infinite alternate;
@@ -315,7 +315,7 @@
         padding: 9rem 0 13rem;
     }
 
-    .rf-navidad-trineo img {
+    .rf-navidad-reyes img {
         width: 300px;
     }
 
@@ -328,7 +328,7 @@
 }
 
 /* Con "reducir movimiento" (accesibilidad o ahorro de batería en algunos móviles)
-   se paran trineo, estrellas y estrella fugaz. La nieve sigue, más lenta y sin
+   se paran los Reyes, estrellas y estrella fugaz. La nieve sigue, más lenta y sin
    vaivén, y las luces también: solo cambian de opacidad. */
 @media (prefers-reduced-motion: reduce) {
     .rf-navidad-cielo * {
@@ -339,7 +339,7 @@
         animation: navidad-nieve-suave 16s linear infinite;
     }
 
-    .rf-navidad-trineo {
+    .rf-navidad-reyes {
         left: 6%;
     }
 }

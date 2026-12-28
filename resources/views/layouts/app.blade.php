@@ -93,7 +93,7 @@
     <link rel="stylesheet" href="{{ asset('css/redfpe.css?v=1.5') }}">
     @if($navidad)
     <!-- Tema navideño temporal (config/tema.php) -->
-    <link rel="stylesheet" href="{{ asset('css/navidad.css?v=3') }}">
+    <link rel="stylesheet" href="{{ asset('css/navidad.css?v=4') }}">
     @endif
 
     <!-- Activador temprano de CSS asíncrono y configuración global -->
