@@ -8,15 +8,25 @@ use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Models\Suscripcion;
 use App\Models\Pago;
+use App\Models\SolicitudMaterial;
 use App\Models\User;
+use App\Services\EstadisticasMaterial;
+use App\Services\EstadisticasWeb;
 
 class AdminStatsController extends Controller
 {
     /**
      * Mostrar todas las estadísticas
      */
-    public function index()
+    public function index(Request $request, EstadisticasWeb $web, EstadisticasMaterial $agentes)
     {
+        // ========== VISITAS A LA WEB (Cloudflare Web Analytics) ==========
+        $dias = (int) $request->query('dias', 30);
+        $dias = isset(EstadisticasWeb::PERIODOS[$dias]) ? $dias : 30;
+        $visitas = $web->resumen($dias);
+        $material = SolicitudMaterial::select('estado', DB::raw('COUNT(*) as total'))->groupBy('estado')->pluck('total', 'estado');
+        $manuales = $agentes->certificados();
+
         // ========== ESTADÍSTICAS DE USUARIOS ==========
         $userStats = [
             'total_usuarios' => User::count(),
@@ -31,14 +41,7 @@ class AdminStatsController extends Controller
             ->groupBy('rol')
             ->get();
 
-        $evolucionUsuarios = User::select(
-                DB::raw('DATE_FORMAT(created_at, "%Y-%m") as mes'),
-                DB::raw('COUNT(*) as total')
-            )
-            ->where('created_at', '>=', Carbon::now()->subMonths(6))
-            ->groupBy('mes')
-            ->orderBy('mes')
-            ->get();
+        $evolucionUsuarios = $this->porMes(User::query());
 
         // ========== ESTADÍSTICAS DE EMAILS ==========
         $stats = [
@@ -65,22 +68,7 @@ class AdminStatsController extends Controller
             ->groupBy('status')
             ->get();
 
-        $topDestinatarios = DB::table('emails_enviados')
-            ->select('destinatario_email', DB::raw('COUNT(*) as total'))
-            ->groupBy('destinatario_email')
-            ->orderBy('total', 'desc')
-            ->limit(10)
-            ->get();
-
-        $evolucion = DB::table('emails_enviados')
-            ->select(
-                DB::raw('DATE_FORMAT(created_at, "%Y-%m") as mes'),
-                DB::raw('COUNT(*) as total')
-            )
-            ->where('created_at', '>=', Carbon::now()->subMonths(6))
-            ->groupBy('mes')
-            ->orderBy('mes')
-            ->get();
+        $evolucion = $this->porMes(DB::table('emails_enviados'));
 
         $ultimosEmails = DB::table('emails_enviados')
             ->leftJoin('users', 'emails_enviados.remitente_id', '=', 'users.id')
@@ -90,8 +78,10 @@ class AdminStatsController extends Controller
                 'users.email as remitente_email_db'
             )
             ->orderBy('emails_enviados.created_at', 'desc')
-            ->limit(50)
-            ->get();
+            ->orderBy('emails_enviados.id', 'desc')
+            ->paginate(10, ['*'], 'correos')
+            ->withQueryString()
+            ->fragment('registro-correos');
 
         // ========== ESTADÍSTICAS DE SUSCRIPCIONES ==========
         $subscriptionStats = $this->getSubscriptionStats();
@@ -101,13 +91,16 @@ class AdminStatsController extends Controller
         $topSuscriptores = $this->getTopSubscribers();
 
         return view('admin.stats', compact(
+            'dias',
+            'visitas',
+            'material',
+            'manuales',
             'userStats',
             'usuariosPorRol',
             'evolucionUsuarios',
             'stats',
             'porContexto',
             'porEstado',
-            'topDestinatarios',
             'ultimosEmails',
             'evolucion',
             'subscriptionStats',
@@ -116,6 +109,15 @@ class AdminStatsController extends Controller
             'ingresosPorTipo',
             'topSuscriptores'
         ));
+    }
+
+    /** Registros de los últimos 6 meses, incluidos los meses sin ninguno: ['2026-12' => 3, …] */
+    private function porMes($consulta)
+    {
+        $desde = Carbon::now()->startOfMonth()->subMonths(5);
+        $hay = $consulta->where('created_at', '>=', $desde)->pluck('created_at')->countBy(fn ($f) => Carbon::parse($f)->format('Y-m'));
+
+        return collect(range(0, 5))->mapWithKeys(fn ($i) => [$m = $desde->copy()->addMonths($i)->format('Y-m') => $hay[$m] ?? 0]);
     }
 
     /**
@@ -340,6 +342,7 @@ class AdminStatsController extends Controller
                 })
                 ->whereIn('users.rol', ['profesor', 'academia'])
                 ->groupBy('users.id', 'users.name', 'users.email', 'users.rol')
+                ->having('total_pagado', '>', 0)
                 ->orderBy('total_pagado', 'desc')
                 ->limit(10)
                 ->get();
