@@ -27,6 +27,7 @@ class SolicitudMaterialTest extends TestCase
         (require database_path('migrations/2026_12_28_000000_create_solicitudes_material_table.php'))->up();
         (require database_path('migrations/2026_12_28_100000_add_detalle_to_solicitudes_material.php'))->up();
         (require database_path('migrations/2026_12_28_200000_add_parte_to_solicitudes_material.php'))->up();
+        (require database_path('migrations/2026_12_28_300000_add_guardado_to_solicitudes_material.php'))->up();
         DB::table('users')->insert(['id' => 1]);
         DB::table('familias_profesionales')->insert([['id' => 1, 'codigo' => 'ADG', 'nombre' => 'Administración y gestión'], ['id' => 2, 'codigo' => 'VAC', 'nombre' => 'Familia sin cursos']]);
         DB::table('cursos')->insert(['id' => 1, 'familia_profesional_id' => 1, 'codigo' => 'ADGG0508', 'nombre' => 'Operaciones de grabación']);
@@ -72,7 +73,7 @@ class SolicitudMaterialTest extends TestCase
     {
         $c = sys_get_temp_dir() . '/agentes_' . uniqid();
         mkdir("$c/datos", 0777, true);
-        mkdir("$c/materiales/ADGG0508_Operaciones", 0777, true);
+        mkdir("$c/materiales/Administración y gestión/ADGG0508_Operaciones", 0777, true);
         file_put_contents("$c/vigilante.py", $programa);
         config(['agentes.carpeta' => $c, 'agentes.python' => PHP_OS_FAMILY === 'Windows' ? base_path('agentes/.venv/Scripts/python.exe') : 'python3']);
 
@@ -81,7 +82,7 @@ class SolicitudMaterialTest extends TestCase
 
     public function test_el_trabajador_procesa_la_solicitud_y_se_puede_descargar(): void
     {
-        $this->agentes("open('materiales/ADGG0508_Operaciones/ADGG0508_Operaciones.zip','w').write('zip')");
+        $this->agentes("open('materiales/Administración y gestión/ADGG0508_Operaciones/ADGG0508_Operaciones.zip','w').write('zip')");
         $this->actingAs($this->usuario('admin'));
         $this->postJson('/admin/solicitudes-material', ['curso_id' => 1, 'tipo' => 'material'])->assertCreated();
         $this->get('/admin/solicitudes-material/1/descargar')->assertNotFound();
@@ -107,7 +108,7 @@ class SolicitudMaterialTest extends TestCase
 
     public function test_se_puede_pedir_solo_un_modulo_o_una_unidad(): void
     {
-        $c = $this->agentes("import sys; a=sys.argv; open('datos/orden.txt','a').write(' '.join(a[1:])+'\\n'); open('materiales/ADGG0508_Operaciones/ADGG0508_'+a[-1]+'.zip','w').write('zip')");
+        $c = $this->agentes("import sys; a=sys.argv; open('datos/orden.txt','a').write(' '.join(a[1:])+'\\n'); open('materiales/Administración y gestión/ADGG0508_Operaciones/ADGG0508_'+a[-1]+'.zip','w').write('zip')");
         $this->actingAs($this->usuario('admin'));
         $partes = $this->getJson('/admin/cursos/1/partes')->assertOk()->assertJsonCount(2)->json();
         $this->assertSame(['UF0510', 'UF0511'], array_column($partes[1]['unidades'], 'codigo'));
@@ -125,18 +126,45 @@ class SolicitudMaterialTest extends TestCase
         $this->get('/admin/solicitudes-material/2/descargar')->assertDownload('ADGG0508_UF0510.zip');
     }
 
+    public function test_la_tabla_anota_lo_generado_y_donde(): void
+    {
+        $this->agentes(<<<'PY'
+import pathlib, sys
+r = pathlib.Path('materiales/Administración y gestión/ADGG0508_Operaciones')
+u = r / 'MF0974_1_Tratamiento' / 'UF0510_Textos'
+u.mkdir(parents=True, exist_ok=True)
+(r / 'MF0973_1_Grabación').mkdir(exist_ok=True)
+(r / 'MF0973_1_Grabación' / 'MF0973_1_manual.docx').write_text('otro')
+if '--manuales' in sys.argv:
+    (u / 'UF0510_manual.docx').write_text('m')
+    (r / 'ADGG0508_UF0510.zip').write_text('z')
+else:
+    (u / 'UF0510_presentacion.pptx').write_text('p')
+PY);
+        $this->actingAs($this->usuario('admin'));
+        $cert = 'Administración y gestión/ADGG0508_Operaciones';
+        $unidad = "$cert/MF0974_1_Tratamiento/UF0510_Textos";
+        foreach (['material' => ["$unidad/UF0510_manual.docx", "$cert/ADGG0508_UF0510.zip"], 'presentacion' => ["$unidad/UF0510_presentacion.pptx"]] as $tipo => $archivos) {
+            $this->postJson('/admin/solicitudes-material', ['curso_id' => 1, 'tipo' => $tipo, 'parte' => 'UF0510'])->assertCreated();
+            $this->artisan('material:trabajar --una')->assertSuccessful();
+            $s = SolicitudMaterial::latest('id')->first();
+            $this->assertSame(['terminada', 'UF0510', $unidad, $archivos], [$s->estado, $s->parte, $s->carpeta, $s->archivos]);
+            $this->assertTrue($s->iniciada_en && $s->terminada_en >= $s->iniciada_en);
+        }
+    }
+
     public function test_las_presentaciones_necesitan_el_material_de_lo_pedido(): void
     {
         $c = $this->agentes('');
         $tiene = fn ($parte) => (new SolicitudMaterial(['curso_id' => 1, 'tipo' => 'presentacion', 'parte' => $parte]))->tieneMaterial();
-        $zip = fn ($n) => touch("$c/materiales/ADGG0508_Operaciones/$n.zip");
+        $zip = fn ($n) => touch("$c/materiales/Administración y gestión/ADGG0508_Operaciones/$n.zip");
         $zip('ADGG0508_UF0510');
         $this->assertSame([true, false, false, false], array_map($tiene, ['UF0510', 'UF0511', 'MF0974_1', null]));
         $zip('ADGG0508_UF0511');
         $this->assertSame([true, false, false], array_map($tiene, ['MF0974_1', 'MF0973_1', null]));
         $zip('ADGG0508_MF0973_1');
         $this->assertTrue($tiene(null));
-        $p = "$c/materiales/ADGG0508_Operaciones/MF0974_1_T/UF0510_X";
+        $p = "$c/materiales/Administración y gestión/ADGG0508_Operaciones/MF0974_1_T/UF0510_X";
         mkdir($p, 0777, true);
         touch("$p/UF0510_presentacion.pptx");
         $hay = fn ($parte) => count((new SolicitudMaterial(['curso_id' => 1, 'tipo' => 'presentacion', 'parte' => $parte]))->archivos());

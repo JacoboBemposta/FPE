@@ -10,7 +10,8 @@ class SolicitudMaterial extends Model
     public const ESTADOS = ['pendiente' => 'Pendiente', 'en_curso' => 'En curso', 'terminada' => 'Terminada', 'error' => 'Error'];
 
     protected $table = 'solicitudes_material';
-    protected $fillable = ['curso_id', 'user_id', 'tipo', 'parte', 'estado', 'detalle'];
+    protected $fillable = ['curso_id', 'user_id', 'tipo', 'parte', 'estado', 'detalle', 'carpeta', 'archivos', 'iniciada_en', 'terminada_en'];
+    protected $casts = ['archivos' => 'array', 'iniciada_en' => 'datetime', 'terminada_en' => 'datetime'];
 
     public function curso()
     {
@@ -28,11 +29,12 @@ class SolicitudMaterial extends Model
             ->filter()->values()->all();
     }
 
+    /** materiales/Familia profesional/CODIGO_Certificado */
     private function raiz(): string
     {
         $codigo = $this->curso->codigo;
 
-        return preg_match('/^[A-Z]{4}\d{4}$/', $codigo) ? (glob(config('agentes.carpeta') . "/materiales/{$codigo}_*", GLOB_ONLYDIR)[0] ?? '') : '';
+        return preg_match('/^[A-Z]{4}\d{4}$/', $codigo) ? (glob(config('agentes.carpeta') . "/materiales/*/{$codigo}_*", GLOB_ONLYDIR)[0] ?? '') : '';
     }
 
     /** Documentos ya generados: el .zip con los manuales o las presentaciones de lo que se pidió. */
@@ -46,11 +48,33 @@ class SolicitudMaterial extends Model
 
             return is_file($zip) ? [$zip] : [];
         }
+
+        return $this->documentos('_presentacion.pptx');
+    }
+
+    /** Documentos sueltos de lo que se pidió, cada uno en la carpeta de su módulo o unidad. */
+    private function documentos(string $final): array
+    {
+        $raiz = $this->raiz();
         $p = $this->parte ?? '';
 
-        return str_starts_with($p, 'UF')
-            ? glob("{$raiz}/*/{$p}_*/*_presentacion.pptx")
-            : [...glob("{$raiz}/{$p}*/*_presentacion.pptx"), ...glob("{$raiz}/{$p}*/*/*_presentacion.pptx")];
+        return ! $raiz ? [] : (str_starts_with($p, 'UF')
+            ? glob("{$raiz}/*/{$p}_*/*{$final}")
+            : [...glob("{$raiz}/{$p}*/*{$final}"), ...glob("{$raiz}/{$p}*/*/*{$final}")]);
+    }
+
+    /** Lo que se anota en la tabla: la carpeta de lo pedido y los documentos que ya hay en ella, con rutas desde materiales/. */
+    public function guardado(): array
+    {
+        if (! $raiz = $this->raiz()) {
+            return ['carpeta' => null, 'archivos' => []];
+        }
+        $p = $this->parte;
+        $carpeta = ! $p ? $raiz : (glob(str_starts_with($p, 'UF') ? "{$raiz}/*/{$p}_*" : "{$raiz}/{$p}_*", GLOB_ONLYDIR)[0] ?? $raiz);
+        $archivos = $this->tipo === 'material' ? [...$this->documentos('_manual.docx'), ...$this->archivos()] : $this->archivos();
+        $corta = fn ($ruta) => mb_substr($ruta, mb_strlen(config('agentes.carpeta') . '/materiales/'));
+
+        return ['carpeta' => $corta($carpeta), 'archivos' => array_values(array_unique(array_map($corta, $archivos)))];
     }
 
     /** ¿Están terminados los manuales de lo pedido, juntos o por separado? Las presentaciones salen de ellos. */
