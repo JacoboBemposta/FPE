@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Mail\SolicitudMaterialMail;
 use App\Models\SolicitudMaterial;
 use Illuminate\Console\Command;
 use Symfony\Component\Process\Process;
@@ -86,6 +87,9 @@ class TrabajarMaterial extends Command
     private function cerrar(SolicitudMaterial $s, string $estado, string $detalle): void
     {
         $s->update(['estado' => $estado, 'detalle' => mb_substr($detalle, 0, 480), 'terminada_en' => now(), ...$s->guardado()]);
+        if ($estado === 'terminada') {
+            SolicitudMaterialMail::enviar($s, true);
+        }
         $this->info("{$s->curso->codigo}: {$estado}. {$detalle}");
     }
 
