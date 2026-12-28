@@ -29,3 +29,6 @@ yarn-error.log
 
 # Volcados de base de datos (pueden contener datos personales)
 *.sql
+
+# Copias de seguridad del servidor (datos personales)
+/copias

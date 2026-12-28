@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\SolicitudMaterialMail;
 use App\Models\Curso;
 use App\Models\SolicitudMaterial;
 use Illuminate\Http\Request;
@@ -49,12 +50,12 @@ class SolicitudMaterialController extends Controller
 
         $abierta = SolicitudMaterial::where($datos)->whereIn('estado', ['pendiente', 'en_curso'])->exists();
         if (! $abierta) {
-            SolicitudMaterial::create([...$datos, 'estado' => 'pendiente', 'user_id' => $request->user()->id]);
+            SolicitudMaterialMail::enviar(SolicitudMaterial::create([...$datos, 'estado' => 'pendiente', 'user_id' => $request->user()->id]));
         }
         $que = SolicitudMaterial::TIPOS[$datos['tipo']] . ' de ' . ($datos['parte'] ? "{$datos['parte']} ({$curso->codigo})" : "{$curso->codigo} completo");
 
         return response()->json([
-            'mensaje' => $abierta ? "{$que} ya estaba solicitado." : "Solicitud guardada: {$que}.",
+            'mensaje' => $abierta ? "{$que} ya estaba solicitado." : "Solicitud guardada: {$que}. Te hemos enviado un correo con las instrucciones.",
         ], $abierta ? 200 : 201);
     }
 

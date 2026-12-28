@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Mail\SolicitudMaterialMail;
 use App\Models\SolicitudMaterial;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -16,7 +18,9 @@ class SolicitudMaterialTest extends TestCase
         // Base de datos en memoria: nunca toca la de trabajo.
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:', 'cache.default' => 'array', 'session.driver' => 'array']);
         DB::purge('sqlite');
-        Schema::create('users', fn ($t) => $t->id());
+        Mail::fake();
+        Schema::create('users', function ($t) { $t->id(); $t->string('name')->nullable(); $t->string('email')->nullable(); });
+        Schema::create('emails_enviados', function ($t) { $t->id(); $t->integer('remitente_id'); $t->integer('curso_id')->nullable(); $t->string('destinatario_email'); $t->string('contexto'); $t->string('status'); $t->timestamp('created_at'); });
         Schema::create('familias_profesionales', function ($t) { $t->id(); $t->string('codigo'); $t->string('nombre'); $t->timestamps(); });
         Schema::create('cursos', function ($t) { $t->id(); $t->foreignId('familia_profesional_id'); $t->string('codigo'); $t->string('nombre'); $t->timestamps(); });
         Schema::create('curso_modulo', function ($t) { $t->id(); $t->foreignId('curso_id'); $t->foreignId('modulo_id'); $t->timestamps(); });
@@ -28,7 +32,7 @@ class SolicitudMaterialTest extends TestCase
         (require database_path('migrations/2026_12_28_100000_add_detalle_to_solicitudes_material.php'))->up();
         (require database_path('migrations/2026_12_28_200000_add_parte_to_solicitudes_material.php'))->up();
         (require database_path('migrations/2026_12_28_300000_add_guardado_to_solicitudes_material.php'))->up();
-        DB::table('users')->insert(['id' => 1]);
+        DB::table('users')->insert(['id' => 1, 'name' => 'Prueba', 'email' => 'prueba@example.com']);
         DB::table('familias_profesionales')->insert([['id' => 1, 'codigo' => 'ADG', 'nombre' => 'Administración y gestión'], ['id' => 2, 'codigo' => 'VAC', 'nombre' => 'Familia sin cursos']]);
         DB::table('cursos')->insert(['id' => 1, 'familia_profesional_id' => 1, 'codigo' => 'ADGG0508', 'nombre' => 'Operaciones de grabación']);
         DB::table('modulos')->insert([['id' => 1, 'codigo' => 'MF0973_1', 'nombre' => 'Grabación', 'horas' => 90], ['id' => 2, 'codigo' => 'MF0974_1', 'nombre' => 'Tratamiento', 'horas' => 150], ['id' => 3, 'codigo' => 'MP0110', 'nombre' => 'Prácticas', 'horas' => 80]]);
@@ -169,6 +173,32 @@ PY);
         touch("$p/UF0510_presentacion.pptx");
         $hay = fn ($parte) => count((new SolicitudMaterial(['curso_id' => 1, 'tipo' => 'presentacion', 'parte' => $parte]))->archivos());
         $this->assertSame([1, 1, 0, 0, 1], array_map($hay, ['UF0510', 'MF0974_1', 'UF0511', 'MF0973_1', null]));
+    }
+
+    public function test_avisa_por_correo_al_solicitarlo_y_al_terminar(): void
+    {
+        $this->agentes("open('materiales/Administración y gestión/ADGG0508_Operaciones/ADGG0508_UF0510.zip','w').write('zip')");
+        $this->actingAs($this->usuario('admin'));
+        $pedir = fn ($parte) => $this->postJson('/admin/solicitudes-material', ['curso_id' => 1, 'tipo' => 'material', 'parte' => $parte]);
+        $pedir('UF0510')->assertCreated();
+        $pedir('UF0510')->assertOk(); // repetida: sin otro correo
+        $pedir('MF0973_1')->assertCreated();
+        Mail::assertQueued(SolicitudMaterialMail::class, 2);
+        Mail::assertQueued(SolicitudMaterialMail::class, fn ($m) => $m->hasTo('prueba@example.com') && $m->datos['corto'] === 'MF0973_1' && $m->datos['delante'] === 1);
+        $primero = Mail::queued(SolicitudMaterialMail::class)->first();
+        $primero->assertHasSubject('Solicitud recibida: Material didáctico de UF0510');
+        foreach (['más de 24 horas', 'puede contener errores', 'Lee los comentarios del documento', 'UF0510 · Textos', 'recibirás el material'] as $texto) {
+            $primero->assertSeeInHtml($texto)->assertSeeInText($texto);
+        }
+
+        $this->artisan('material:trabajar --una')->assertSuccessful();
+        $final = Mail::queued(SolicitudMaterialMail::class)->last();
+        $this->assertTrue($final->datos['terminada']);
+        $this->assertCount(1, $final->attachments());
+        $final->assertSeeInHtml('adjunto a este correo')->assertSeeInHtml('puede contener errores')->assertDontSeeInHtml('24 horas');
+        $this->assertSame(['material_solicitado', 'material_solicitado', 'material_terminado'], DB::table('emails_enviados')->pluck('contexto')->all());
+        $final->failed(new \RuntimeException('sin conexión'));
+        $this->assertSame('failed', DB::table('emails_enviados')->latest('id')->value('status'));
     }
 
     public function test_los_demas_no_pueden_solicitar(): void
