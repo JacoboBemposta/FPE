@@ -76,57 +76,25 @@
 
             <!-- Columna Derecha: Muestra Estructural del Ecosistema FPE -->
             <div class="col-lg-5">
-                <div class="rf-specimen" aria-label="Vista estructural de convocatorias y perfiles en RedFPE">
+                <div class="rf-specimen" aria-label="Próximamente: generación de contenidos didácticos con IA">
                     <div class="rf-specimen-top">
-                        <span class="rf-specimen-title">Repertorio FPE · Actividad en red</span>
-                        <span class="rf-status-badge rf-status-success">
-                            <span style="width:6px;height:6px;border-radius:50%;background:#166534;display:inline-block;"></span>
-                            Operativo
-                        </span>
+                        <span class="rf-specimen-title">Contenidos didácticos con IA</span>
+                        <span class="rf-status-badge rf-status-warning">BETA</span>
                     </div>
 
                     <div class="rf-specimen-row">
                         <div class="d-flex align-items-center justify-content-between gap-2">
-                            <span class="rf-code">ADGD0108</span>
-                            <span class="rf-status-badge rf-status-neutral">Nivel 3 · 630 h</span>
+                            <span class="rf-code">Próximamente</span>
+                            <span class="rf-status-badge rf-status-neutral">Docentes y academias</span>
                         </div>
                         <div class="rf-specimen-course">
-                            Gestión contable y gestión administrativa para auditoría
+                            Genera el material didáctico de tus Certificados de Profesionalidad
                         </div>
                         <div class="rf-specimen-meta">
-                            <span><i class="fas fa-landmark me-1"></i>Academia</span>
-                            <span>·</span>
-                            <span>Cronograma modular y actas</span>
-                        </div>
-                    </div>
-
-                    <div class="rf-specimen-row">
-                        <div class="d-flex align-items-center justify-content-between gap-2">
-                            <span class="rf-code">SSCE0110</span>
-                            <span class="rf-status-badge rf-status-success">Docente acreditado</span>
-                        </div>
-                        <div class="rf-specimen-course">
-                            Docencia de la formación profesional para el empleo
+                            <span>Estamos preparando una herramienta que creará manuales a partir del programa oficial publicado en el BOE, con propuestas de actividades para el aula.</span>
                         </div>
                         <div class="rf-specimen-meta">
-                            <span><i class="fas fa-chalkboard-teacher me-1"></i>Docente</span>
-                            <span>·</span>
-                            <span>Candidatura directa por provincia</span>
-                        </div>
-                    </div>
-
-                    <div class="rf-specimen-row">
-                        <div class="d-flex align-items-center justify-content-between gap-2">
-                            <span class="rf-code">IFCD0210</span>
-                            <span class="rf-status-badge rf-status-warning">Inscripción abierta</span>
-                        </div>
-                        <div class="rf-specimen-course">
-                            Desarrollo de aplicaciones con tecnologías web
-                        </div>
-                        <div class="rf-specimen-meta">
-                            <span><i class="fas fa-user-graduate me-1"></i>Alumnado</span>
-                            <span>·</span>
-                            <span>Consulta por municipio sin coste</span>
+                            <span><i class="fas fa-user-check me-1" aria-hidden="true"></i>Cada documento será un borrador para que lo revise el docente.</span>
                         </div>
                     </div>
 
