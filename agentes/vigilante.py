@@ -175,7 +175,7 @@ class Vigilante:
                 self.estado('terminado')
                 return 0
             causa, nuevo = self._causa(codigo, colgado), self._avance()
-            if codigo == 2 and 'error:' in causa or 'El código debe tener' in causa or 'SIN visto bueno' in causa or 'no está en el programa oficial' in causa:
+            if codigo == 2 and 'error:' in causa or 'El código debe tener' in causa or 'SIN visto bueno' in causa or 'no está en el programa oficial' in causa or 'no distingue temas' in causa:
                 return self._rendirse(causa)  # la orden está mal o faltan datos oficiales: repetir no sirve
             if 'ciérralo en Word' in causa:
                 self.incidencia(f'un archivo está abierto y no se puede guardar; se vuelve a probar en {ESPERA * 6:.0f} segundos. {causa}')

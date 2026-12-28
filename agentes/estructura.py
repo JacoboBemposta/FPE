@@ -1,0 +1,60 @@
+"""Algunos decretos publican los contenidos como texto corrido, sin distinguir temas, apartados y puntos.
+
+Si otro decreto publica el mismo módulo o unidad, frase por frase, con la jerarquía marcada, se toma de él.
+Si no, el Director no encarga el manual: cada frase suelta pasaría por un tema y saldría un documento sin sentido.
+"""
+import json
+
+import boe
+import reutilizar
+
+ARCHIVO = boe.DATOS / 'estructuras.json'
+
+
+def falta(b):
+    """True si los contenidos no traen su jerarquía: un solo nivel y muchas frases, o demasiados temas para ser temas."""
+    c = b['contenidos']
+    if b['codigo'].startswith('MP') or not c:
+        return False
+    base = min(x['nivel'] for x in c)
+    return len({x['nivel'] for x in c}) == 1 and len(c) > 15 or sum(x['nivel'] == base for x in c) > 20
+
+
+def _marcadas():
+    """{código: [contenidos con jerarquía]} de todos los certificados del BOE que se pueden leer. Se calcula una vez y se guarda."""
+    if ARCHIVO.exists():
+        return json.loads(ARCHIVO.read_text(encoding='utf-8'))
+    print('[estructura] Buscando los programas del BOE que marcan sus temas (solo la primera vez, un minuto)...', flush=True)
+    salida = {}
+    for codigo in json.loads(boe.INDICE.read_text(encoding='utf-8')):
+        try:
+            cert = boe.leer_certificado(codigo)
+        except Exception:  # un decreto ilegible no impide mirar los demás
+            continue
+        for m in cert['modulos']:
+            for b in (m, *m['unidades']):
+                if b['contenidos'] and not falta(b) and b['contenidos'] not in salida.setdefault(b['codigo'], []):
+                    salida[b['codigo']].append(b['contenidos'])
+    ARCHIVO.write_text(json.dumps(salida, ensure_ascii=False), encoding='utf-8')
+    return salida
+
+
+def _utiles(contenidos):
+    return [x for x in contenidos if reutilizar._llano(x['texto']) != 'contenidos']
+
+
+def recuperar(cert):
+    """Pone la jerarquía que falte. Devuelve los códigos de los bloques que se quedan sin ella."""
+    sin = [b for m in cert['modulos'] for b in (m, *m['unidades']) if falta(b)]
+    marcadas = _marcadas() if sin else {}
+    pendientes = []
+    for b in sin:
+        suyos = _utiles(b['contenidos'])
+        for otros in map(_utiles, marcadas.get(b['codigo'], [])):
+            if len(otros) == len(suyos) and all(reutilizar._misma(x['texto'], y['texto']) for x, y in zip(suyos, otros)):
+                b['contenidos'] = [{**x, 'nivel': y['nivel']} for x, y in zip(suyos, otros)]
+                print(f"[estructura] {b['codigo']}: temas y apartados tomados de otro decreto que publica el mismo programa", flush=True)
+                break
+        else:
+            pendientes.append(b['codigo'])
+    return pendientes

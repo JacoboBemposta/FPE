@@ -17,6 +17,7 @@ import modelo
 import repaso
 import reglas
 import reparto
+import reutilizar
 import soluciones
 import ejemplos
 import notas as notas_md
@@ -167,6 +168,7 @@ class Editor:
         tipo = 'modulo' if bloque is modulo else 'unidad'
         self.nombre, self.nombre_redactor = f'Editor_{tipo}', f'Redactor_{tipo}'
         self.cert, self.modulo, self.bloque, self.programa = cert, modulo, bloque, programa
+        self.prueba = prueba
         marca = f'_{prueba}' if prueba else ''
         self.reparto = {}
         self.ruta = carpeta / f"{bloque['codigo']}_manual{marca}.docx"
@@ -626,6 +628,10 @@ class Editor:
         """Redacta y revisa tema a tema y monta el Word. Las diapositivas se encargan aparte, con el Word ya corregido."""
         temas = temario(self.bloque)
         previo = json.loads(self.borrador.read_text(encoding='utf-8')) if self.borrador.exists() else {}
+        if not previo and not self.ruta.exists() and not self.prueba and not self.programa and not solo_temas and (r := reutilizar.manual(self.cert, self.bloque, temario, self.con_ejercicios)):
+            previo = r[0]
+            print(f"[{self.nombre}] {self.bloque['codigo']} ya está hecho en {r[1]} con el mismo programa oficial: se aprovecha"
+                  + (f", y se redacta solo lo nuevo: {', '.join(r[2])}" if r[2] else ' entero'), flush=True)
         hechos, self.huella = previo.get('temas', {}), previo.get('docx', '')
         self.con_ejercicios |= any(e['tipo'] != 'propuesta' for h in hechos.values() for s in h['subtemas'] for e in s['ejercicios'])  # no se mezclan
         self.hechos, self.temas, a_medias = hechos, temas, previo.get('en_curso', {})
@@ -668,8 +674,10 @@ class Editor:
             if 'repasado' not in h and (not solo_temas or n + 1 in solo_temas):
                 self._repasar(temas, n, h, antes)
                 self._guardar(hechos, temas)
-            if completar and (not solo_temas or n + 1 in solo_temas) and self._completar_hecho(temas, n, h, antes):
-                self._guardar(hechos, temas)
+            if (completar or h.get('por_completar')) and (not solo_temas or n + 1 in solo_temas):
+                cambiado = self._completar_hecho(temas, n, h, antes)
+                if h.pop('por_completar', None) or cambiado:
+                    self._guardar(hechos, temas)
             if propias := [x for x in notas if x['apartado'].split('.')[0] == str(n + 1)]:
                 t0 = time.time()
                 hechas = notas_md.aplicar(f"Certificado «{self.cert['nombre']}», {self.bloque['nombre']}, tema «{temas[n]['titulo']}».", h, temas[n]['titulo'], n, propias)
