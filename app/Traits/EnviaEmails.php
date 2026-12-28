@@ -3,6 +3,7 @@
 namespace App\Traits;
 
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 
@@ -54,50 +55,15 @@ trait EnviaEmails
         }
 
         try {
-            $to = $datos['destinatario_email'];
-            $subject = '=?UTF-8?B?' . base64_encode($asuntoConNombre) . '?=';
-            $plainMessage = $datos['mensaje'] ?? 'Sin mensaje';
-            $replyTo = filter_var($remitente_email, FILTER_VALIDATE_EMAIL) ? $remitente_email : 'info@redfpe.es';
+            $replyTo = filter_var($remitente_email, FILTER_VALIDATE_EMAIL) ? $remitente_email : config('mail.from.address');
 
-            if ($attachmentFile && is_readable($attachmentFile->getRealPath())) {
-                $boundary = '=_NextPart_' . md5((string) microtime(true));
-                $mimeType = $attachmentFile->getMimeType() ?: 'application/octet-stream';
-                $fileContent = chunk_split(base64_encode(file_get_contents($attachmentFile->getRealPath())));
-                $safeFilename = $attachmentName;
-
-                $headers = [
-                    'From: RedFPE <info@redfpe.es>',
-                    'Reply-To: ' . $replyTo,
-                    'MIME-Version: 1.0',
-                    'Content-Type: multipart/mixed; boundary="' . $boundary . '"',
-                ];
-
-                $body = "--{$boundary}\r\n"
-                    . "Content-Type: text/plain; charset=utf-8\r\n"
-                    . "Content-Transfer-Encoding: 8bit\r\n\r\n"
-                    . $plainMessage . "\r\n\r\n"
-                    . "--{$boundary}\r\n"
-                    . "Content-Type: {$mimeType}; name=\"{$safeFilename}\"\r\n"
-                    . "Content-Disposition: attachment; filename=\"{$safeFilename}\"\r\n"
-                    . "Content-Transfer-Encoding: base64\r\n\r\n"
-                    . $fileContent . "\r\n"
-                    . "--{$boundary}--";
-
-                $result = @mail($to, $subject, $body, implode("\r\n", $headers));
-            } else {
-                $headers = [
-                    'From: RedFPE <info@redfpe.es>',
-                    'Reply-To: ' . $replyTo,
-                    'MIME-Version: 1.0',
-                    'Content-Type: text/plain; charset=utf-8',
-                ];
-
-                $result = @mail($to, $subject, $plainMessage, implode("\r\n", $headers));
-            }
-
-            if ($result === false) {
-                throw new \RuntimeException('La función mail() devolvió false.');
-            }
+            // Sale por el correo de la web; al responder, se escribe a quien lo envía.
+            Mail::raw($datos['mensaje'] ?? 'Sin mensaje', function ($m) use ($datos, $asuntoConNombre, $replyTo, $attachmentFile, $attachmentName) {
+                $m->to($datos['destinatario_email'])->subject($asuntoConNombre)->replyTo($replyTo);
+                if ($attachmentFile && is_readable($attachmentFile->getRealPath())) {
+                    $m->attach($attachmentFile->getRealPath(), ['as' => $attachmentName, 'mime' => $attachmentFile->getMimeType() ?: 'application/octet-stream']);
+                }
+            });
 
             return true;
         } catch (\Exception $e) {

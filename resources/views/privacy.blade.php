@@ -183,7 +183,7 @@
                 <div class="d-flex flex-wrap gap-4 small">
                     <div>
                         <span class="text-muted d-block">Correo de privacidad y soporte</span>
-                        <a href="mailto:contacto@redfpe.com" class="fw-semibold">contacto@redfpe.com</a>
+                        <a href="mailto:info@redfpe.es" class="fw-semibold">info@redfpe.es</a>
                     </div>
                     <div>
                         <span class="text-muted d-block">Teléfono de atención</span>

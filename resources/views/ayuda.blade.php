@@ -217,7 +217,7 @@
                             <div>
                                 <h3 class="h6 fw-bold mb-1">Correo electrónico</h3>
                                 <p class="text-muted small mb-2">Atención personalizada con respuesta habitual en menos de 24 horas laborables.</p>
-                                <a href="mailto:contacto@redfpe.com" class="fw-semibold small">contacto@redfpe.com</a>
+                                <a href="mailto:info@redfpe.es" class="fw-semibold small">info@redfpe.es</a>
                             </div>
                         </div>
                     </div>

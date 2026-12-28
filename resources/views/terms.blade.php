@@ -159,9 +159,9 @@
                 </p>
                 <div class="pt-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-3">
                     <div class="small text-muted">
-                        Consultas legales o contractuales: <a href="mailto:contacto@redfpe.com" class="fw-semibold">contacto@redfpe.com</a>
+                        Consultas legales o contractuales: <a href="mailto:info@redfpe.es" class="fw-semibold">info@redfpe.es</a>
                     </div>
-                    <a href="mailto:contacto@redfpe.com" class="btn btn-secondary btn-sm">
+                    <a href="mailto:info@redfpe.es" class="btn btn-secondary btn-sm">
                         <i class="fas fa-envelope"></i>Contactar con soporte legal
                     </a>
                 </div>
