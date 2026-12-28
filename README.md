@@ -8,6 +8,9 @@
 [![Laravel](https://img.shields.io/badge/Laravel-12-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
 [![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://www.php.net)
 [![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white)](https://getbootstrap.com)
+[![Python](https://img.shields.io/badge/Python-3-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org)
+[![Agentes de IA](https://img.shields.io/badge/IA-Agentes_locales-8b5cf6?style=for-the-badge)](#-agentes-de-ia-para-material-didáctico-en-desarrollo)
+[![Ollama](https://img.shields.io/badge/Ollama-Qwen_4-000000?style=for-the-badge&logo=ollama&logoColor=white)](https://ollama.com)
 [![Seguridad](https://img.shields.io/badge/Security-Hardened_&_GDPR-10b981?style=for-the-badge)](https://redfpe.es/privacidad)
 
 ---
@@ -163,6 +166,9 @@ RedFPE está construida sobre **Laravel 12** y **PHP 8.2+**, siguiendo estrictos
   - **Respuestas cerradas**: el modelo no redacta texto; mide el parecido de la pregunta con ejemplos y devuelve una respuesta escrita de antemano, o la rechaza si es ajena a la web.
   - **Consultas al catálogo**: certificados, familias profesionales, módulos, unidades formativas y horas se leen de la base de datos y se muestran en tablas.
   - **Privacidad**: el asistente no consulta datos de alumnos ni de usuarios, no guarda las preguntas y no envía al modelo los mensajes en los que detecta correos, teléfonos o DNI.
+- **Agentes de IA** (en desarrollo, se ejecutan en local): Python 3 y **Ollama** con Qwen 4.
+  - **Lectura y documentos**: `pypdf`, `python-docx` y `python-pptx`.
+  - **Corrector gramatical**: LanguageTool en local, opcional.
 - **Optimización en Producción & SEO**:
   - Compilación y minificación de assets estáticos mediante **Vite**.
   - Caché integral de configuración, rutas, eventos y vistas en servidor (`artisan optimize`).
@@ -174,21 +180,45 @@ RedFPE está construida sobre **Laravel 12** y **PHP 8.2+**, siguiendo estrictos
 
 La carpeta [`agentes/`](agentes) contiene un sistema en Python que prepara el manual de un certificado de profesionalidad a partir de su texto oficial en el BOE. Usa **modelos locales y gratuitos** con [Ollama](https://ollama.com): no envía los textos a ninguna API de IA de pago. Se ejecuta en un PC y **todavía no está conectado a la web**.
 
-| Agente | Qué hace |
-|---|---|
-| **Director** | Busca el certificado en el BOE, extrae contenidos y criterios de evaluación y reparte el trabajo |
-| **Revisor** | Contrasta lo extraído con fuentes oficiales. Sin su visto bueno no se crea nada |
-| **Editor** (de módulo o de unidad) | Reparte los conceptos entre temas, encarga la redacción, monta el `.docx` y dirige la revisión final |
-| **Redactor** | Escribe un solo tema y desaparece, para no arrastrar contexto de los demás |
+```mermaid
+flowchart TD
+    V[Vigilante] -->|lanza y reanuda| D[Director]
+    D --> Z{¿Hay un .zip completo?}
+    Z -->|sí| L[Paquete listo para el docente]
+    Z -->|no| P[Revisor del programa: contrasta el BOE]
+    P --> E[Editor: uno por módulo o unidad]
+    E -->|un tema| R[Redactor]
+    R --> C[Revisor del manual]
+    C -->|falta algo del BOE| R
+    C --> W[Manual en Word con comentarios]
+    W --> B[Visto bueno y .zip]
+    B --> L
+    W -.->|se pide aparte, con el Word ya corregido| T[Presentador]
+    T --> Q[Revisor de diapositivas]
+    Q --> X[Presentación en PowerPoint]
+```
+
+| Agente | Qué hace | ¿Usa el modelo? |
+|---|---|---|
+| **Vigilante** | Lanza el trabajo, comprueba que avanza y lo reanuda si se para | No |
+| **Director** | Mira si ya existe el paquete del certificado. Si no, extrae el programa del BOE y encarga los manuales | No |
+| **Revisor del programa** | Contrasta lo extraído con fuentes oficiales. Al final comprueba que está todo y da el visto bueno | En parte |
+| **Editor** (de módulo o de unidad) | Reparte los conceptos, encarga cada tema, aplica las correcciones y monta el `.docx` | En parte |
+| **Redactor** | Escribe un solo tema y desaparece, para no arrastrar contexto de los demás | Sí |
+| **Revisor del manual** | Comprueba que está lo que pide el BOE y busca errores | Sí |
+| **Presentador** | Convierte cada tema del Word en diapositivas editables | Sí |
+| **Revisor de diapositivas** | Las compara con el manual, corrige lo que se confirma y comenta el resto | Sí |
 
 **Cómo se controla la calidad**
-- **Todo el temario oficial**: los apartados salen directamente del BOE. Después se comprueba que cada epígrafe está desarrollado y que cada criterio de evaluación se explica o se practica. Lo que falte se encarga de nuevo y, si sigue faltando, se avisa en el documento.
-- **Contra las invenciones**: el revisor señala leyes, organismos, cifras o procedimientos dudosos y lo que se sale del tema. No lo borra: deja un comentario.
-- **Ejercicios con solución exacta**: en los de localizar errores, los errores los introduce el programa, no el modelo.
-- **Revisión humana obligatoria**: el manual se abre con un aviso para que el docente revise contenidos y soluciones antes de publicarlo. El solucionario va al final.
+- **Todo el temario oficial**: los apartados salen directamente del BOE. Después se comprueba cada contenido y cada criterio de evaluación. Lo que falte se encarga otra vez y, si sigue faltando, queda un comentario en el documento.
+- **Información comprobada**: el redactor y el revisor reciben fichas con datos contrastados cuando el apartado tiene una.
+- **Una sola revisión**: solo se corrige lo que se confirma como error. Lo dudoso queda en un comentario para el docente.
+- **Reglas fijas, sin modelo**: detectan frases repetidas, porcentajes mal calculados y correcciones que no cambian nada.
+- **Propuestas de actividad**: cada apartado propone actividades, con orientaciones para que el docente las desarrolle según su grupo.
+- **Revisión humana obligatoria**: los manuales y las presentaciones son borradores, llevan un aviso y pueden contener errores.
 
 **Instrucciones y fichas editables, sin tocar código**
-- `agentes/instrucciones/*.md`: cómo trabajan el redactor y el revisor. Hay que conservar los huecos entre llaves, como `{contexto}`.
+- `agentes/instrucciones/*.md`: cómo trabajan el redactor, los revisores y el presentador. Hay que conservar los huecos entre llaves, como `{contexto}`.
 - `agentes/fichas/*.md`: datos comprobados que mandan sobre lo que el modelo recuerda. La cabecera indica en qué apartados se usa cada una.
 
 **Puesta en marcha** (Windows, Python 3 y Ollama)
@@ -202,14 +232,20 @@ ollama pull qwen4:35b-a3b
 # Programa oficial y carpetas de un certificado
 .venv\Scripts\python director.py ADGG0508
 
+# Certificado completo, con el vigilante. Si se interrumpe, la misma orden sigue por donde iba
+.venv\Scripts\python vigilante.py ADGG0508 --manuales
+
 # Manual de un módulo, o solo un tema en un documento de prueba
-.venv\Scripts\python director.py ADGG0508 --manuales --solo MF0973_1
-.venv\Scripts\python director.py ADGG0508 --manuales --solo MF0973_1 --temas 5 --prueba
+.venv\Scripts\python vigilante.py ADGG0508 --manuales --solo MF0973_1
+.venv\Scripts\python vigilante.py ADGG0508 --manuales --solo MF0973_1 --temas 5 --prueba
+
+# Presentación de un módulo, con el Word ya corregido
+.venv\Scripts\python vigilante.py ADGG0508 --diapositivas --solo MF0973_1
 ```
 
 El modelo ocupa unos 36 GB entre memoria RAM y gráfica. Se puede cambiar con las variables `AGENTES_MODELO`, `AGENTES_BUSCADOR` y `AGENTES_REVISOR`. El corrector gramatical es opcional: [LanguageTool](https://languagetool.org) y un Java portátil, descomprimidos en `agentes/herramientas/languagetool` y `agentes/herramientas/java`.
 
-**Limitaciones actuales**: solo se ha probado a fondo con un tema del módulo MF0973_1; algunos decretos del BOE están publicados como imagen y no se pueden leer; y faltan el PDF, las presentaciones y el botón en la web.
+**Limitaciones actuales**: solo se ha probado a fondo con el módulo MF0973_1; un tema tarda alrededor de una hora en un PC con gráfica de 8 GB; muchos apartados de otros módulos aún no tienen ficha con datos comprobados; algunos decretos del BOE están publicados como imagen y no se pueden leer; y faltan el envío por correo y el botón en la web.
 
 ---
 
