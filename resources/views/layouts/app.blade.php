@@ -325,7 +325,7 @@
                         <ul class="rf-footer-list">
                             <li class="rf-footer-contact-item">
                                 <i class="fas fa-envelope" aria-hidden="true"></i>
-                                <a href="mailto:info@redfpe.com">info@redfpe.com</a>
+                                <a href="mailto:info@redfpe.es">info@redfpe.es</a>
                             </li>
                             <li class="rf-footer-contact-item">
                                 <i class="fas fa-phone" aria-hidden="true"></i>
