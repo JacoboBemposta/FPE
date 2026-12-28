@@ -65,10 +65,12 @@ class Vigilante:
         avance = self._avance()
         if avance != self.contado[0]:
             try:
+                import carpetas
                 import editor
                 codigo = self.argumentos[0].upper()
-                solo = [x for x in self.argumentos if re.fullmatch(r'(?:MF|UF)\w+', x)]
+                solo = [x.upper() for x in self.argumentos if re.fullmatch(r'(?:MF|UF)\w+', x, re.I)]
                 cert = json.loads((DATOS / 'certificados' / f'{codigo}.json').read_text(encoding='utf-8'))
+                solo = carpetas.elegir(cert['modulos'], solo)
                 bloques = [b for m in cert['modulos'] for b in (m['unidades'] or [m]) if not b['codigo'].startswith('MP') and (not solo or b['codigo'] in solo)]
                 hechos = 0
                 for b in bloques:
@@ -173,7 +175,7 @@ class Vigilante:
                 self.estado('terminado')
                 return 0
             causa, nuevo = self._causa(codigo, colgado), self._avance()
-            if codigo == 2 and 'error:' in causa or 'El código debe tener' in causa or 'SIN visto bueno' in causa:
+            if codigo == 2 and 'error:' in causa or 'El código debe tener' in causa or 'SIN visto bueno' in causa or 'no está en el programa oficial' in causa:
                 return self._rendirse(causa)  # la orden está mal o faltan datos oficiales: repetir no sirve
             if 'ciérralo en Word' in causa:
                 self.incidencia(f'un archivo está abierto y no se puede guardar; se vuelve a probar en {ESPERA * 6:.0f} segundos. {causa}')

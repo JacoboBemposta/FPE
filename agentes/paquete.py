@@ -1,4 +1,4 @@
-"""Paquete del certificado: un .zip con todos los .docx, listo para enviar al docente.
+"""Paquete del certificado, o de una parte: un .zip con sus .docx, listo para enviar al docente.
 
 Solo se crea con el visto bueno del Revisor del programa. Si ya existe y está completo, no hay que generar nada.
 """
@@ -11,8 +11,9 @@ import boe
 import revisor
 
 
-def ruta(raiz):
-    return raiz / f'{raiz.name}.zip'
+def ruta(raiz, parte=''):
+    """El del certificado entero o, si se pidió solo un módulo o unidad, ADGG0508_UF0510.zip."""
+    return raiz / (f"{raiz.name.split('_')[0]}_{parte}.zip" if parte else f'{raiz.name}.zip')
 
 
 def _archivos(destinos, raiz):
@@ -38,11 +39,11 @@ def _comprimir(zip_, archivos):
     os.replace(provisional, zip_)  # nunca queda un .zip a medias
 
 
-def listo(codigo, raiz, destinos):
-    """¿Hay un .zip completo? Es lo primero que mira el Director cuando se pide un certificado."""
-    z = ruta(raiz)
+def listo(codigo, raiz, destinos, parte=''):
+    """¿Hay un .zip completo? Es lo primero que mira el Director cuando se pide un certificado, un módulo o una unidad."""
+    z = ruta(raiz, parte)
     if not z.exists():
-        print('[director] No hay paquete .zip de este certificado: se generan los manuales.', flush=True)
+        print(f'[director] No hay paquete .zip de {parte or codigo}: se generan los manuales que falten.', flush=True)
         return False
     if faltan := revisor.comprobar_paquete(z, destinos):
         print(f'[revisor] Al paquete {z.name} le falta: ' + '; '.join(faltan), flush=True)
@@ -58,10 +59,10 @@ def listo(codigo, raiz, destinos):
     return True
 
 
-def cerrar(codigo, raiz, destinos):
+def cerrar(codigo, raiz, destinos, parte=''):
     """Al terminar los manuales: visto bueno del Revisor y .zip en la carpeta del certificado."""
     faltan, avisos = revisor.visto_bueno(codigo, destinos)
-    informe = boe.DATOS / 'informes' / f'{codigo}_visto_bueno.json'
+    informe = boe.DATOS / 'informes' / f"{codigo}_{parte + '_' if parte else ''}visto_bueno.json"
     informe.parent.mkdir(parents=True, exist_ok=True)
     informe.write_text(json.dumps({'fecha': time.strftime('%Y-%m-%d %H:%M:%S'), 'visto_bueno': not faltan, 'falta': faltan, 'avisos': avisos}, ensure_ascii=False, indent=1), encoding='utf-8')
     for a in avisos:
@@ -69,7 +70,7 @@ def cerrar(codigo, raiz, destinos):
     if faltan:
         print('[revisor] Sin visto bueno, no se crea el .zip. Falta: ' + '; '.join(faltan), flush=True)
         return None
-    z = ruta(raiz)
+    z = ruta(raiz, parte)
     _comprimir(z, _archivos(destinos, raiz))
     if mal := revisor.comprobar_paquete(z, destinos):
         z.unlink()

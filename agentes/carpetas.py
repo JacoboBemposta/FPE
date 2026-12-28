@@ -20,3 +20,20 @@ def crear(cert, raiz):
     for _, _, d in destinos:
         d.mkdir(parents=True, exist_ok=True)
     return destinos
+
+
+def elegir(modulos, solo):
+    """Códigos de los bloques que abarca lo pedido: un módulo incluye todas sus unidades. ValueError si algo no es del certificado."""
+    todos = {b['codigo']: [b['codigo'], *(u['codigo'] for u in b.get('unidades') or [])] for m in modulos for b in (m, *m['unidades'])}
+    elegidos = []
+    for pedido in solo:
+        suyo = todos.get(pedido) or next((v for k, v in todos.items() if k.startswith(pedido + '_')), None)
+        if not suyo:
+            raise ValueError(f"{pedido} no está en el programa oficial. Sus módulos y unidades son: {', '.join(todos)}")
+        elegidos += [c for c in suyo if c not in elegidos]
+    return elegidos
+
+
+def parte(destinos, codigos):
+    """Los destinos de esos códigos, más el módulo al que pertenece cada unidad: su programa va en el paquete."""
+    return [(m, b, d) for m, b, d in destinos if b['codigo'] in codigos or (b is m and any(u['codigo'] in codigos for u in m['unidades']))]

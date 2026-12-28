@@ -1,5 +1,5 @@
 {{-- Solo para el administrador: pide a los agentes el material de un certificado --}}
-<form id="rf-generador" class="mt-3" data-cursos="{{ route('admin.familias.cursos', ['familia' => '__ID__']) }}" data-enviar="{{ route('admin.solicitudes-material.store') }}">
+<form id="rf-generador" class="mt-3" data-cursos="{{ route('admin.familias.cursos', ['familia' => '__ID__']) }}" data-partes="{{ route('admin.solicitudes-material.partes', ['curso' => '__ID__']) }}" data-enviar="{{ route('admin.solicitudes-material.store') }}">
     <div class="d-flex flex-wrap gap-2 mb-3">
         <button type="submit" name="tipo" value="material" class="btn btn-primary btn-sm" disabled>
             <i class="fas fa-book me-1" aria-hidden="true"></i>Generar material didáctico
@@ -19,6 +19,10 @@
         <label for="rf-gen-curso" class="form-label small mb-1">Certificado de Profesionalidad</label>
         <select id="rf-gen-curso" class="form-select form-select-sm pe-5 text-truncate"></select>
     </div>
+    <div id="rf-gen-partes" class="mt-2" hidden>
+        <label for="rf-gen-parte" class="form-label small mb-1">Qué quieres generar</label>
+        <select id="rf-gen-parte" class="form-select form-select-sm pe-5 text-truncate"></select>
+    </div>
     <p id="rf-gen-aviso" class="small mt-2 mb-0" role="status"></p>
     <ul id="rf-gen-lista" class="list-unstyled small mt-3 mb-0" aria-label="Últimas solicitudes"></ul>
 </form>
@@ -30,9 +34,11 @@
     const familia = document.getElementById('rf-gen-familia');
     const caja = document.getElementById('rf-gen-certificados');
     const curso = document.getElementById('rf-gen-curso');
+    const cajaPartes = document.getElementById('rf-gen-partes');
+    const parte = document.getElementById('rf-gen-parte');
     const aviso = document.getElementById('rf-gen-aviso');
     const botones = form.querySelectorAll('button');
-    const activar = () => botones.forEach(b => b.disabled = !curso.value);
+    const activar = () => botones.forEach(b => b.disabled = !curso.value || !parte.value);
     const avisar = (texto, error = false) => {
         aviso.textContent = texto;
         aviso.classList.toggle('text-danger', error);
@@ -51,7 +57,7 @@
                 fila.className = 'd-flex align-items-center justify-content-between gap-2';
                 const que = document.createElement('span');
                 que.className = 'fw-semibold';
-                que.textContent = `${s.codigo} · ${s.tipo}`;
+                que.textContent = `${s.codigo} · ${s.parte ?? 'Completo'} · ${s.tipo}`;
                 const estado = document.createElement('span');
                 estado.className = `rf-status-badge rf-status-${colores[s.estado] ?? 'neutral'}`;
                 estado.textContent = s.rotulo;
@@ -79,7 +85,9 @@
     familia.addEventListener('change', async () => {
         const id = familia.value;
         caja.hidden = true;
+        cajaPartes.hidden = true;
         curso.replaceChildren();
+        parte.replaceChildren();
         activar();
         avisar(id ? 'Cargando certificados…' : '');
         if (!id) return;
@@ -97,18 +105,43 @@
         }
     });
 
-    curso.addEventListener('change', () => { activar(); avisar(''); });
+    curso.addEventListener('change', async () => {
+        const id = curso.value;
+        cajaPartes.hidden = true;
+        parte.replaceChildren();
+        activar();
+        avisar(id ? 'Cargando módulos…' : '');
+        if (!id) return;
+        try {
+            const r = await fetch(form.dataset.partes.replace('__ID__', id), { headers: { Accept: 'application/json' } });
+            if (!r.ok) throw new Error();
+            const modulos = await r.json();
+            if (curso.value !== id) return; // ya se ha elegido otro certificado
+            const opcion = (b, tipo, sangria = '') => new Option(`${sangria}${tipo} ${b.codigo} · ${b.nombre}${b.horas ? ` (${b.horas} h)` : ''}`, b.codigo);
+            parte.replaceChildren(
+                new Option('Selecciona qué generar', ''),
+                new Option('Certificado completo (lo que más tarda)', 'todo'),
+                ...modulos.flatMap(m => [opcion(m, 'Módulo'), ...m.unidades.map(u => opcion(u, 'Unidad', '\u00a0\u00a0\u00a0\u00a0'))]),
+            );
+            cajaPartes.hidden = false;
+            avisar('');
+        } catch {
+            if (curso.value === id) avisar('No se han podido cargar los módulos. Vuelve a elegir el certificado.', true);
+        }
+    });
+
+    parte.addEventListener('change', () => { activar(); avisar(''); });
 
     form.addEventListener('submit', async e => {
         e.preventDefault();
-        if (!curso.value || !e.submitter) return;
+        if (!curso.value || !parte.value || !e.submitter) return;
         botones.forEach(b => b.disabled = true);
         avisar('Enviando…');
         try {
             const r = await fetch(form.dataset.enviar, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
-                body: JSON.stringify({ curso_id: curso.value, tipo: e.submitter.value }),
+                body: JSON.stringify({ curso_id: curso.value, parte: parte.value === 'todo' ? null : parte.value, tipo: e.submitter.value }),
             });
             if (!r.ok) throw new Error();
             avisar((await r.json()).mensaje);
