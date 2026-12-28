@@ -615,6 +615,10 @@
         @include('partials.chatbot')
     @endif
 
+    @if(($medicion = config('services.cloudflare_analytics.token')) && request()->routeIs(config('services.cloudflare_analytics.paginas')))
+        <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='@json(['token' => $medicion])'></script>
+    @endif
+
     @yield('scripts')
     @stack('scripts')
 </body>

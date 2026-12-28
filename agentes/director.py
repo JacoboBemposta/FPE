@@ -15,6 +15,7 @@ import boe
 import carpetas
 import documento
 import editor
+import estadisticas
 import estructura
 import notas
 import paquete
@@ -104,6 +105,8 @@ def delegar_manuales(cert, raiz, solo=None, temas=None, programa='', rehacer=(),
             continue
         e = editor.Editor(cert, modulo, b, carpeta, programa, prueba, ejercicios)
         e.editar(temas, rehacer, notas, completar)
+        if not prueba:
+            estadisticas.publicar(cert, modulo, b, carpeta)
 
 
 def delegar_diapositivas(cert, raiz, solo=None, temas=None, prueba=''):

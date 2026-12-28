@@ -3,677 +3,169 @@
 @section('title', 'Panel de Estadísticas — Administración')
 
 @section('content')
-<div class="container rf-workspace">
+@php
+    $n = fn ($v) => number_format($v, 0, ',', '.');
+    $euros = fn ($v) => number_format($v, 2, ',', '.') . ' €';
+    $mes = fn ($m) => \Illuminate\Support\Str::ucfirst(\Carbon\Carbon::parse($m . '-01')->locale('es')->translatedFormat('F Y'));
+    $roles = ['academia' => 'Academias', 'profesor' => 'Docentes', 'alumno' => 'Alumnos', 'admin' => 'Administración'];
+    $contextos = ['academia_a_docente' => 'De academia a docente', 'profesor_a_academia' => 'De docente a academia', 'docente_a_academia' => 'De docente a academia', 'alumno_a_academia' => 'De alumno a academia', 'registro' => 'Registro', 'notificacion' => 'Notificación', 'comunicado' => 'Comunicado'];
+    $nombreContexto = fn ($c) => $contextos[$c] ?? \Illuminate\Support\Str::ucfirst(str_replace('_', ' ', (string) $c));
+    $estados = ['sent' => ['Enviado', 'success'], 'enviado' => ['Enviado', 'success'], 'failed' => ['Fallido', 'danger'], 'error' => ['Fallido', 'danger']];
+    $estado = fn ($e) => $estados[$e] ?? [\Illuminate\Support\Str::ucfirst((string) $e), 'warning'];
+    $porMeses = fn ($serie) => $serie->map(fn ($total, $m) => ['nombre' => $mes($m), 'total' => $total])->reverse()->values()->all();
+@endphp
+<style>
+    .st-seccion { margin-bottom: 3rem; scroll-margin-top: 90px; }
+    .st-cabecera { font-size: 1.15rem; font-weight: 700; margin-bottom: 1rem; }
+    .st-titulo { font-size: 0.92rem; font-weight: 600; margin-bottom: 1rem; }
+    .st-panel { padding: 1.25rem; }
+    .st-fila { font-size: 0.86rem; }
+    .st-fila + .st-fila { margin-top: 0.7rem; }
+    .st-barra { height: 6px; margin-top: 0.3rem; background: var(--rf-bg-subtle); border-radius: 3px; }
+    .st-barra span { display: block; height: 100%; background: var(--rf-accent); border-radius: 0 3px 3px 0; }
+    .st-grafico { position: relative; padding-top: 1.1rem; }
+    .st-techo { position: absolute; top: 0; left: 0; font-size: 0.72rem; color: var(--rf-ink-muted); }
+    .st-columnas { display: flex; gap: 2px; height: 180px; border-top: 1px solid var(--rf-border); border-bottom: 1px solid var(--rf-border-strong); }
+    .st-dia { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; outline: none; }
+    .st-columna { width: 100%; max-width: 24px; background: var(--rf-accent); border-radius: 4px 4px 0 0; }
+    .st-dia:hover, .st-dia:focus-visible { background: var(--rf-accent-soft); }
+    .st-dia:hover .st-columna, .st-dia:focus-visible .st-columna { background: var(--rf-brand); }
+    .st-detalle { display: none; position: absolute; z-index: 5; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); padding: 0.45rem 0.65rem; font-size: 0.75rem; line-height: 1.45; white-space: nowrap; color: var(--rf-ink-secondary); background: var(--rf-bg-surface); border: 1px solid var(--rf-border-strong); border-radius: var(--rf-radius-sm); box-shadow: var(--rf-shadow-md); pointer-events: none; }
+    .st-izq .st-detalle { left: 0; transform: none; }
+    .st-der .st-detalle { left: auto; right: 0; transform: none; }
+    .st-dia:hover .st-detalle, .st-dia:focus-visible .st-detalle { display: block; }
+    #st-manuales .form-select { padding-right: 2.5rem; text-overflow: ellipsis; }
+    #registro-correos { scroll-margin-top: 90px; }
+    .st-eje { display: flex; justify-content: space-between; margin-top: 0.35rem; font-size: 0.72rem; color: var(--rf-ink-muted); }
+</style>
+<div class="container rf-workspace px-3">
 
-    <!-- Cabecera -->
     <div class="rf-page-header">
         <div>
             <span class="rf-eyebrow"><span class="rf-eyebrow-dot"></span>Analítica de Plataforma</span>
             <h1 class="rf-page-title">Panel de Estadísticas</h1>
-            <p class="rf-page-subtitle">Métricas globales de usuarios, suscripciones e historial de comunicaciones.</p>
+            <p class="rf-page-subtitle">Visitas, usuarios, material, suscripciones y correos.</p>
         </div>
         <div class="rf-toolbar-actions">
-            <a href="{{ route('admin.stripe.sync') }}" class="btn btn-outline-primary btn-sm">
-                <i class="fas fa-rotate"></i>Stripe Sync
-            </a>
-            <a href="{{ route('admin.panel') }}" class="btn btn-secondary btn-sm">
-                <i class="fas fa-arrow-left"></i>Panel Admin
-            </a>
+            <a href="{{ route('admin.stripe.sync') }}" class="btn btn-outline-primary btn-sm"><i class="fas fa-rotate"></i>Stripe Sync</a>
+            <a href="{{ route('admin.panel') }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i>Panel Admin</a>
         </div>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- 1. ESTADÍSTICAS DE USUARIOS                               -->
-    <!-- ========================================================= -->
-    <div class="mb-5">
-        <div class="d-flex align-items-center justify-content-between mb-3">
-            <h2 class="h6 fw-bold text-uppercase text-muted mb-0" style="letter-spacing: 0.05em;">1. Comunidad de usuarios</h2>
+    <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Secciones">
+        @foreach(['visitas' => 'Visitas', 'usuarios' => 'Usuarios', 'material' => 'Material', 'suscripciones' => 'Suscripciones', 'correos' => 'Correos'] as $ancla => $rotulo)
+            <a href="#{{ $ancla }}" class="btn btn-secondary btn-sm">{{ $rotulo }}</a>
+        @endforeach
+    </nav>
+
+    @include('admin.partials.visitas')
+
+    <section id="usuarios" class="st-seccion">
+        <h2 class="st-cabecera">Usuarios</h2>
+        <div class="row g-3 mb-3">
+            @foreach(['Total' => 'total_usuarios', 'Activos' => 'usuarios_activos', 'Inactivos' => 'usuarios_inactivos'] as $rotulo => $clave)
+                <div class="col-4"><div class="rf-kpi-card"><div class="rf-kpi-label">{{ $rotulo }}</div><div class="rf-kpi-value">{{ $n($userStats[$clave]) }}</div></div></div>
+            @endforeach
+        </div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                @include('admin.partials.ranking', ['titulo' => 'Por perfil', 'filas' => $usuariosPorRol->sortByDesc('total')->map(fn ($r) => ['nombre' => $roles[$r->rol] ?? 'Sin perfil elegido', 'total' => $r->total, 'texto' => $n($r->total) . ' · ' . number_format($r->total / max(1, $userStats['total_usuarios']) * 100, 0) . ' %'])->values()->all()])
+            </div>
+            <div class="col-md-6">@include('admin.partials.ranking', ['titulo' => 'Altas por mes', 'filas' => $porMeses($evolucionUsuarios)])</div>
+        </div>
+    </section>
+
+    <section id="material" class="st-seccion">
+        <h2 class="st-cabecera">Material didáctico solicitado</h2>
+        <div class="row g-3">
+            @foreach(['terminada' => 'Terminadas', 'en_curso' => 'En curso', 'pendiente' => 'Pendientes', 'error' => 'Con fallo'] as $clave => $rotulo)
+                <div class="col-lg-3 col-6"><div class="rf-kpi-card"><div class="rf-kpi-label">{{ $rotulo }}</div><div class="rf-kpi-value">{{ $n($material[$clave] ?? 0) }}</div></div></div>
+            @endforeach
+        </div>
+        @include('admin.partials.manuales')
+    </section>
+
+    <section id="suscripciones" class="st-seccion">
+        <h2 class="st-cabecera">Suscripciones e ingresos</h2>
+        @if(! $subscriptionStats['total_suscripciones'] && ! $subscriptionStats['ingresos_totales'])
+            <div class="rf-panel st-panel"><p class="small text-muted mb-0">Todavía no hay suscripciones ni pagos registrados.</p></div>
+        @else
+            <div class="row g-3 mb-3">
+                @foreach(['Activas' => $n($subscriptionStats['suscripciones_activas']), 'Vencen en 7 días' => $n($subscriptionStats['suscripciones_por_vencer']), 'Ingresos del mes' => $euros($subscriptionStats['ingresos_mes_actual']), 'Ingresos del año' => $euros($subscriptionStats['ingresos_anio_actual'])] as $rotulo => $valor)
+                    <div class="col-lg-3 col-6"><div class="rf-kpi-card"><div class="rf-kpi-label">{{ $rotulo }}</div><div class="rf-kpi-value">{{ $valor }}</div></div></div>
+                @endforeach
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6">@include('admin.partials.ranking', ['titulo' => 'Suscripciones por plan', 'filas' => $suscripcionesPorPlan->map(fn ($p) => ['nombre' => $p->plan, 'total' => $p->total])->all()])</div>
+                <div class="col-md-6">@include('admin.partials.ranking', ['titulo' => 'Ingresos por perfil', 'filas' => $ingresosPorTipo->map(fn ($t) => ['nombre' => $t->tipo === 'academia' ? 'Academias' : 'Docentes', 'total' => $t->total_ingresos, 'texto' => $euros($t->total_ingresos)])->all()])</div>
+                <div class="col-md-6">@include('admin.partials.ranking', ['titulo' => 'Ingresos por mes', 'filas' => $ingresosMensuales->map(fn ($i) => ['nombre' => $mes(sprintf('%d-%02d', $i->year, $i->month)), 'total' => $i->total, 'texto' => $euros($i->total)])->all()])</div>
+                <div class="col-md-6">@include('admin.partials.ranking', ['titulo' => 'Principales suscriptores', 'filas' => $topSuscriptores->map(fn ($u) => ['nombre' => $u->name, 'total' => $u->total_pagado, 'texto' => $euros($u->total_pagado)])->all()])</div>
+            </div>
+        @endif
+    </section>
+
+    <section id="correos" class="st-seccion">
+        <h2 class="st-cabecera">Correos enviados</h2>
+        <div class="row g-3 mb-3">
+            @foreach(['Total' => 'total', 'Hoy' => 'enviados_hoy', 'Últimos 7 días' => 'enviados_semana', 'Último mes' => 'enviados_mes'] as $rotulo => $clave)
+                <div class="col-lg-3 col-6"><div class="rf-kpi-card"><div class="rf-kpi-label">{{ $rotulo }}</div><div class="rf-kpi-value">{{ $n($stats[$clave]) }}</div></div></div>
+            @endforeach
+        </div>
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">@include('admin.partials.ranking', ['titulo' => 'Por motivo', 'filas' => $porContexto->map(fn ($c) => ['nombre' => $nombreContexto($c->contexto), 'total' => $c->total] + ($c->contexto ? ['enlace' => route('admin.stats.contexto', $c->contexto)] : []))->all()])</div>
+            <div class="col-md-4">@include('admin.partials.ranking', ['titulo' => 'Por mes', 'filas' => $porMeses($evolucion)])</div>
+            <div class="col-md-4">@include('admin.partials.ranking', ['titulo' => 'Por resultado', 'filas' => $porEstado->map(fn ($e) => ['nombre' => $estado($e->status)[0], 'total' => $e->total])->all()])</div>
         </div>
 
-        <div class="row g-3 mb-4">
-            <div class="col-xl-2 col-md-4 col-6">
-                <div class="rf-kpi-card">
-                    <div class="rf-kpi-label">Total usuarios</div>
-                    <div class="rf-kpi-value">{{ number_format($userStats['total_usuarios']) }}</div>
-                </div>
-            </div>
-            <div class="col-xl-2 col-md-4 col-6">
-                <div class="rf-kpi-card">
-                    <div class="rf-kpi-label">Academias</div>
-                    <div class="rf-kpi-value">{{ number_format($userStats['total_academias']) }}</div>
-                </div>
-            </div>
-            <div class="col-xl-2 col-md-4 col-6">
-                <div class="rf-kpi-card">
-                    <div class="rf-kpi-label">Docentes</div>
-                    <div class="rf-kpi-value">{{ number_format($userStats['total_profesores']) }}</div>
-                </div>
-            </div>
-            <div class="col-xl-2 col-md-4 col-6">
-                <div class="rf-kpi-card">
-                    <div class="rf-kpi-label">Alumnos</div>
-                    <div class="rf-kpi-value">{{ number_format($userStats['total_alumnos']) }}</div>
-                </div>
-            </div>
-            <div class="col-xl-2 col-md-4 col-6">
-                <div class="rf-kpi-card">
-                    <div class="rf-kpi-label">Activos</div>
-                    <div class="rf-kpi-value" style="color: var(--rf-success);">{{ number_format($userStats['usuarios_activos']) }}</div>
-                </div>
-            </div>
-            <div class="col-xl-2 col-md-4 col-6">
-                <div class="rf-kpi-card">
-                    <div class="rf-kpi-label">Inactivos</div>
-                    <div class="rf-kpi-value text-muted">{{ number_format($userStats['usuarios_inactivos']) }}</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="row g-4">
-            <div class="col-lg-6">
-                <div class="rf-table-card h-100">
-                    <div class="rf-table-meta">
-                        <span class="fw-semibold text-dark">Distribución por rol</span>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table rf-table">
-                            <thead>
-                                <tr>
-                                    <th>Rol</th>
-                                    <th>Usuarios</th>
-                                    <th>Cuota</th>
-                                    <th style="width: 35%;">Proporción</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @php $totalUsers = $userStats['total_usuarios']; @endphp
-                                @foreach($usuariosPorRol as $rol)
-                                    @php
-                                        $porcentaje = $totalUsers > 0 ? ($rol->total / $totalUsers) * 100 : 0;
-                                        $rolNombre = match($rol->rol) {
-                                            'academia' => 'Academia',
-                                            'profesor' => 'Docente',
-                                            'alumno'   => 'Alumno',
-                                            default    => $rol->rol ?: 'Sin rol'
-                                        };
-                                    @endphp
-                                    <tr>
-                                        <td><span class="rf-status-badge rf-status-neutral">{{ $rolNombre }}</span></td>
-                                        <td class="fw-semibold rf-tabular">{{ number_format($rol->total) }}</td>
-                                        <td class="text-muted rf-tabular">{{ number_format($porcentaje, 1) }}%</td>
-                                        <td>
-                                            <div class="progress" style="height: 8px; background-color: var(--rf-bg-subtle);">
-                                                <div class="progress-bar" role="progressbar" style="width: {{ $porcentaje }}%; background-color: var(--rf-brand);" aria-valuenow="{{ $porcentaje }}" aria-valuemin="0" aria-valuemax="100"></div>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                            <tfoot>
-                                <tr style="background-color: var(--rf-bg-subtle);">
-                                    <th class="py-2 px-3 small">Total</th>
-                                    <th class="py-2 px-3 small rf-tabular">{{ number_format($totalUsers) }}</th>
-                                    <th class="py-2 px-3 small">100%</th>
-                                    <th></th>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-6">
-                <div class="rf-table-card h-100">
-                    <div class="rf-table-meta">
-                        <span class="fw-semibold text-dark">Altas de usuarios (últimos 6 meses)</span>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table rf-table">
-                            <thead>
-                                <tr>
-                                    <th>Mes</th>
-                                    <th>Nuevas altas</th>
-                                    <th style="width: 45%;">Tendencia</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @php $maxUsuarios = $evolucionUsuarios->max('total'); @endphp
-                                @foreach($evolucionUsuarios as $item)
-                                    @php $width = $maxUsuarios > 0 ? ($item->total / $maxUsuarios) * 100 : 0; @endphp
-                                    <tr>
-                                        <td class="rf-mono small">{{ \Carbon\Carbon::parse($item->mes . '-01')->format('M Y') }}</td>
-                                        <td class="fw-semibold rf-tabular">{{ $item->total }}</td>
-                                        <td>
-                                            <div class="progress" style="height: 8px; background-color: var(--rf-bg-subtle);">
-                                                <div class="progress-bar" role="progressbar" style="width: {{ $width }}%; background-color: var(--rf-accent);" aria-valuenow="{{ $item->total }}" aria-valuemin="0" aria-valuemax="{{ $maxUsuarios }}"></div>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========================================================= -->
-    <!-- 2. ESTADÍSTICAS DE SUSCRIPCIONES                          -->
-    <!-- ========================================================= -->
-    <div class="mb-5">
-        <h2 class="h6 fw-bold text-uppercase text-muted mb-3" style="letter-spacing: 0.05em;">2. Suscripciones e ingresos</h2>
-
-        <div class="row g-3 mb-4">
-            <div class="col-xl-3 col-md-6">
-                <div class="rf-kpi-card">
-                    <div class="rf-kpi-label">Suscripciones activas</div>
-                    <div class="rf-kpi-value">{{ $subscriptionStats['suscripciones_activas'] ?? 0 }}</div>
-                </div>
-            </div>
-            <div class="col-xl-3 col-md-6">
-                <div class="rf-kpi-card">
-                    <div class="rf-kpi-label">Ingresos mes actual</div>
-                    <div class="rf-kpi-value">{{ number_format($subscriptionStats['ingresos_mes_actual'] ?? 0, 2) }} €</div>
-                </div>
-            </div>
-            <div class="col-xl-3 col-md-6">
-                <div class="rf-kpi-card">
-                    <div class="rf-kpi-label">Ingresos año actual</div>
-                    <div class="rf-kpi-value">{{ number_format($subscriptionStats['ingresos_anio_actual'] ?? 0, 2) }} €</div>
-                </div>
-            </div>
-            <div class="col-xl-3 col-md-6">
-                <div class="rf-kpi-card">
-                    <div class="rf-kpi-label">Vencen en 7 días</div>
-                    <div class="rf-kpi-value" style="color: var(--rf-warning);">{{ $subscriptionStats['suscripciones_por_vencer'] ?? 0 }}</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="row g-4 mb-4">
-            <div class="col-lg-6">
-                <div class="rf-table-card h-100">
-                    <div class="rf-table-meta">
-                        <span class="fw-semibold text-dark">Ingresos por perfil</span>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table rf-table">
-                            <thead>
-                                <tr>
-                                    <th>Perfil</th>
-                                    <th>Suscripciones</th>
-                                    <th class="text-end">Ingresos</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @if($ingresosPorTipo && $ingresosPorTipo->count() > 0)
-                                    @foreach($ingresosPorTipo as $tipo)
-                                        <tr>
-                                            <td>
-                                                <span class="rf-status-badge rf-status-neutral">
-                                                    {{ $tipo->tipo == 'academia' ? 'Academias' : 'Docentes' }}
-                                                </span>
-                                            </td>
-                                            <td class="rf-tabular">{{ $tipo->total_suscripciones ?? 0 }}</td>
-                                            <td class="text-end fw-semibold rf-tabular">{{ number_format($tipo->total_ingresos ?? 0, 2) }} €</td>
-                                        </tr>
-                                    @endforeach
-                                @else
-                                    <tr>
-                                        <td colspan="3" class="text-center text-muted py-4">Sin datos de suscripción registrados</td>
-                                    </tr>
-                                @endif
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-6">
-                <div class="rf-table-card h-100">
-                    <div class="rf-table-meta">
-                        <span class="fw-semibold text-dark">Suscripciones por plan</span>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table rf-table">
-                            <thead>
-                                <tr>
-                                    <th>Plan</th>
-                                    <th>Cantidad</th>
-                                    <th style="width: 45%;">Cuota</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @php $totalSuscripciones = $subscriptionStats['total_suscripciones'] ?? 0; @endphp
-                                @if($suscripcionesPorPlan && $suscripcionesPorPlan->count() > 0)
-                                    @foreach($suscripcionesPorPlan as $plan)
-                                        @php $porcentaje = $totalSuscripciones > 0 ? ($plan->total / $totalSuscripciones) * 100 : 0; @endphp
-                                        <tr>
-                                            <td class="fw-medium">{{ $plan->plan }}</td>
-                                            <td class="rf-tabular">{{ $plan->total }}</td>
-                                            <td>
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <div class="progress flex-grow-1" style="height: 8px; background-color: var(--rf-bg-subtle);">
-                                                        <div class="progress-bar" role="progressbar" style="width: {{ $porcentaje }}%; background-color: var(--rf-brand);"></div>
-                                                    </div>
-                                                    <span class="small text-muted rf-tabular">{{ number_format($porcentaje, 1) }}%</span>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                @else
-                                    <tr>
-                                        <td colspan="3" class="text-center text-muted py-4">Sin planes activos registrados</td>
-                                    </tr>
-                                @endif
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="row g-4">
-            <div class="col-lg-6">
-                <div class="rf-table-card h-100">
-                    <div class="rf-table-meta">
-                        <span class="fw-semibold text-dark">Principales suscriptores (Top 10)</span>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table rf-table">
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>Usuario</th>
-                                    <th>Rol</th>
-                                    <th class="text-end">Total abonado</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @if($topSuscriptores && $topSuscriptores->count() > 0)
-                                    @foreach($topSuscriptores as $index => $suscriptor)
-                                        <tr>
-                                            <td class="rf-mono small text-muted">{{ $index + 1 }}</td>
-                                            <td class="fw-medium">{{ $suscriptor->name }}</td>
-                                            <td>
-                                                <span class="rf-status-badge rf-status-neutral">
-                                                    {{ $suscriptor->rol == 'academia' ? 'Academia' : 'Docente' }}
-                                                </span>
-                                            </td>
-                                            <td class="text-end fw-semibold rf-tabular">{{ number_format($suscriptor->total_pagado, 2) }} €</td>
-                                        </tr>
-                                    @endforeach
-                                @else
-                                    <tr>
-                                        <td colspan="4" class="text-center text-muted py-4">No hay suscriptores registrados</td>
-                                    </tr>
-                                @endif
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-6">
-                <div class="rf-table-card h-100">
-                    <div class="rf-table-meta">
-                        <span class="fw-semibold text-dark">Evolución de ingresos (últimos 6 meses)</span>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table rf-table">
-                            <thead>
-                                <tr>
-                                    <th>Mes</th>
-                                    <th>Importe</th>
-                                    <th style="width: 45%;">Tendencia</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @if($ingresosMensuales && $ingresosMensuales->count() > 0)
-                                    @php $maxIngresos = $ingresosMensuales->max('total') ?? 1; @endphp
-                                    @foreach($ingresosMensuales as $item)
-                                        @php $width = $maxIngresos > 0 ? ($item->total / $maxIngresos) * 100 : 0; @endphp
-                                        <tr>
-                                            <td class="rf-mono small">{{ \Carbon\Carbon::parse($item->year . '-' . $item->month . '-01')->format('M Y') }}</td>
-                                            <td class="fw-semibold rf-tabular">{{ number_format($item->total, 2) }} €</td>
-                                            <td>
-                                                <div class="progress" style="height: 8px; background-color: var(--rf-bg-subtle);">
-                                                    <div class="progress-bar" role="progressbar" style="width: {{ $width }}%; background-color: var(--rf-success);"></div>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                @else
-                                    <tr>
-                                        <td colspan="3" class="text-center text-muted py-4">Sin datos de facturación mensual</td>
-                                    </tr>
-                                @endif
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========================================================= -->
-    <!-- 3. ESTADÍSTICAS Y TRAZABILIDAD DE EMAILS                  -->
-    <!-- ========================================================= -->
-    <div>
-        <h2 class="h6 fw-bold text-uppercase text-muted mb-3" style="letter-spacing: 0.05em;">3. Comunicaciones y correos enviados</h2>
-
-        <div class="row g-3 mb-4">
-            <div class="col-xl-3 col-md-6">
-                <div class="rf-kpi-card">
-                    <div class="rf-kpi-label">Total enviados</div>
-                    <div class="rf-kpi-value">{{ number_format($stats['total']) }}</div>
-                </div>
-            </div>
-            <div class="col-xl-3 col-md-6">
-                <div class="rf-kpi-card">
-                    <div class="rf-kpi-label">Enviados hoy</div>
-                    <div class="rf-kpi-value">{{ $stats['enviados_hoy'] }}</div>
-                </div>
-            </div>
-            <div class="col-xl-3 col-md-6">
-                <div class="rf-kpi-card">
-                    <div class="rf-kpi-label">Esta semana</div>
-                    <div class="rf-kpi-value">{{ $stats['enviados_semana'] }}</div>
-                </div>
-            </div>
-            <div class="col-xl-3 col-md-6">
-                <div class="rf-kpi-card">
-                    <div class="rf-kpi-label">Este mes</div>
-                    <div class="rf-kpi-value">{{ $stats['enviados_mes'] }}</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="row g-4 mb-4">
-            <div class="col-lg-7">
-                <div class="rf-table-card h-100">
-                    <div class="rf-table-meta">
-                        <span class="fw-semibold text-dark">Volumen por contexto</span>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table rf-table">
-                            <thead>
-                                <tr>
-                                    <th>Contexto</th>
-                                    <th>Envíos</th>
-                                    <th>Proporción</th>
-                                    <th class="text-end">Listado</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @php $total = $stats['total']; @endphp
-                                @foreach($porContexto as $item)
-                                    @php $porcentaje = $total > 0 ? ($item->total / $total) * 100 : 0; @endphp
-                                    <tr>
-                                        <td><span class="rf-code">{{ $item->contexto }}</span></td>
-                                        <td class="fw-semibold rf-tabular">{{ $item->total }}</td>
-                                        <td>
-                                            <div class="d-flex align-items-center gap-2">
-                                                <div class="progress flex-grow-1" style="height: 8px; background-color: var(--rf-bg-subtle);">
-                                                    <div class="progress-bar" role="progressbar" style="width: {{ $porcentaje }}%; background-color: var(--rf-accent);"></div>
-                                                </div>
-                                                <span class="small text-muted rf-tabular">{{ number_format($porcentaje, 1) }}%</span>
-                                            </div>
-                                        </td>
-                                        <td class="text-end">
-                                            <a href="{{ route('admin.stats.contexto', $item->contexto) }}" class="btn btn-secondary btn-sm">
-                                                Ver
-                                            </a>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-5">
-                <div class="rf-panel h-100">
-                    <div class="fw-semibold text-dark pb-2 mb-3 border-bottom">Distribución por estado de entrega</div>
-                    <div class="row g-3">
-                        @foreach($porEstado as $estado)
-                            <div class="col-6">
-                                <div class="p-3 rounded border" style="background-color: var(--rf-bg-canvas);">
-                                    <div class="rf-kpi-label">{{ ucfirst($estado->status) }}</div>
-                                    <div class="h4 fw-bold mb-0 rf-tabular">{{ $estado->total }}</div>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="row g-4 mb-4">
-            <div class="col-lg-6">
-                <div class="rf-table-card h-100">
-                    <div class="rf-table-meta">
-                        <span class="fw-semibold text-dark">Top 10 destinatarios</span>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table rf-table">
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>Destinatario</th>
-                                    <th class="text-end">Envíos</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($topDestinatarios as $index => $destinatario)
-                                    <tr>
-                                        <td class="rf-mono small text-muted">{{ $index + 1 }}</td>
-                                        <td><code class="rf-code">{{ $destinatario->destinatario_email }}</code></td>
-                                        <td class="text-end fw-semibold rf-tabular">{{ $destinatario->total }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-6">
-                <div class="rf-table-card h-100">
-                    <div class="rf-table-meta">
-                        <span class="fw-semibold text-dark">Actividad de correo (últimos 6 meses)</span>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table rf-table">
-                            <thead>
-                                <tr>
-                                    <th>Mes</th>
-                                    <th>Envíos</th>
-                                    <th style="width: 45%;">Volumen</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @php $maxEmails = $evolucion->max('total'); @endphp
-                                @foreach($evolucion as $item)
-                                    @php $width = $maxEmails > 0 ? ($item->total / $maxEmails) * 100 : 0; @endphp
-                                    <tr>
-                                        <td class="rf-mono small">{{ \Carbon\Carbon::parse($item->mes . '-01')->format('M Y') }}</td>
-                                        <td class="fw-semibold rf-tabular">{{ $item->total }}</td>
-                                        <td>
-                                            <div class="progress" style="height: 8px; background-color: var(--rf-bg-subtle);">
-                                                <div class="progress-bar" role="progressbar" style="width: {{ $width }}%; background-color: var(--rf-brand);"></div>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Buscador avanzado de emails -->
-        <form action="{{ route('admin.stats.buscar-emails') }}" method="GET" class="rf-filter-card mb-4">
-            <div class="rf-filter-head">
-                <span class="rf-filter-title">Búsqueda en registro de comunicaciones</span>
-            </div>
+        <form action="{{ route('admin.stats.buscar-emails') }}" method="GET" class="rf-filter-card mb-3">
             <div class="row g-2 align-items-end">
                 <div class="col-md-3">
-                    <label class="form-label">Criterio</label>
-                    <select name="tipo" class="form-select form-select-sm">
+                    <label class="form-label" for="st-tipo">Buscar por</label>
+                    <select name="tipo" id="st-tipo" class="form-select form-select-sm">
                         <option value="email">Correo destinatario</option>
                         <option value="remitente">Remitente</option>
-                        <option value="contexto">Contexto</option>
+                        <option value="contexto">Motivo</option>
                     </select>
                 </div>
                 <div class="col-md-7">
-                    <label class="form-label">Término de búsqueda</label>
-                    <input type="text" name="busqueda" class="form-control form-control-sm" placeholder="Introduce correo, nombre o contexto..." required>
+                    <label class="form-label" for="st-busqueda">Texto</label>
+                    <input type="text" name="busqueda" id="st-busqueda" class="form-control form-control-sm" placeholder="Correo, nombre o motivo" minlength="2" required>
                 </div>
-                <div class="col-md-2 d-grid">
-                    <button class="btn btn-primary btn-sm" type="submit">
-                        <i class="fas fa-search"></i>Buscar
-                    </button>
-                </div>
+                <div class="col-md-2 d-grid"><button class="btn btn-primary btn-sm" type="submit"><i class="fas fa-search"></i>Buscar</button></div>
             </div>
         </form>
 
-        <!-- Últimos 50 emails enviados -->
-        <div class="rf-table-card">
-            <div class="rf-table-meta">
-                <span class="fw-semibold text-dark">Últimos 50 correos registrados</span>
-                <a href="{{ route('admin.stats') }}" class="btn btn-secondary btn-sm">
-                    <i class="fas fa-arrows-rotate"></i>Actualizar
-                </a>
-            </div>
+        <div class="rf-table-card" id="registro-correos">
+            <div class="rf-table-meta"><span class="fw-semibold text-dark">Registro de correos</span></div>
             <div class="table-responsive">
                 <table class="table rf-table">
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Remitente</th>
-                            <th>Destinatario</th>
-                            <th>Contexto</th>
-                            <th>Estado</th>
-                            <th>Fecha</th>
-                            <th class="text-end">Detalle</th>
-                        </tr>
-                    </thead>
+                    <thead><tr><th>Fecha</th><th>Remitente</th><th>Destinatario</th><th>Motivo</th><th>Resultado</th></tr></thead>
                     <tbody>
-                        @foreach($ultimosEmails as $email)
+                        @forelse($ultimosEmails as $email)
                             <tr>
-                                <td class="rf-mono small text-muted">#{{ $email->id }}</td>
+                                <td class="small text-muted rf-tabular text-nowrap">{{ \Carbon\Carbon::parse($email->created_at)->format('d/m/Y H:i') }}</td>
                                 <td>
-                                    @if($email->remitente_nombre)
-                                        <div class="fw-medium">{{ $email->remitente_nombre }}</div>
-                                        <div class="small text-muted">{{ $email->remitente_email_db }}</div>
-                                    @else
-                                        <span class="small text-muted">ID: {{ $email->remitente_id }}</span>
-                                    @endif
+                                    <div class="fw-medium">{{ $email->remitente_nombre ?? 'Cuenta eliminada' }}</div>
+                                    <div class="small text-muted">{{ $email->remitente_email_db }}</div>
                                 </td>
-                                <td><code class="rf-code">{{ $email->destinatario_email }}</code></td>
-                                <td><span class="rf-status-badge rf-status-neutral">{{ $email->contexto }}</span></td>
-                                <td>
-                                    @php
-                                        $statusClass = $email->status == 'sent' ? 'rf-status-success'
-                                            : ($email->status == 'failed' ? 'rf-status-danger' : 'rf-status-warning');
-                                    @endphp
-                                    <span class="rf-status-badge {{ $statusClass }}">{{ ucfirst($email->status) }}</span>
-                                </td>
-                                <td class="rf-mono small text-muted">
-                                    {{ \Carbon\Carbon::parse($email->created_at)->format('d/m/Y H:i') }}
-                                </td>
-                                <td class="text-end">
-                                    <button type="button"
-                                            class="btn rf-icon-btn btn-ver-email"
-                                            data-email-id="{{ $email->id }}"
-                                            title="Ver detalles">
-                                        <i class="fas fa-eye"></i>
-                                    </button>
-                                </td>
+                                <td class="small">{{ $email->destinatario_email }}</td>
+                                <td>{{ $nombreContexto($email->contexto) }}</td>
+                                <td><span class="rf-status-badge rf-status-{{ $estado($email->status)[1] }}">{{ $estado($email->status)[0] }}</span></td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr><td colspan="5" class="text-center text-muted py-4">Todavía no se ha enviado ningún correo.</td></tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
+            @if($ultimosEmails->hasPages())
+                <nav class="d-flex align-items-center justify-content-between gap-2 p-3 border-top" aria-label="Páginas del registro de correos">
+                    <a class="btn btn-secondary btn-sm @if($ultimosEmails->onFirstPage()) disabled @endif" @if($ultimosEmails->onFirstPage()) aria-disabled="true" tabindex="-1" @else href="{{ $ultimosEmails->previousPageUrl() }}" @endif>Anteriores</a>
+                    <span class="small text-muted rf-tabular">Página {{ $n($ultimosEmails->currentPage()) }} de {{ $n($ultimosEmails->lastPage()) }}</span>
+                    <a class="btn btn-secondary btn-sm @if(! $ultimosEmails->hasMorePages()) disabled @endif" @if(! $ultimosEmails->hasMorePages()) aria-disabled="true" tabindex="-1" @else href="{{ $ultimosEmails->nextPageUrl() }}" @endif>Siguientes</a>
+                </nav>
+            @endif
         </div>
-    </div>
-
-</div>
-
-<!-- Modal Detalle Email -->
-<div class="modal fade" id="detalleModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Detalles del correo enviado</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-            </div>
-            <div class="modal-body" id="detalleContent">
-                Cargando...
-            </div>
-        </div>
-    </div>
+    </section>
 </div>
 @endsection
-
-@push('scripts')
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    function verDetalle(id) {
-        fetch('/admin/stats/email/' + id)
-            .then(function(response) { return response.json(); })
-            .then(function(data) {
-                var vars = data.variables || {};
-                var badgeClass = data.status === 'sent' ? 'rf-status-success' : 'rf-status-danger';
-                var html = '<div class="row g-3 mb-3 small">' +
-                    '<div class="col-md-6">' +
-                        '<div class="p-3 rounded border" style="background:var(--rf-bg-canvas);">' +
-                            '<div class="fw-semibold mb-2">Información básica</div>' +
-                            '<div><span class="text-muted">ID:</span> <strong>#' + data.id + '</strong></div>' +
-                            '<div><span class="text-muted">Estado:</span> <span class="rf-status-badge ' + badgeClass + '">' + data.status + '</span></div>' +
-                            '<div class="mt-1"><span class="text-muted">Contexto:</span> <span class="rf-code">' + data.contexto + '</span></div>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="col-md-6">' +
-                        '<div class="p-3 rounded border" style="background:var(--rf-bg-canvas);">' +
-                            '<div class="fw-semibold mb-2">Remitente y destinatario</div>' +
-                            '<div><span class="text-muted">Remitente ID:</span> <strong>' + (data.remitente_id ?? '—') + '</strong></div>' +
-                            '<div><span class="text-muted">Destinatario:</span> <strong>' + (data.destinatario_email ?? '—') + '</strong></div>' +
-                        '</div>' +
-                    '</div>' +
-                '</div>' +
-                '<div class="mb-3">' +
-                    '<div class="small fw-semibold mb-1">Contenido del mensaje</div>' +
-                    '<div class="p-3 rounded border">' +
-                        '<div class="fw-bold mb-2">' + (vars.asunto || 'Sin asunto') + '</div>' +
-                        '<div class="small text-muted" style="white-space: pre-wrap;">' + (vars.mensaje || 'Sin mensaje') + '</div>' +
-                    '</div>' +
-                '</div>' +
-                '<div>' +
-                    '<div class="small fw-semibold mb-1">Variables completas (JSON)</div>' +
-                    '<pre class="p-3 rounded border small mb-0" style="background:var(--rf-bg-canvas); max-height: 220px; overflow:auto;">' + JSON.stringify(vars, null, 2) + '</pre>' +
-                '</div>';
-
-                document.getElementById('detalleContent').innerHTML = html;
-                var modalEl = document.getElementById('detalleModal');
-                if (modalEl && typeof bootstrap !== 'undefined') {
-                    bootstrap.Modal.getOrCreateInstance(modalEl).show();
-                }
-            })
-            .catch(function() {
-                document.getElementById('detalleContent').innerHTML = '<div class="alert alert-danger mb-0">Error al cargar los detalles.</div>';
-            });
-    }
-
-    document.querySelectorAll('.btn-ver-email').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-            verDetalle(this.getAttribute('data-email-id'));
-        });
-    });
-});
-</script>
-@endpush

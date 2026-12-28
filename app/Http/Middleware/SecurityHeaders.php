@@ -22,12 +22,14 @@ class SecurityHeaders
 
         // Content-Security-Policy (CSP) 
 
+$medir = config('services.cloudflare_analytics.token') ? [' https://static.cloudflareinsights.com', ' https://cloudflareinsights.com'] : ['', ''];
+
 $csp = "default-src 'self'; " .
-       "script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; " .
+       "script-src 'self' https://cdn.jsdelivr.net{$medir[0]} 'unsafe-inline'; " .
        "style-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com 'unsafe-inline'; " .
        "font-src * data:; " .
        "img-src 'self' data: https://developers.google.com; " .
-       "connect-src 'self'; " .
+       "connect-src 'self'{$medir[1]}; " .
        "media-src 'self'; " .
        "frame-src 'self'; " .
        "frame-ancestors 'self'; " .

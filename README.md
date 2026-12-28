@@ -87,7 +87,9 @@ Es un proyecto personal, diseñado y desarrollado íntegramente por **Jacobo Bem
 
 **Administración**
 - Gestión del catálogo: familias, certificados, módulos y unidades.
-- Activación de las suscripciones y estadísticas de los correos enviados.
+- Activación de las suscripciones.
+- Panel de estadísticas: visitas a la web, usuarios, material solicitado, ingresos y correos enviados.
+- Datos de cada manual generado, por certificado, módulo o unidad: tiempo de trabajo, extensión, programa del BOE cubierto, errores corregidos y comentarios por revisar.
 - Solicitud de material didáctico y presentaciones generados con IA.
 
 **Asistente virtual**
@@ -138,7 +140,7 @@ flowchart TD
 | Agente | Función | Usa el modelo |
 |---|---|---|
 | **Vigilante** | Lanza el trabajo, comprueba que avanza y lo reanuda si se para | No |
-| **Director** | Busca si ya está hecho; si no, extrae el programa del BOE y encarga los manuales | No |
+| **Director** | Busca si ya está hecho; si no, extrae el programa del BOE y encarga los manuales. Al terminar cada uno, publica sus datos en el panel | No |
 | **Revisor del programa** | Contrasta lo extraído con fuentes oficiales y da el visto bueno final | En parte |
 | **Editor** | Reparte los conceptos, encarga cada tema, aplica las correcciones y monta el documento | En parte |
 | **Redactor** | Escribe un solo tema, sin arrastrar el contexto de los demás | Sí |
@@ -201,6 +203,7 @@ ollama pull qwen4:35b-a3b
 | **Interfaz** | Bootstrap 5.3, Font Awesome, SweetAlert2 y sistema de diseño propio |
 | **Datos** | MySQL 8.0 |
 | **Integraciones** | Google OAuth 2.0 (Socialite), Stripe Checkout y webhooks |
+| **Analítica web** | Cloudflare Web Analytics, sin cookies, consultada desde el panel con su API GraphQL |
 | **IA** | Python 3, Ollama, Qwen 4, `bge-m3`, LanguageTool |
 | **Documentos** | `pypdf`, `python-docx`, `python-pptx` |
 | **Infraestructura** | Oracle Cloud (Ubuntu, ARM), Nginx, PHP-FPM, systemd, Let's Encrypt |
@@ -219,6 +222,7 @@ ollama pull qwen4:35b-a3b
 | **Mensajería** | El servidor decide el destinatario, hay límites de envío por usuario y cada correo queda registrado |
 | **Abuso** | Límite de intentos en el inicio de sesión, el registro y las consultas |
 | **Datos personales** | Datos sensibles del alumnado cifrados y eliminación definitiva de la cuenta a petición del usuario |
+| **Estadísticas de visitas** | Agregadas y sin cookies; solo en páginas públicas, nunca en los paneles ni en enlaces personales |
 | **Pagos** | Stripe Checkout con webhooks firmados; la web no almacena tarjetas |
 | **Servidor** | Código y configuración fuera del acceso público, fail2ban y actualizaciones automáticas de seguridad |
 

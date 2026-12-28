@@ -35,6 +35,17 @@ return [
         ],
     ],
 
+    // Estadísticas de visitas sin cookies (Cloudflare Web Analytics). El identificador es público; vacío = apagado.
+    'cloudflare_analytics' => [
+        'token' => env('CLOUDFLARE_ANALYTICS_TOKEN'),
+        // Para leerlas en /admin/stats: cuenta de Cloudflare y clave de API con el permiso «Account Analytics: Read».
+        'cuenta' => env('CLOUDFLARE_ACCOUNT_ID'),
+        'clave' => env('CLOUDFLARE_API_TOKEN'),
+        'sitio' => ['redfpe.es', 'www.redfpe.es'],
+        // Solo páginas públicas: nunca paneles ni enlaces personales (contraseña, verificación, bajas).
+        'paginas' => ['home', 'academias', 'docentes', 'alumnos', 'ayuda', 'about', 'privacy', 'terms', 'login', 'register'],
+    ],
+
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),

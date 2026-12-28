@@ -88,14 +88,14 @@
             <div class="rf-doc-section">
                 <h2>3. Política de Cookies: cero seguimiento</h2>
                 <p>
-                    En RedFPE <strong>no empleamos cookies de seguimiento, píxeles publicitarios ni herramientas de analítica invasiva de terceros</strong>. Únicamente utilizamos dos cookies técnicas estrictamente necesarias para el funcionamiento seguro del protocolo web:
+                    En RedFPE <strong>no empleamos cookies de seguimiento, píxeles publicitarios ni herramientas que te identifiquen o te sigan por otras webs</strong>. Únicamente utilizamos dos cookies técnicas estrictamente necesarias para el funcionamiento seguro del protocolo web:
                 </p>
 
                 <div class="row g-3">
                     <div class="col-md-6">
                         <div class="p-3 rounded border" style="background-color: var(--rf-bg-canvas);">
                             <div class="d-flex align-items-center justify-content-between mb-1">
-                                <code class="rf-code">laravel_session</code>
+                                <code class="rf-code">{{ config('session.cookie') }}</code>
                                 <span class="rf-status-badge rf-status-neutral">Sesión</span>
                             </div>
                             <p class="small text-muted mb-0 mt-2">
@@ -115,6 +115,11 @@
                         </div>
                     </div>
                 </div>
+
+                <h3 class="h6 fw-bold border-0 pb-0 mt-4 mb-2">Estadísticas de visitas sin cookies</h3>
+                <p class="mb-0">
+                    Para saber cuántas visitas recibe la web y qué páginas interesan más, usamos <strong>Cloudflare Web Analytics</strong> en las páginas públicas. No instala cookies ni guarda nada en tu dispositivo. Al cargar la página, Cloudflare, Inc. recibe tu dirección IP y datos técnicos como la página visitada, la web de procedencia, el país, el navegador, el tipo de dispositivo y los tiempos de carga, y nosotros solo vemos resultados agregados. No se utiliza en los paneles privados.
+                </p>
             </div>
 
             <!-- 4. Uso de la información -->
