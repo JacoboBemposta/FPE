@@ -14,6 +14,7 @@ BUSCADOR = os.environ.get('AGENTES_BUSCADOR', 'qwen4:35b-a3b')  # busca errores 
 REVISOR = os.environ.get('AGENTES_REVISOR', 'qwen4:35b-a3b')  # también busca, y decide qué se corrige
 PIENSA = os.environ.get('AGENTES_PIENSA', '1') == '1'  # el revisor razona antes de contestar: más lento
 URL = os.environ.get('AGENTES_OLLAMA', 'http://127.0.0.1:11434')
+REMOTO = os.environ.get('AGENTES_REMOTO', '0') == '1'  # el modelo está en otro equipo, que puede apagarse: se espera a que vuelva
 
 
 CONTEXTO_MAXIMO = 32768  # con más, el modelo no cabe bien en la memoria de este PC
@@ -50,9 +51,34 @@ def espacio(mensajes, contexto, respuesta):
     raise NoCabe(f'La consulta no cabe: necesita unos {hace_falta} tokens y el máximo es {CONTEXTO_MAXIMO}.')
 
 
+def falta():
+    """Qué impide usar el modelo: vacío si responde y están descargados los que hacen falta."""
+    try:
+        hay = {m['name'] for m in requests.get(URL + '/api/tags', timeout=15).json()['models']}
+    except (requests.RequestException, KeyError, ValueError):
+        return 'no responde'
+    faltan = {MODELO, BUSCADOR, REVISOR} - hay
+    return f"falta descargar el modelo {', '.join(sorted(faltan))} (ollama pull)" if faltan else ''
+
+
+def esperar(cada=30):
+    """Con el modelo en otro equipo: espera lo que haga falta, sin dar nada por fallido. Devuelve si ha tenido que esperar."""
+    if falta() != 'no responde':
+        return False
+    print('      Esperando al PC del modelo: está apagado o sin conexión', flush=True)
+    while falta() == 'no responde':
+        LATIDO.parent.mkdir(exist_ok=True)
+        LATIDO.touch()  # está esperando, no colgado
+        time.sleep(cada)
+    print('      El PC del modelo ha vuelto: se sigue', flush=True)
+    return True
+
+
 def _pedir(ruta, cuerpo, intentos=5):
     """Un corte puntual de Ollama no debe tirar horas de trabajo: se espera y se repite la petición."""
-    for n in range(1, intentos + 1):
+    n = 0
+    while True:
+        n += 1
         try:
             r = requests.post(URL + ruta, timeout=600, json=cuerpo)
             r.raise_for_status()
@@ -62,6 +88,9 @@ def _pedir(ruta, cuerpo, intentos=5):
             return datos
         except requests.RequestException as e:
             pasajero = e.response is None or e.response.status_code >= 500
+            if REMOTO and pasajero and esperar():
+                n = 0  # un equipo apagado no gasta intentos
+                continue
             if n == intentos or not pasajero:
                 raise
             print(f'      Ollama no responde ({type(e).__name__}); intento {n + 1} de {intentos} en {20 * n} s', flush=True)

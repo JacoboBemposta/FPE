@@ -1,0 +1,22 @@
+[Unit]
+Description=RedFPE agentes de material didáctico
+After=network.target mysql.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/redfpe
+ExecStart=/usr/bin/php artisan material:trabajar
+Restart=always
+RestartSec=15
+TimeoutStopSec=60
+# La web tiene prioridad
+Nice=15
+CPUWeight=20
+MemoryMax=3G
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
