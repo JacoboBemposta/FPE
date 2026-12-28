@@ -101,6 +101,9 @@
                         <div class="rf-specimen-meta">
                             <span><i class="fas fa-user-check me-1" aria-hidden="true"></i>Cada documento será un borrador para que lo revise el docente.</span>
                         </div>
+                        @if($familias)
+                            @include('partials.generador-material')
+                        @endif
                     </div>
 
                     <div class="rf-specimen-footer">
