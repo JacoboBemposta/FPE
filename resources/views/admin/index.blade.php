@@ -14,6 +14,13 @@
         </div>
 
         <div class="rf-toolbar-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#fallosModal">
+                <i class="fas fa-screwdriver-wrench"></i>Solucionar fallos
+                @if($fallos->count())<span class="badge bg-danger ms-1">{{ $fallos->count() }}</span>@endif
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#comunicadoModal">
+                <i class="fas fa-envelope"></i>Escribir a los usuarios
+            </button>
             <a href="{{ route('admin.stats') }}" class="btn btn-outline-primary btn-sm">
                 <i class="fas fa-chart-line"></i>Estadísticas
             </a>
@@ -113,6 +120,8 @@
         @endforeach
     </div>
 </div>
+
+@include('admin.partials.fallos-y-comunicado')
 
 <!-- Modal Crear Familia -->
 <div class="modal fade" id="crearFamiliaModal" tabindex="-1" aria-hidden="true">

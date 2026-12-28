@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Mail\FalloMaterialMail;
 use App\Mail\SolicitudMaterialMail;
 use App\Models\SolicitudMaterial;
 use Illuminate\Console\Command;
@@ -89,6 +90,8 @@ class TrabajarMaterial extends Command
         $s->update(['estado' => $estado, 'detalle' => mb_substr($detalle, 0, 480), 'terminada_en' => now(), ...$s->guardado()]);
         if ($estado === 'terminada') {
             SolicitudMaterialMail::enviar($s, true);
+        } else {
+            FalloMaterialMail::enviar($s); // solo a la administración
         }
         $this->info("{$s->curso->codigo}: {$estado}. {$detalle}");
     }

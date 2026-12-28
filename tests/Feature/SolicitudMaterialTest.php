@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Mail\ComunicadoMail;
+use App\Mail\FalloMaterialMail;
 use App\Mail\SolicitudMaterialMail;
 use App\Models\SolicitudMaterial;
 use App\Models\User;
@@ -19,7 +21,7 @@ class SolicitudMaterialTest extends TestCase
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:', 'cache.default' => 'array', 'session.driver' => 'array']);
         DB::purge('sqlite');
         Mail::fake();
-        Schema::create('users', function ($t) { $t->id(); $t->string('name')->nullable(); $t->string('email')->nullable(); });
+        Schema::create('users', function ($t) { $t->id(); $t->string('name')->nullable(); $t->string('email')->nullable(); $t->string('rol')->nullable(); $t->timestamp('email_verified_at')->nullable(); $t->timestamps(); });
         Schema::create('emails_enviados', function ($t) { $t->id(); $t->integer('remitente_id'); $t->integer('curso_id')->nullable(); $t->string('destinatario_email'); $t->string('contexto'); $t->string('status'); $t->timestamp('created_at'); });
         Schema::create('familias_profesionales', function ($t) { $t->id(); $t->string('codigo'); $t->string('nombre'); $t->timestamps(); });
         Schema::create('cursos', function ($t) { $t->id(); $t->foreignId('familia_profesional_id'); $t->string('codigo'); $t->string('nombre'); $t->timestamps(); });
@@ -32,7 +34,8 @@ class SolicitudMaterialTest extends TestCase
         (require database_path('migrations/2026_12_28_100000_add_detalle_to_solicitudes_material.php'))->up();
         (require database_path('migrations/2026_12_28_200000_add_parte_to_solicitudes_material.php'))->up();
         (require database_path('migrations/2026_12_28_300000_add_guardado_to_solicitudes_material.php'))->up();
-        DB::table('users')->insert(['id' => 1, 'name' => 'Prueba', 'email' => 'prueba@example.com']);
+        (require database_path('migrations/2026_12_28_400000_add_sin_novedades_to_users.php'))->up();
+        DB::table('users')->insert(['id' => 1, 'name' => 'Prueba', 'email' => 'prueba@example.com', 'rol' => 'admin', 'email_verified_at' => now()]);
         DB::table('familias_profesionales')->insert([['id' => 1, 'codigo' => 'ADG', 'nombre' => 'Administración y gestión'], ['id' => 2, 'codigo' => 'VAC', 'nombre' => 'Familia sin cursos']]);
         DB::table('cursos')->insert(['id' => 1, 'familia_profesional_id' => 1, 'codigo' => 'ADGG0508', 'nombre' => 'Operaciones de grabación']);
         DB::table('modulos')->insert([['id' => 1, 'codigo' => 'MF0973_1', 'nombre' => 'Grabación', 'horas' => 90], ['id' => 2, 'codigo' => 'MF0974_1', 'nombre' => 'Tratamiento', 'horas' => 150], ['id' => 3, 'codigo' => 'MP0110', 'nombre' => 'Prácticas', 'horas' => 80]]);
@@ -45,9 +48,9 @@ class SolicitudMaterialTest extends TestCase
         }
     }
 
-    private function usuario(string $rol): User
+    private function usuario(string $rol, int $id = 1): User
     {
-        return (new User)->forceFill(['id' => 1, 'name' => 'Prueba', 'email' => 'prueba@example.com', 'rol' => $rol, 'email_verified_at' => now()]);
+        return (new User)->forceFill(['id' => $id, 'name' => 'Prueba', 'email' => 'prueba@example.com', 'rol' => $rol, 'email_verified_at' => now()]);
     }
 
     public function test_solo_el_administrador_ve_los_botones(): void
@@ -64,12 +67,12 @@ class SolicitudMaterialTest extends TestCase
     public function test_carga_los_certificados_y_guarda_la_solicitud_una_sola_vez(): void
     {
         $this->actingAs($this->usuario('admin'));
-        $this->getJson('/admin/familias/1/cursos')->assertOk()->assertJsonFragment(['codigo' => 'ADGG0508']);
-        $this->postJson('/admin/solicitudes-material', ['curso_id' => 1, 'tipo' => 'material'])->assertCreated();
-        $this->postJson('/admin/solicitudes-material', ['curso_id' => 1, 'tipo' => 'material'])->assertOk();
-        $this->postJson('/admin/solicitudes-material', ['curso_id' => 1, 'tipo' => 'presentacion'])->assertCreated();
+        $this->getJson('/material/familias/1/cursos')->assertOk()->assertJsonFragment(['codigo' => 'ADGG0508']);
+        $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => 'material'])->assertCreated();
+        $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => 'material'])->assertOk();
+        $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => 'presentacion'])->assertCreated();
         $this->assertSame(2, DB::table('solicitudes_material')->where('estado', 'pendiente')->count());
-        $this->postJson('/admin/solicitudes-material', ['curso_id' => 99, 'tipo' => 'otro'])->assertUnprocessable()->assertJsonValidationErrors(['curso_id', 'tipo']);
+        $this->postJson('/material/solicitudes', ['curso_id' => 99, 'tipo' => 'otro'])->assertUnprocessable()->assertJsonValidationErrors(['curso_id', 'tipo']);
     }
 
     /** Agentes simulados: un vigilante.py falso en una carpeta temporal. */
@@ -88,13 +91,13 @@ class SolicitudMaterialTest extends TestCase
     {
         $this->agentes("open('materiales/Administración y gestión/ADGG0508_Operaciones/ADGG0508_Operaciones.zip','w').write('zip')");
         $this->actingAs($this->usuario('admin'));
-        $this->postJson('/admin/solicitudes-material', ['curso_id' => 1, 'tipo' => 'material'])->assertCreated();
-        $this->get('/admin/solicitudes-material/1/descargar')->assertNotFound();
+        $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => 'material'])->assertCreated();
+        $this->get('/material/solicitudes/1/descargar')->assertNotFound();
         $this->artisan('material:trabajar --una')->assertSuccessful();
-        $this->getJson('/admin/solicitudes-material')->assertOk()->assertJsonPath('0.estado', 'terminada');
-        $this->get('/admin/solicitudes-material/1/descargar')->assertOk()->assertDownload('ADGG0508_Operaciones.zip');
-        $this->actingAs($this->usuario('academia'))->get('/admin/solicitudes-material/1/descargar')->assertForbidden();
-        $this->getJson('/admin/solicitudes-material')->assertForbidden();
+        $this->getJson('/material/solicitudes')->assertOk()->assertJsonPath('solicitudes.0.estado', 'terminada');
+        $this->get('/material/solicitudes/1/descargar')->assertOk()->assertDownload('ADGG0508_Operaciones.zip');
+        $this->actingAs($this->usuario('academia'))->get('/material/solicitudes/1/descargar')->assertForbidden();
+        $this->getJson('/material/solicitudes')->assertForbidden();
     }
 
     public function test_el_trabajador_explica_los_errores(): void
@@ -102,22 +105,22 @@ class SolicitudMaterialTest extends TestCase
         $this->agentes("import json,sys; json.dump({'progreso':'2 de 28 temas','detalle':'el mismo fallo 3 veces'}, open('datos/estado.json','w')); sys.exit(1)");
         $this->actingAs($this->usuario('admin'));
         foreach (['presentacion', 'material'] as $tipo) {
-            $this->postJson('/admin/solicitudes-material', ['curso_id' => 1, 'tipo' => $tipo])->assertCreated();
+            $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => $tipo])->assertCreated();
             $this->artisan('material:trabajar --una')->assertSuccessful();
         }
-        $this->getJson('/admin/solicitudes-material')
-            ->assertJsonPath('0.estado', 'error')->assertJsonPath('0.detalle', '2 de 28 temas · el mismo fallo 3 veces')
-            ->assertJsonPath('1.estado', 'error')->assertJsonPath('1.detalle', 'Primero hay que generar el material didáctico de este certificado.');
+        $this->getJson('/material/solicitudes')
+            ->assertJsonPath('solicitudes.0.estado', 'error')->assertJsonPath('solicitudes.0.detalle', '2 de 28 temas · el mismo fallo 3 veces')
+            ->assertJsonPath('solicitudes.1.estado', 'error')->assertJsonPath('solicitudes.1.detalle', 'Primero hay que generar el material didáctico de este certificado.');
     }
 
     public function test_se_puede_pedir_solo_un_modulo_o_una_unidad(): void
     {
         $c = $this->agentes("import sys; a=sys.argv; open('datos/orden.txt','a').write(' '.join(a[1:])+'\\n'); open('materiales/Administración y gestión/ADGG0508_Operaciones/ADGG0508_'+a[-1]+'.zip','w').write('zip')");
         $this->actingAs($this->usuario('admin'));
-        $partes = $this->getJson('/admin/cursos/1/partes')->assertOk()->assertJsonCount(2)->json();
+        $partes = $this->getJson('/material/cursos/1/partes')->assertOk()->assertJsonCount(2)->json();
         $this->assertSame(['UF0510', 'UF0511'], array_column($partes[1]['unidades'], 'codigo'));
 
-        $pedir = fn ($parte, $tipo = 'material') => $this->postJson('/admin/solicitudes-material', ['curso_id' => 1, 'tipo' => $tipo, 'parte' => $parte]);
+        $pedir = fn ($parte, $tipo = 'material') => $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => $tipo, 'parte' => $parte]);
         $pedir('MF0973_1')->assertCreated();
         $pedir('MF0973_1')->assertOk();
         $pedir('UF0510')->assertCreated();
@@ -126,8 +129,8 @@ class SolicitudMaterialTest extends TestCase
         $this->artisan('material:trabajar --una')->assertSuccessful();
         $this->artisan('material:trabajar --una')->assertSuccessful();
         $this->assertSame("ADGG0508 --manuales --solo MF0973_1\nADGG0508 --manuales --solo UF0510\n", str_replace("\r", '', file_get_contents("$c/datos/orden.txt")));
-        $this->getJson('/admin/solicitudes-material')->assertJsonPath('0.parte', 'UF0510')->assertJsonPath('0.estado', 'terminada');
-        $this->get('/admin/solicitudes-material/2/descargar')->assertDownload('ADGG0508_UF0510.zip');
+        $this->getJson('/material/solicitudes')->assertJsonPath('solicitudes.0.parte', 'UF0510')->assertJsonPath('solicitudes.0.estado', 'terminada');
+        $this->get('/material/solicitudes/2/descargar')->assertDownload('ADGG0508_UF0510.zip');
     }
 
     public function test_la_tabla_anota_lo_generado_y_donde(): void
@@ -149,7 +152,7 @@ PY);
         $cert = 'Administración y gestión/ADGG0508_Operaciones';
         $unidad = "$cert/MF0974_1_Tratamiento/UF0510_Textos";
         foreach (['material' => ["$unidad/UF0510_manual.docx", "$cert/ADGG0508_UF0510.zip"], 'presentacion' => ["$unidad/UF0510_presentacion.pptx"]] as $tipo => $archivos) {
-            $this->postJson('/admin/solicitudes-material', ['curso_id' => 1, 'tipo' => $tipo, 'parte' => 'UF0510'])->assertCreated();
+            $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => $tipo, 'parte' => 'UF0510'])->assertCreated();
             $this->artisan('material:trabajar --una')->assertSuccessful();
             $s = SolicitudMaterial::latest('id')->first();
             $this->assertSame(['terminada', 'UF0510', $unidad, $archivos], [$s->estado, $s->parte, $s->carpeta, $s->archivos]);
@@ -179,7 +182,7 @@ PY);
     {
         $this->agentes("open('materiales/Administración y gestión/ADGG0508_Operaciones/ADGG0508_UF0510.zip','w').write('zip')");
         $this->actingAs($this->usuario('admin'));
-        $pedir = fn ($parte) => $this->postJson('/admin/solicitudes-material', ['curso_id' => 1, 'tipo' => 'material', 'parte' => $parte]);
+        $pedir = fn ($parte) => $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => 'material', 'parte' => $parte]);
         $pedir('UF0510')->assertCreated();
         $pedir('UF0510')->assertOk(); // repetida: sin otro correo
         $pedir('MF0973_1')->assertCreated();
@@ -201,11 +204,115 @@ PY);
         $this->assertSame('failed', DB::table('emails_enviados')->latest('id')->value('status'));
     }
 
+    public function test_abierto_a_docentes_y_academias_con_limites(): void
+    {
+        config(['agentes.abierto' => true]);
+        $c = $this->agentes('');
+        DB::table('users')->insert(array_map(fn ($i) => ['id' => $i, 'name' => "U$i", 'email' => "u$i@example.com"], range(2, 7)));
+        $pedir = function (int $id, $parte, $tipo = 'material', $rol = 'profesor') {
+            return $this->actingAs($this->usuario($rol, $id))->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => $tipo, 'parte' => $parte]);
+        };
+        $pedir(2, null)->assertUnprocessable()->assertJsonValidationErrors('parte');
+        $pedir(2, 'UF0510', 'presentacion')->assertUnprocessable();
+        $pedir(2, 'UF0510', 'material', 'alumno')->assertForbidden();
+        $this->actingAs($this->usuario('profesor', 2)->forceFill(['email_verified_at' => null]))->getJson('/material/solicitudes')->assertForbidden();
+
+        $pedir(2, 'UF0510')->assertCreated();
+        $pedir(2, 'UF0510')->assertOk(); // la misma otra vez
+        $pedir(2, 'UF0511')->assertConflict()->assertJsonPath('mensaje', 'Ya tienes una solicitud en marcha. Podrás hacer otra cuando termine.');
+        $pedir(3, 'UF0511', 'material', 'academia')->assertCreated();
+        $pedir(4, 'UF0510')->assertCreated(); // lo mismo que otra persona: no ocupa otro hueco
+        $pedir(5, 'MF0973_1')->assertCreated();
+        $pedir(6, 'MF0974_1')->assertConflict();
+        $this->getJson('/material/solicitudes')->assertJsonPath('cola.llena', true)->assertJsonCount(0, 'solicitudes');
+        $pedir(6, 'MF0973_1')->assertCreated(); // ya estaba en la cola
+
+        // Lo que está hecho se entrega en el momento, aunque la cola esté llena; y cada persona accede solo a lo suyo.
+        file_put_contents("$c/materiales/Administración y gestión/ADGG0508_Operaciones/ADGG0508_MF0974_1.zip", 'zip');
+        $pedir(7, 'MF0974_1')->assertCreated();
+        $mia = SolicitudMaterial::latest('id')->first();
+        $this->assertSame('terminada', $mia->estado);
+        $this->get("/material/solicitudes/{$mia->id}/descargar")->assertDownload('ADGG0508_MF0974_1.zip');
+        $this->getJson('/material/solicitudes')->assertJsonCount(1, 'solicitudes');
+        $this->actingAs($this->usuario('profesor', 2))->get("/material/solicitudes/{$mia->id}/descargar")->assertForbidden();
+        $this->actingAs($this->usuario('admin'))->get("/material/solicitudes/{$mia->id}/descargar")->assertOk();
+        $this->get("/admin/solicitudes-material/{$mia->id}/descargar")->assertRedirect("/material/solicitudes/{$mia->id}/descargar");
+        $this->getJson('/material/solicitudes')->assertJsonPath('cola.llena', false)->assertJsonCount(5, 'solicitudes');
+        $pedir(1, null, 'material', 'admin')->assertCreated(); // el administrador no tiene límite
+
+        $this->actingAs($this->usuario('profesor', 2))->get('/')->assertOk()->assertSee('Generar material didáctico')->assertDontSee('Generar presentación')->assertDontSee('Certificado completo');
+        $this->actingAs($this->usuario('alumno'))->get('/')->assertOk()->assertDontSee('Generar material didáctico');
+    }
+
+    public function test_la_espera_crece_con_lo_pendiente(): void
+    {
+        $this->assertSame(['más de 24 horas', 'más de 24 horas', 'más de 2 días', 'más de 4 días'], array_map([SolicitudMaterial::class, 'espera'], [0, 120, 220, 450]));
+        $this->actingAs($this->usuario('admin'));
+        $this->getJson('/material/solicitudes')->assertJsonPath('cola.texto', 'No hay solicitudes por delante. Puede tardar más de 24 horas.');
+        foreach ([null, 'MF0974_1'] as $parte) {
+            $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => 'material', 'parte' => $parte])->assertCreated();
+        }
+        $this->getJson('/material/solicitudes')->assertJsonPath('cola.texto', 'Hay 2 solicitudes por delante. Puede tardar más de 4 días, según lo que haya pendiente.');
+        Mail::assertQueued(SolicitudMaterialMail::class, fn ($m) => $m->datos['corto'] === 'MF0974_1' && $m->datos['espera'] === 'más de 4 días');
+    }
+
+    public function test_un_fallo_avisa_solo_al_administrador_y_se_relanza(): void
+    {
+        $this->agentes("import sys\nsys.exit(1)\n");
+        DB::table('users')->insert(['id' => 2, 'name' => 'Docente', 'email' => 'docente@example.com', 'rol' => 'profesor']);
+        $s = SolicitudMaterial::create(['curso_id' => 1, 'tipo' => 'material', 'parte' => 'UF0510', 'estado' => 'pendiente', 'user_id' => 2]);
+        $this->artisan('material:trabajar --una')->assertSuccessful();
+        $this->assertSame('error', $s->fresh()->estado);
+        Mail::assertQueued(FalloMaterialMail::class, 1);
+        Mail::assertQueued(FalloMaterialMail::class, fn ($m) => $m->hasTo('prueba@example.com') && str_contains($m->render(), 'UF0510 (ADGG0508)'));
+        Mail::assertNotQueued(SolicitudMaterialMail::class);
+
+        $this->actingAs($this->usuario('profesor', 2))->post("/admin/solicitudes-material/{$s->id}/relanzar")->assertForbidden();
+        $this->actingAs($this->usuario('admin'))->post("/admin/solicitudes-material/{$s->id}/relanzar")->assertSessionHas('success');
+        $this->assertSame('pendiente', $s->fresh()->estado);
+        $this->post("/admin/solicitudes-material/{$s->id}/relanzar")->assertSessionHas('error');
+        $p = SolicitudMaterial::create(['curso_id' => 1, 'tipo' => 'presentacion', 'parte' => 'UF0510', 'estado' => 'error', 'user_id' => 1]);
+        $this->post("/admin/solicitudes-material/{$p->id}/relanzar")->assertSessionHas('error');
+    }
+
+    public function test_comunicado_a_los_usuarios(): void
+    {
+        DB::table('users')->insert([
+            ['id' => 2, 'name' => 'Ana', 'email' => 'ana@example.com', 'email_verified_at' => now(), 'sin_novedades' => false],
+            ['id' => 3, 'name' => 'Luz', 'email' => 'luz@example.com', 'email_verified_at' => null, 'sin_novedades' => false],
+            ['id' => 4, 'name' => 'Baja', 'email' => 'baja@example.com', 'email_verified_at' => now(), 'sin_novedades' => true],
+        ]);
+        $envio = ['asunto' => 'Felices fiestas', 'texto' => "Primera <b>línea</b>.\n\nMira https://redfpe.es/ayuda.", 'accion' => 'prueba'];
+        $this->actingAs($this->usuario('profesor', 2))->post('/admin/comunicado', $envio)->assertForbidden();
+        $this->actingAs($this->usuario('admin'))->post('/admin/comunicado', ['accion' => 'todos'])->assertSessionHasErrorsIn('comunicado', ['asunto', 'texto']);
+        Mail::assertNothingQueued();
+
+        $this->post('/admin/comunicado', $envio)->assertSessionHas('success');
+        Mail::assertQueued(ComunicadoMail::class, 1);
+        $this->post('/admin/comunicado', ['accion' => 'todos'] + $envio)->assertSessionHas('success');
+        Mail::assertQueued(ComunicadoMail::class, 4); // la prueba y tres usuarios; quien se dio de baja, no
+        Mail::assertNotQueued(ComunicadoMail::class, fn ($m) => $m->hasTo('baja@example.com'));
+        $this->post('/admin/comunicado', ['accion' => 'todos'] + $envio)->assertSessionHas('error'); // repetido
+        $this->post('/admin/comunicado', ['accion' => 'todos', 'verificados' => 1, 'asunto' => 'Otro'] + $envio)->assertSessionHas('success');
+        Mail::assertQueued(ComunicadoMail::class, 6);
+
+        $correo = Mail::queued(ComunicadoMail::class, fn ($m) => $m->hasTo('ana@example.com'))->first();
+        $html = $correo->render();
+        $this->assertStringContainsString('&lt;b&gt;línea&lt;/b&gt;', $html);
+        $this->assertStringContainsString('<a href="https://redfpe.es/ayuda" style="color:#1D5B79;">https://redfpe.es/ayuda</a>.', $html);
+        auth()->logout();
+        $this->get($correo->baja)->assertOk()->assertSee('Darme de baja');
+        $this->assertSame(0, (int) DB::table('users')->where('id', 2)->value('sin_novedades'));
+        $this->post($correo->baja)->assertOk()->assertSee('no recibirás más novedades');
+        $this->assertSame(1, (int) DB::table('users')->where('id', 2)->value('sin_novedades'));
+        $this->get('/novedades/baja/3')->assertForbidden();
+    }
+
     public function test_los_demas_no_pueden_solicitar(): void
     {
-        $this->post('/admin/solicitudes-material', ['curso_id' => 1, 'tipo' => 'material'])->assertRedirect('/login');
-        $this->actingAs($this->usuario('profesor'))->getJson('/admin/cursos/1/partes')->assertForbidden();
-        $this->actingAs($this->usuario('profesor'))->postJson('/admin/solicitudes-material', ['curso_id' => 1, 'tipo' => 'material'])->assertForbidden();
+        $this->post('/material/solicitudes', ['curso_id' => 1, 'tipo' => 'material'])->assertRedirect('/login');
+        $this->actingAs($this->usuario('profesor'))->getJson('/material/cursos/1/partes')->assertForbidden();
+        $this->actingAs($this->usuario('profesor'))->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => 'material'])->assertForbidden();
         $this->assertSame(0, DB::table('solicitudes_material')->count());
     }
 }

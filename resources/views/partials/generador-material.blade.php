@@ -1,13 +1,17 @@
-{{-- Solo para el administrador: pide a los agentes el material de un certificado --}}
-<form id="rf-generador" class="mt-3" data-cursos="{{ route('admin.familias.cursos', ['familia' => '__ID__']) }}" data-partes="{{ route('admin.solicitudes-material.partes', ['curso' => '__ID__']) }}" data-enviar="{{ route('admin.solicitudes-material.store') }}">
+{{-- Pide a los agentes el material de un certificado. El certificado completo y las presentaciones, solo el administrador --}}
+@php($admin = Auth::user()->rol === 'admin')
+<form id="rf-generador" class="mt-3" data-cursos="{{ route('material.cursos', ['familia' => '__ID__']) }}" data-partes="{{ route('material.partes', ['curso' => '__ID__']) }}" data-enviar="{{ route('material.store') }}">
     <div class="d-flex flex-wrap gap-2 mb-3">
         <button type="submit" name="tipo" value="material" class="btn btn-primary btn-sm" disabled>
             <i class="fas fa-book me-1" aria-hidden="true"></i>Generar material didáctico
         </button>
+        @if($admin)
         <button type="submit" name="tipo" value="presentacion" class="btn btn-secondary btn-sm" disabled>
             <i class="fas fa-file-powerpoint me-1" aria-hidden="true"></i>Generar presentación
         </button>
+        @endif
     </div>
+    <p id="rf-gen-cola" class="small text-muted mb-3" role="status"></p>
     <label for="rf-gen-familia" class="form-label small mb-1">Familia profesional</label>
     <select id="rf-gen-familia" class="form-select form-select-sm pe-5 text-truncate">
         <option value="">Selecciona una familia</option>
@@ -38,6 +42,7 @@
     const parte = document.getElementById('rf-gen-parte');
     const aviso = document.getElementById('rf-gen-aviso');
     const botones = form.querySelectorAll('button');
+    const cola = document.getElementById('rf-gen-cola');
     const activar = () => botones.forEach(b => b.disabled = !curso.value || !parte.value);
     const avisar = (texto, error = false) => {
         aviso.textContent = texto;
@@ -50,7 +55,11 @@
         try {
             const r = await fetch(form.dataset.enviar, { headers: { Accept: 'application/json' } });
             if (!r.ok) return;
-            lista.replaceChildren(...(await r.json()).map(s => {
+            const datos = await r.json();
+            cola.textContent = datos.cola.texto;
+            cola.classList.toggle('text-danger', datos.cola.llena);
+            cola.classList.toggle('text-muted', !datos.cola.llena);
+            lista.replaceChildren(...datos.solicitudes.map(s => {
                 const li = document.createElement('li');
                 li.className = 'border-top py-2';
                 const fila = document.createElement('div');
@@ -120,7 +129,9 @@
             const opcion = (b, tipo, sangria = '') => new Option(`${sangria}${tipo} ${b.codigo} · ${b.nombre}${b.horas ? ` (${b.horas} h)` : ''}`, b.codigo);
             parte.replaceChildren(
                 new Option('Selecciona qué generar', ''),
+                @if($admin)
                 new Option('Certificado completo (lo que más tarda)', 'todo'),
+                @endif
                 ...modulos.flatMap(m => [opcion(m, 'Módulo'), ...m.unidades.map(u => opcion(u, 'Unidad', '\u00a0\u00a0\u00a0\u00a0'))]),
             );
             cajaPartes.hidden = false;
@@ -143,8 +154,9 @@
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
                 body: JSON.stringify({ curso_id: curso.value, parte: parte.value === 'todo' ? null : parte.value, tipo: e.submitter.value }),
             });
-            if (!r.ok) throw new Error();
-            avisar((await r.json()).mensaje);
+            const datos = await r.json().catch(() => ({}));
+            if (!r.ok && !datos.mensaje) throw new Error();
+            avisar(datos.mensaje, !r.ok);
             actualizar();
         } catch {
             avisar('No se ha podido guardar la solicitud. Recarga la página y prueba otra vez.', true);

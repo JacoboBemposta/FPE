@@ -81,7 +81,7 @@
 
             <!-- Columna Derecha: Muestra Estructural del Ecosistema FPE -->
             <div class="col-lg-5">
-                <div class="rf-specimen" aria-label="Próximamente: generación de contenidos didácticos con IA">
+                <div class="rf-specimen" aria-label="Generación de contenidos didácticos con IA">
                     <div class="rf-specimen-top">
                         <span class="rf-specimen-title">Contenidos didácticos con IA</span>
                         <span class="rf-status-badge rf-status-warning">BETA</span>
@@ -89,17 +89,21 @@
 
                     <div class="rf-specimen-row">
                         <div class="d-flex align-items-center justify-content-between gap-2">
-                            <span class="rf-code">Próximamente</span>
+                            <span class="rf-code">{{ config('agentes.abierto') ? 'Disponible' : 'Próximamente' }}</span>
                             <span class="rf-status-badge rf-status-neutral">Docentes y academias</span>
                         </div>
                         <div class="rf-specimen-course">
                             Genera el material didáctico de tus Certificados de Profesionalidad
                         </div>
                         <div class="rf-specimen-meta">
-                            <span>Estamos preparando una herramienta que creará manuales a partir del programa oficial publicado en el BOE, con propuestas de actividades para el aula.</span>
+                            @if(config('agentes.abierto'))
+                                <span>Pide el manual de un módulo o de una unidad: se redacta con IA a partir del programa oficial publicado en el BOE, con propuestas de actividades para el aula.{{ $familias ? '' : ' Para docentes y academias con el correo verificado.' }}</span>
+                            @else
+                                <span>Estamos preparando una herramienta que creará manuales a partir del programa oficial publicado en el BOE, con propuestas de actividades para el aula.</span>
+                            @endif
                         </div>
                         <div class="rf-specimen-meta">
-                            <span><i class="fas fa-user-check me-1" aria-hidden="true"></i>Cada documento será un borrador para que lo revise el docente.</span>
+                            <span><i class="fas fa-user-check me-1" aria-hidden="true"></i>Cada documento {{ config('agentes.abierto') ? 'es' : 'será' }} un borrador{{ config('agentes.abierto') ? ' con posibles errores: hay que revisarlo entero antes de usarlo.' : ' para que lo revise el docente.' }}</span>
                         </div>
                         @if($familias)
                             @include('partials.generador-material')

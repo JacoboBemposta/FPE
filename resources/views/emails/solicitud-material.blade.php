@@ -37,7 +37,7 @@
     <tr><td style="padding:0 32px 24px;">
         <h2 style="margin:0 0 8px;font-size:16px;color:#0F2942;">¿Cuánto tardará?</h2>
         <p style="margin:0;font-size:15px;line-height:1.6;">
-            Puede tardar <strong style="color:#111827;">más de 24 horas</strong>. Depende de la disponibilidad del sistema, de la extensión del contenido y de los cursos solicitados antes, que se redactan por orden de llegada.
+            Puede tardar <strong style="color:#111827;">{{ $espera }}</strong>. Depende de la disponibilidad del sistema, de la extensión del contenido y de los cursos solicitados antes, que se redactan por orden de llegada.
             @if($en_curso)
                 Tu solicitud ya se está redactando.
             @elseif($delante === 1)

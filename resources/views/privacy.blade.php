@@ -55,7 +55,7 @@
                                 <tr>
                                     <td class="fw-semibold">Todos los usuarios</td>
                                     <td>Nombre o denominación, correo electrónico y contraseña cifrada.</td>
-                                    <td>Autenticación segura, gestión de sesión y comunicaciones esenciales del servicio.</td>
+                                    <td>Autenticación segura, gestión de sesión y comunicaciones esenciales del servicio. También el envío ocasional de novedades de RedFPE por correo, de las que puedes darte de baja en cualquier momento desde el enlace incluido en cada mensaje.</td>
                                 </tr>
                                 <tr>
                                     <td class="fw-semibold">Academias</td>

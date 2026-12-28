@@ -14,7 +14,7 @@ Contenido: {!! $contenido !!}
 
 @unless($terminada)
 ¿CUÁNTO TARDARÁ?
-Puede tardar más de 24 horas. Depende de la disponibilidad del sistema, de la extensión del contenido y de los cursos solicitados antes, que se redactan por orden de llegada.
+Puede tardar {!! $espera !!}. Depende de la disponibilidad del sistema, de la extensión del contenido y de los cursos solicitados antes, que se redactan por orden de llegada.
 @if($en_curso)
 Tu solicitud ya se está redactando.
 @elseif($delante > 0)

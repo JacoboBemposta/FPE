@@ -46,7 +46,12 @@ class SolicitudMaterial extends Model
         if ($this->tipo === 'material') {
             $zip = $raiz . '/' . ($this->parte ? "{$this->curso->codigo}_{$this->parte}" : basename($raiz)) . '.zip';
 
-            return is_file($zip) ? [$zip] : [];
+            if (is_file($zip)) {
+                return [$zip];
+            }
+
+            // Terminado como parte de algo mayor, o por unidades: se entregan sus manuales. Una unidad repetida en varios módulos, una vez.
+            return $this->tieneMaterial() ? collect($this->documentos('_manual.docx'))->unique(fn ($f) => basename($f))->values()->all() : [];
         }
 
         return $this->documentos('_presentacion.pptx');
@@ -75,6 +80,54 @@ class SolicitudMaterial extends Model
         $corta = fn ($ruta) => mb_substr($ruta, mb_strlen(config('agentes.carpeta') . '/materiales/'));
 
         return ['carpeta' => $corta($carpeta), 'archivos' => array_values(array_unique(array_map($corta, $archivos)))];
+    }
+
+    /** Qué puede hacer el administrador cuando se para, según el motivo que dan los agentes. */
+    public function consejo(): string
+    {
+        $es = fn (string ...$textos) => \Illuminate\Support\Str::contains((string) $this->detalle, $textos, true);
+
+        return match (true) {
+            $es('Primero hay que generar') => 'Genera antes el material didáctico y relanza después la presentación.',
+            $es('no distingue temas', 'no está en el programa oficial', 'código oficial', 'El código debe tener', 'SIN visto bueno del programa')
+                => 'Relanzarlo no basta: falta información en el programa oficial y hay que revisar ese certificado.',
+            $es('Ollama', 'modelo') => 'Comprueba que el PC del modelo está encendido y que Ollama funciona. Después, relánzalo.',
+            $es('2 GB libres') => 'Libera espacio en el servidor y relánzalo.',
+            default => 'Relánzalo: continúa donde se quedó. Si vuelve a fallar por lo mismo, hay que revisar el motivo.',
+        };
+    }
+
+    public function scopeAbiertas($consulta)
+    {
+        return $consulta->whereIn('estado', ['pendiente', 'en_curso']);
+    }
+
+    /** Lo que ocupa a los agentes: si varias personas piden lo mismo, cuenta una vez. */
+    public static function trabajos(array $estados, ?int $antesDe = null)
+    {
+        return self::with('curso')->whereIn('estado', $estados)->when($antesDe, fn ($c) => $c->where('id', '<', $antesDe))
+            ->orderBy('id')->get()->unique(fn ($s) => "{$s->curso_id} {$s->parte} {$s->tipo}")->values();
+    }
+
+    /** Horas de formación de lo pedido, según el catálogo. */
+    public function horas(): int
+    {
+        $modulos = collect(self::partes($this->curso));
+
+        return (int) ($this->parte
+            ? $modulos->flatMap(fn ($m) => [$m, ...$m['unidades']])->firstWhere('codigo', $this->parte)['horas'] ?? 0
+            : $modulos->sum('horas'));
+    }
+
+    /**
+     * Cuánto puede tardar, por lo alto: una hora de trabajo por cada 10 h de formación (un tema son entre 15 y 20 y tarda alrededor
+     * de una hora), y el doble porque el equipo que presta el modelo no está siempre encendido. Nunca se promete menos de un día.
+     */
+    public static function espera(int $horasFormacion): string
+    {
+        $dias = max(1, (int) ceil($horasFormacion / 10 * 2 / 24));
+
+        return $dias === 1 ? 'más de 24 horas' : "más de {$dias} días";
     }
 
     /** ¿Están terminados los manuales de lo pedido, juntos o por separado? Las presentaciones salen de ellos. */
