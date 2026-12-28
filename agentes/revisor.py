@@ -58,6 +58,28 @@ def leer_ficha(codigo):
     return {'entradas': entradas, 'total': int(total[1]) if total else None}
 
 
+def leer_relacion(cert):
+    """Lo mismo que la ficha, sacado de la relación de módulos con que empieza el decreto. Va aparte del programa, así que sirve para contrastarlo."""
+    ps = [t for _, t in boe.anexo(boe.parrafos(boe.documento(cert['boe_id']), True), cert['codigo'])]
+    ini = next((i for i, t in enumerate(ps) if re.match(r'Relaci[óo]n de m[óo]dulos', t, re.I)), None)
+    if ini is None:
+        return None
+    fin = next((i for i in range(ini, len(ps)) if re.match(r'(II\b|PERFIL PROFESIONAL|Vinculaci[óo]n)', ps[i], re.I)), len(ps))
+    entradas, con_unidades, ultimo = {}, set(), None
+    for t in ps[ini + 1:fin]:
+        if m := re.match(r'\W*((?:MF|UF|MP)\s?\d{4}(?:\s?_\s?\d)?)\W*(.*?)\W*\(?\s*(\d{2,3})\s*h(?:oras)?\W*$', t):
+            codigo = m[1].replace(' ', '')
+            nombre = re.sub(r'^\W*\(?transversal\)?\W*', '', m[2], flags=re.I)
+            entradas.setdefault(_clave(codigo), {'codigo': codigo, 'nombre': nombre, 'horas': int(m[3])})
+            if codigo.startswith('UF'):
+                con_unidades.add(ultimo)
+            else:
+                ultimo = _clave(codigo)
+    por_modulos = sum(e['horas'] for k, e in entradas.items() if not k.startswith('UF'))
+    una_vez = sum(e['horas'] for k, e in entradas.items() if k not in con_unidades)  # las unidades transversales se cursan una sola vez
+    return {'entradas': entradas, 'total': una_vez if una_vez == cert['horas'] else por_modulos}
+
+
 def _bloques(cert):
     return [b for m in cert['modulos'] for b in [m, *m['unidades']]]
 
@@ -82,11 +104,9 @@ def _revisar_extraccion(cert, v):
                 v['errores'].append(f"{b['codigo'] or b['nombre']}: sin criterios de evaluación.")
 
 
-def _revisar_ficha(cert, v):
-    ficha = leer_ficha(cert['codigo'])
-    if not ficha or not ficha['entradas']:
-        v['errores'].append('No hay ficha oficial legible con la que contrastar códigos y horas.')
-        return
+def _contrastar(cert, ficha, donde):
+    """Compara códigos, nombres y horas con una fuente. No decide nada: devuelve lo que ha encontrado."""
+    v = {'errores': [], 'avisos': [], 'correcciones': [], 'comprobado': []}
     ent = ficha['entradas']
     vistos, bien = set(), 0
     for b in _bloques(cert):
@@ -98,7 +118,7 @@ def _revisar_ficha(cert, v):
                 v['correcciones'].append({'bloque': b, 'campo': 'codigo', 'antes': b['codigo'], 'despues': ent[cand]['codigo']})
                 vistos.add(cand)
             else:
-                v['errores'].append(f"{b['codigo'] or '(sin código)'} {b['nombre'][:60]}: no está en la ficha oficial.")
+                v['errores'].append(f"{b['codigo'] or '(sin código)'} {b['nombre'][:60]}: no está en {donde}.")
             continue
         vistos.add(k)
         if b['horas'] is None:
@@ -107,18 +127,45 @@ def _revisar_ficha(cert, v):
             # Errata de horas en el BOE: la ficha y la suma de sus propias unidades coinciden entre sí.
             v['correcciones'].append({'bloque': b, 'campo': 'horas', 'antes': b['horas'], 'despues': ent[k]['horas']})
         elif b['horas'] != ent[k]['horas']:
-            v['errores'].append(f"{b['codigo']}: {b['horas']} h en el BOE y {ent[k]['horas']} h en la ficha oficial.")
+            v['errores'].append(f"{b['codigo']}: {b['horas']} h en el BOE y {ent[k]['horas']} h en {donde}.")
         elif not k.startswith('MP') and _parecido(b['nombre'], ent[k]['nombre']) < 0.75:
             v['avisos'].append(f"{b['codigo']}: el nombre difiere. BOE: «{b['nombre']}». Ficha: «{ent[k]['nombre']}».")
         else:
             bien += 1
     for k in set(ent) - vistos:
-        v['errores'].append(f"{ent[k]['codigo']} {ent[k]['nombre'][:60]}: está en la ficha oficial y falta en lo extraído.")
-    v['comprobado'].append(f'{bien} de {len(_bloques(cert))} módulos y unidades coinciden en código, nombre y horas con la ficha oficial.')
+        v['errores'].append(f"{ent[k]['codigo']} {ent[k]['nombre'][:60]}: está en {donde} y falta en lo extraído.")
+    v['comprobado'].append(f'{bien} de {len(_bloques(cert))} módulos y unidades coinciden en código, nombre y horas con {donde}.')
     if cert['horas'] is None and ficha['total']:
         v['correcciones'].append({'bloque': cert, 'campo': 'horas', 'antes': None, 'despues': ficha['total']})
     elif ficha['total'] and ficha['total'] != cert['horas']:
-        v['errores'].append(f"Duración total: {cert['horas']} h en el BOE y {ficha['total']} h en la ficha oficial.")
+        v['errores'].append(f"Duración total: {cert['horas']} h en el BOE y {ficha['total']} h en {donde}.")
+    return v
+
+
+def _revisar_ficha(cert, v):
+    """Manda el BOE: la ficha de Lanbide ayuda a encontrar erratas, pero si no coincide y el decreto cuadra consigo mismo, no bloquea."""
+    ficha, relacion = leer_ficha(cert['codigo']), leer_relacion(cert)
+    con_ficha = _contrastar(cert, ficha, 'la ficha oficial') if ficha and ficha['entradas'] else None
+    if con_ficha and not con_ficha['errores']:
+        r = con_ficha
+    else:
+        r = _contrastar(cert, relacion, 'la relación de módulos del decreto') if relacion and relacion['entradas'] else None
+        if con_ficha and r and (r['errores'] or r['correcciones']):
+            r = con_ficha
+        elif r:
+            v['fuente'] = cert['url']
+            r['avisos'].insert(0, 'Códigos, nombres y horas contrastados con la relación de módulos del propio decreto, porque la ficha de Lanbide '
+                               + ('no coincide: ' + ' '.join(con_ficha['errores'][:4]) if con_ficha else 'no está publicada.'))
+        elif con_ficha:
+            r = con_ficha
+        else:
+            v['errores'].append('No hay ficha oficial ni relación de módulos en el decreto con las que contrastar códigos y horas.')
+            return
+    practicas = [e for e in r['errores'] if re.match(r'M[PF]\d{4}\S* m[óo]dulo de pr[áa]cticas|MP\d{4}|M[PF]\d{4}\S* pr[áa]cticas', e, re.I)]
+    r['errores'] = [e for e in r['errores'] if e not in practicas]
+    r['avisos'] += practicas  # las prácticas en empresa no llevan manual
+    for q, x in r.items():
+        v[q] += x
 
 
 def _revisar_horas(cert, v):

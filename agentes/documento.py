@@ -127,7 +127,7 @@ def crear_indice(cert, veredicto, ruta):
     doc.add_heading('Módulos y unidades formativas', 1)
     _tabla_bloques(doc, [b for m in cert['modulos'] for b in [m, *m['unidades']]])
     doc.add_heading('Revisión', 1)
-    doc.add_paragraph(f"Comprobado el {date.today():%d/%m/%Y} con el BOE y con la ficha oficial: {veredicto['fuente']}")
+    doc.add_paragraph(f"Comprobado el {date.today():%d/%m/%Y} con el BOE{'' if 'boe.es' in veredicto['fuente'] else ' y con la ficha oficial'}: {veredicto['fuente']}")
     for titulo, lineas in (('Comprobado', veredicto['comprobado']), ('Correcciones aplicadas', veredicto['aplicadas']),
                            ('Avisos', veredicto['avisos'])):
         if lineas:
