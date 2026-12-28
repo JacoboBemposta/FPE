@@ -5,6 +5,7 @@ import time
 
 import diapositivas
 import lector
+import reutilizar
 from editor import BORRADORES
 from presentador import Presentador
 from revisor_diapositivas import Revisor
@@ -14,6 +15,7 @@ class Presentacion:
     def __init__(self, cert, modulo, bloque, carpeta, prueba=''):
         marca = f'_{prueba}' if prueba else ''
         self.cert, self.modulo, self.bloque = cert, modulo, bloque
+        self.prueba = prueba
         self.manual = carpeta / f"{bloque['codigo']}_manual{marca}.docx"
         self.ruta = carpeta / f"{bloque['codigo']}_presentacion{marca}.pptx"
         self.guardadas = BORRADORES / cert['codigo'] / f"{bloque['codigo']}{marca}_diapositivas.json"
@@ -54,6 +56,10 @@ class Presentacion:
             print(f'  {dudas} avisos del Editor siguen sin resolver: esas frases y ejemplos no se proyectan', flush=True)
         originales = list(json.loads(self.borrador.read_text(encoding='utf-8'))['temas'].values()) if self.borrador.exists() else []
         hechas = json.loads(self.guardadas.read_text(encoding='utf-8')) if self.guardadas.exists() else {}
+        if not hechas and not self.prueba:
+            hechas, otro = reutilizar.presentacion(self.cert, self.bloque)
+            if hechas:
+                print(f'  hay diapositivas de este manual en {otro}: se aprovechan las de los temas que digan lo mismo', flush=True)
         nuevos = 0
         for n, t in enumerate(temas, 1):
             marca, previa = self.huella(t), hechas.get(str(n), {})

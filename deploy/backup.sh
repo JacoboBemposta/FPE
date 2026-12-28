@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backup diario: BD + pdfs + storage/app. Guarda 14 días en local y, si hay remoto rclone, lo sube.
+# Backup diario: BD + pdfs + storage/app + material de los agentes. Guarda 14 días en local y, si hay remoto rclone, lo sube.
 # Remoto externo: "redfpe-crypt" (rclone crypt sobre Google Drive, carpeta REDFPE),
 # 30 días de retención. Si no existe, solo se queda en local.
 set -euo pipefail
@@ -13,6 +13,12 @@ DB_PASS=$(grep -E '^DB_PASSWORD=' "$APP/.env" | cut -d= -f2- | tr -d '"')
 MYSQL_PWD="$DB_PASS" mysqldump -u redfpe --single-transaction --no-tablespaces redfpe | gzip > "$DEST/db-$STAMP.sql.gz"
 
 tar -czf "$DEST/files-$STAMP.tar.gz" -C "$APP" public/pdfs storage/app 2>/dev/null || true
+
+# Material didáctico generado por los agentes: cuesta horas rehacerlo.
+AGENTES=/opt/redfpe-agentes
+if [ -d "$AGENTES/materiales" ]; then
+  tar -czf "$DEST/agentes-$STAMP.tar.gz" -C "$AGENTES" materiales datos/borradores datos/certificados 2>/dev/null || true
+fi
 
 find "$DEST" -type f -mtime +14 -delete
 

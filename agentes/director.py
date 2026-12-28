@@ -15,6 +15,7 @@ import boe
 import carpetas
 import documento
 import editor
+import estructura
 import notas
 import paquete
 import presentacion
@@ -44,6 +45,7 @@ def dirigir(codigo, salida=MATERIALES):
 
     print(f'[director] Buscando {codigo} en el BOE...')
     cert = boe.leer_certificado(codigo)
+    estructura.recuperar(cert)
     print(f"[director] {cert['nombre']} ({cert['horas']} h), {cert['boe_id']}: {len(cert['modulos'])} módulos")
 
     aplicadas = []
@@ -157,6 +159,9 @@ if __name__ == '__main__':
                 sys.exit(f'[director] {parte} son prácticas en empresa: no está en el programa oficial con contenidos propios y no lleva manual')
         if a.manuales and not (a.prueba or a.temas or a.rehacer or a.notas or a.completar) and paquete.listo(codigo, raiz, suyos, parte):
             sys.exit(0)
+        if a.manuales and (sin := [b['codigo'] for _, b, carpeta in suyos if estructura.falta(b) and (not a.solo or b['codigo'] in a.solo) and not (carpeta / f"{b['codigo']}_manual.docx").exists()]):
+            sys.exit(f"[director] El BOE no distingue temas y apartados en {', '.join(sin)}: publica los contenidos como texto corrido y no hay otro decreto del que tomarlos. No se genera, porque saldría mal"
+                     + ('' if a.solo and len(suyos) < 3 else '. Puedes pedir por separado los demás módulos o unidades'))
         if a.manuales:
             delegar_manuales(*preparado, a.solo, a.temas, a.programa, a.rehacer, a.prueba, notas.leer(a.notas) if a.notas else (), a.completar, a.ejercicios)
             if not a.prueba:

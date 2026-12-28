@@ -1,0 +1,114 @@
+"""Muchos certificados comparten módulos y unidades. Si uno ya está hecho para otro certificado, se aprovecha.
+
+El código no basta: cada certificado se publica en su decreto y el programa puede cambiar. Se compara el texto oficial:
+- la tabla de contenidos tiene que ser la misma, salvo la numeración y las erratas;
+- los criterios de evaluación que no estén en el otro se marcan como pendientes, para que se redacte solo eso.
+"""
+import copy
+import difflib
+import json
+import re
+
+import boe
+import cobertura
+
+BORRADORES = boe.DATOS / 'borradores'
+IGUAL = 0.9  # parecido mínimo entre dos frases del BOE para darlas por la misma
+NUEVOS = 0.2  # con más criterios nuevos que esto, se redacta entero
+
+
+def _llano(t):
+    return re.sub(r'^\d+(?:\.\d+)*\s+', '', re.sub(r'[\W_]+', ' ', t).casefold().strip())
+
+
+def _misma(a, b):
+    a, b = _llano(a), _llano(b)
+    if a == b:
+        return True
+    if re.findall(r'\d+', a) != re.findall(r'\d+', b):  # una cifra distinta no es una errata
+        return False
+    return difflib.SequenceMatcher(None, a, b, autojunk=False).ratio() >= IGUAL
+
+
+def _otros(codigo_cert, codigo):
+    """[(certificado, bloque)] de los demás certificados preparados que tienen ese módulo o unidad."""
+    for f in sorted((boe.DATOS / 'certificados').glob('*.json')):
+        if f.stem != codigo_cert:
+            cert = json.loads(f.read_text(encoding='utf-8'))
+            for m in cert['modulos']:
+                for b in (m, *m['unidades']):
+                    if b['codigo'] == codigo:
+                        yield cert, b
+
+
+def _adaptar(h, n, origen, temas_origen, bloque, temas):
+    """El tema con los códigos de criterio de este certificado. Devuelve (tema, criterios nuevos)."""
+    h = copy.deepcopy(h)
+    antes = cobertura.criterios(origen, temas_origen, n)
+    hechos, exigencias = {x['codigo']: x for x in h.get('criterios', [])}, h.get('exigencias', {})
+    cambio, criterios, nuevos = {}, [], []
+    libres = dict(antes)
+    fijas = {c: v for c, v in exigencias.items() if c not in libres}  # las de la tabla de contenidos
+    for codigo, texto in cobertura.criterios(bloque, temas, n):
+        viejo = next((c for c in ([codigo] if codigo in libres else []) + list(libres) if _misma(libres[c], texto)), None)
+        if viejo and viejo in hechos:
+            del libres[viejo]
+            cambio[viejo] = codigo
+            criterios.append({**hechos[viejo], 'codigo': codigo, 'criterio': texto})
+            if viejo in exigencias:
+                fijas[codigo] = exigencias[viejo]
+        else:
+            nuevos.append(codigo)
+            criterios.append({'codigo': codigo, 'criterio': texto, 'estado': 'falta', 'apartado': f'{n + 1}.1', 'cita': '', 'que_falta': texto, 'puntos': []})
+    h['criterios'], h['exigencias'] = criterios, fijas
+    h['ejercicios_extra'] = [cambio[c] for c in h.get('ejercicios_extra', []) if c in cambio]
+    for s in h['subtemas']:
+        for e in s['ejercicios']:
+            if 'criterio' in e and e['criterio'] not in cambio:
+                e.pop('criterio')  # el ejercicio vale, pero ese criterio no es de este certificado
+            elif 'criterio' in e:
+                e['criterio'] = cambio[e['criterio']]
+    if nuevos:
+        h['por_completar'] = True
+    return h, nuevos
+
+
+def manual(cert, bloque, temario, con_ejercicios=False):
+    """(borrador adaptado, certificado de origen, criterios nuevos), o None si no hay ninguno que valga."""
+    temas, mejor = temario(bloque), None
+    tabla = [x for n, t in enumerate(temas) for x in cobertura.contenidos(t, n)]
+    for otro, b in _otros(cert['codigo'], bloque['codigo']):
+        f = BORRADORES / otro['codigo'] / f"{bloque['codigo']}.json"
+        if not temas or not f.exists():
+            continue
+        d, temas_b = json.loads(f.read_text(encoding='utf-8')), temario(b)
+        hechos = d.get('temas', {})
+        if not d.get('completo') or 'reparto' not in d or any('revision' not in h or 'repasado' not in h for h in hechos.values()):
+            continue
+        if any(e['tipo'] != 'propuesta' for h in hechos.values() for s in h['subtemas'] for e in s['ejercicios']) != con_ejercicios:
+            continue
+        suya = [x for n, t in enumerate(temas_b) for x in cobertura.contenidos(t, n)]
+        if [c for c, _ in suya] != [c for c, _ in tabla] or not all(_misma(x, y) for (_, x), (_, y) in zip(suya, tabla)):
+            print(f"[reutilizar] {bloque['codigo']} está hecho en {otro['codigo']}, pero su tabla de contenidos es distinta: no se aprovecha", flush=True)
+            continue
+        partes = {n: _adaptar(h, int(n), b, temas_b, bloque, temas) for n, h in hechos.items()}
+        nuevos = [c for _, x in partes.values() for c in x]
+        total = sum(len(h['criterios']) for h, _ in partes.values())
+        if len(nuevos) > NUEVOS * max(total, 1):
+            print(f"[reutilizar] {bloque['codigo']} está hecho en {otro['codigo']}, pero cambian {len(nuevos)} de {total} criterios: no se aprovecha", flush=True)
+            continue
+        if mejor is None or len(nuevos) < len(mejor[2]):
+            mejor = {'completo': not nuevos, 'reparto': d['reparto'], 'docx': '', 'reutilizado_de': otro['codigo'],
+                     'temas': {n: h for n, (h, _) in partes.items()}, 'en_curso': {}}, otro['codigo'], nuevos
+    return mejor
+
+
+def presentacion(cert, bloque):
+    """(diapositivas de otro certificado, su código). Quien las usa comprueba, tema a tema, que el manual dice lo mismo."""
+    for otro, _ in _otros(cert['codigo'], bloque['codigo']):
+        f = BORRADORES / otro['codigo'] / f"{bloque['codigo']}_diapositivas.json"
+        if f.exists():
+            hechas = {k: v for k, v in json.loads(f.read_text(encoding='utf-8')).items() if k.isdigit()}
+            if hechas:
+                return hechas, otro['codigo']
+    return {}, ''
