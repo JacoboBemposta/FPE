@@ -378,7 +378,11 @@ class Editor:
         for que, rotulo, lista in (('contenidos', 'tabla de contenidos', cobertura.contenidos(tema, n)),
                                    ('criterios', 'criterios de evaluación', cobertura.criterios(self.bloque, temas, n))):
             t0, anterior = time.time(), None
-            if pendientes:
+            if not modelo.COBERTURA and not pendientes:
+                h['sin_comprobar'] = [*dict.fromkeys([*h.get('sin_comprobar', []), rotulo])]
+                print(f'  [{self.nombre}] {rotulo}, tema {n + 1}: sin comprobar, queda para la revisión externa', flush=True)
+                continue
+            if pendientes and que in h:
                 anterior = h.get(que, [])
                 abiertos = {x['codigo'] for x in anterior if x['estado'] != 'cubierto'}
                 lista = [x for x in lista if x[0] in abiertos]
@@ -408,6 +412,8 @@ class Editor:
                 h.setdefault('sin_comprobar', []).append(rotulo)
                 continue
             h[que] = [next((y for y in estado if y['codigo'] == x['codigo']), x) for x in anterior] if anterior else estado
+            if rotulo in h.get('sin_comprobar', []):
+                h['sin_comprobar'].remove(rotulo)
             mal = [x for x in estado if x['estado'] != 'cubierto']
             print(f"  [{self.nombre}] {rotulo}, tema {n + 1}: {len(estado) - len(mal)} de {len(estado)} cubiertos (al principio, {primero}), {time.time() - t0:.0f} s"
                   + ''.join(f"\n      {x['estado'].upper()} {x['codigo']} {x['criterio'][:80]}: {x['que_falta'][:160]}{' (SIN FUENTE COMPROBADA)' if x.get('sin_fuente') else ''}" for x in mal), flush=True)
@@ -438,7 +444,7 @@ class Editor:
         """Encarga a un redactor nuevo lo que falta en un tema ya terminado y revisa solo lo añadido. Devuelve si ha cambiado algo."""
         t0, tema = time.time(), temas[n]
         self._preparar_propuestas(temas, n, h)
-        if all(x['estado'] == 'cubierto' for q in ('contenidos', 'criterios') for x in h.get(q, [])):
+        if all(x['estado'] == 'cubierto' for q in ('contenidos', 'criterios') for x in h.get(q, [])) and not h.get('sin_comprobar'):
             return False
         with Redactor(self.nombre_redactor, self._encargo(temas, n)) as redactor:
             print(f"  [{redactor.nombre} {n + 1}] creado para completar: {tema['titulo']}", flush=True)
@@ -606,7 +612,7 @@ class Editor:
               f"{', SIN REVISAR: ' + '; '.join(fallos) if fallos else ''}, {time.time() - t0:.0f} s", flush=True)
 
     def _sin_revision(self, n, h):
-        """Con AGENTES_REVISION=0 el tema queda terminado sin que el modelo lo revise. El programa oficial sí se ha comprobado al redactar."""
+        """Con AGENTES_REVISION=0 el tema queda terminado sin que el modelo lo revise. El programa oficial se comprueba al redactar, salvo con AGENTES_COBERTURA=0."""
         h.pop('fases', None)
         h.setdefault('revision', {'cambios': [], 'dudas': [], 'descartes': [], 'sin_revisar': [], 'soluciones': {'cambios': [], 'dudas': []}})
         h['repasado'] = h['revision_externa'] = True

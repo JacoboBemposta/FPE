@@ -61,7 +61,7 @@ class TrabajarMaterial extends Command
         $this->proceso = new Process(
             [config('agentes.python'), '-u', 'vigilante.py', $codigo, $s->tipo === 'material' ? '--manuales' : '--diapositivas', ...($s->parte ? ['--solo', $s->parte] : [])],
             $carpeta,
-            ['AGENTES_OLLAMA' => config('agentes.ollama'), 'AGENTES_REMOTO' => '1', 'AGENTES_REVISION' => config('agentes.revision') ? '1' : '0', 'PYTHONIOENCODING' => 'utf-8'],
+            ['AGENTES_OLLAMA' => config('agentes.ollama'), 'AGENTES_REMOTO' => '1', 'AGENTES_REVISION' => config('agentes.revision') ? '1' : '0', 'AGENTES_COBERTURA' => config('agentes.cobertura') ? '1' : '0', 'PYTHONIOENCODING' => 'utf-8'],
             null,
             null,
         );

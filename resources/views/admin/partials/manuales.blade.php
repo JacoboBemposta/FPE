@@ -79,7 +79,7 @@
                                 <ul class="mt-2 mb-0 ps-3">@foreach($d['incompletos'] as $x)<li>{{ $x }}</li>@endforeach</ul></details>
                         @endif
                         @if($d['sin_comprobar'])
-                            <p class="small text-danger mt-3 mb-0">{{ $d['sin_comprobar'] === 1 ? 'Hay 1 comprobación que no se pudo hacer' : "Hay {$d['sin_comprobar']} comprobaciones que no se pudieron hacer" }}: está indicado en el Word.</p>
+                            <p class="small text-danger mt-3 mb-0">{{ $d['sin_comprobar'] === 1 ? 'Hay 1 comprobación sin hacer' : "Hay {$d['sin_comprobar']} comprobaciones sin hacer" }}: está indicado en el Word.</p>
                         @endif
                     </div>
                 </div>
