@@ -28,7 +28,7 @@
         <select id="rf-gen-parte" class="form-select form-select-sm pe-5 text-truncate"></select>
     </div>
     <p id="rf-gen-aviso" class="small mt-2 mb-0" role="status"></p>
-    <ul id="rf-gen-lista" class="list-unstyled small mt-3 mb-0" aria-label="Solicitudes sin terminar"></ul>
+    <ul id="rf-gen-lista" class="list-unstyled small mt-3 mb-0" aria-label="Solicitudes sin terminar o sin revisar"></ul>
 </form>
 
 @push('scripts')
@@ -50,7 +50,47 @@
     };
 
     const lista = document.getElementById('rf-gen-lista');
-    const colores = { pendiente: 'neutral', en_curso: 'warning', error: 'warning' };
+    const colores = { pendiente: 'neutral', en_curso: 'warning', error: 'warning', sin_revisar: 'warning', a_medias: 'warning', revisado: 'success', terminada: 'success' };
+    const renglon = (texto, estado, rotulo, clase) => {
+        const fila = document.createElement('div');
+        fila.className = 'd-flex align-items-center justify-content-between gap-2';
+        const que = document.createElement('span');
+        que.className = clase;
+        que.textContent = texto;
+        fila.append(que);
+        if (rotulo) {
+            const marca = document.createElement('span');
+            marca.className = `rf-status-badge flex-shrink-0 rf-status-${colores[estado] ?? 'neutral'}`;
+            marca.textContent = rotulo;
+            fila.append(marca);
+        }
+        return fila;
+    };
+    const abiertos = new Set(); // los desplegados siguen así cuando se actualiza la lista
+    const partesDe = (modulos, clave) => {
+        const ul = document.createElement('ul');
+        ul.className = 'list-unstyled mt-2 mb-0 ps-2 border-start';
+        const punto = (b, clase) => {
+            const li = document.createElement('li');
+            li.className = clase;
+            li.append(renglon(`${b.codigo} · ${b.nombre}`, b.estado, b.rotulo, 'text-break'));
+            return li;
+        };
+        ul.append(...modulos.flatMap(m => [punto(m, 'py-1'), ...m.unidades.map(u => punto(u, 'py-1 ps-3'))]));
+
+        const bloques = modulos.flatMap(m => m.unidades.length ? m.unidades : [m]);
+        const cuantos = estado => bloques.filter(b => b.estado === estado).length;
+        const terminados = cuantos('sin_revisar') + cuantos('revisado');
+        const caja = document.createElement('details');
+        caja.className = 'mt-1';
+        caja.open = abiertos.has(clave);
+        caja.addEventListener('toggle', () => caja.open ? abiertos.add(clave) : abiertos.delete(clave));
+        const resumen = document.createElement('summary');
+        resumen.className = 'text-muted';
+        resumen.textContent = `Módulos y unidades: ${terminados} de ${bloques.length} terminados` + (cuantos('sin_revisar') ? `, ${cuantos('sin_revisar')} sin revisar` : '');
+        caja.append(resumen, ul);
+        return caja;
+    };
     const actualizar = async () => {
         try {
             const r = await fetch(form.dataset.enviar, { headers: { Accept: 'application/json' } });
@@ -62,22 +102,16 @@
             lista.replaceChildren(...datos.solicitudes.map(s => {
                 const li = document.createElement('li');
                 li.className = 'border-top py-2';
-                const fila = document.createElement('div');
-                fila.className = 'd-flex align-items-center justify-content-between gap-2';
-                const que = document.createElement('span');
-                que.className = 'fw-semibold';
-                que.textContent = `${s.codigo} · ${s.parte ?? 'Completo'} · ${s.tipo}`;
-                const estado = document.createElement('span');
-                estado.className = `rf-status-badge rf-status-${colores[s.estado] ?? 'neutral'}`;
-                estado.textContent = s.rotulo;
-                fila.append(que, estado);
-                li.append(fila);
+                const cabecera = renglon(`${s.codigo} · ${s.parte ?? 'Completo'} · ${s.tipo}`, s.estado, s.rotulo, 'fw-semibold');
+                cabecera.classList.add('flex-wrap');
+                li.append(cabecera);
                 if (s.detalle) {
                     const detalle = document.createElement('div');
                     detalle.className = 'text-muted text-break';
                     detalle.textContent = s.detalle;
                     li.append(detalle);
                 }
+                if (s.partes.length) li.append(partesDe(s.partes, `${s.codigo} ${s.parte ?? ''}`));
                 return li;
             }));
         } catch { /* se vuelve a intentar en la próxima */ }

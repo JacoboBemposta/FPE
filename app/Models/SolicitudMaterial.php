@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 class SolicitudMaterial extends Model
 {
@@ -67,6 +68,52 @@ class SolicitudMaterial extends Model
         return ! $raiz ? [] : (str_starts_with($p, 'UF')
             ? glob("{$raiz}/*/{$p}_*/*{$final}")
             : [...glob("{$raiz}/{$p}*/*{$final}"), ...glob("{$raiz}/{$p}*/*/*{$final}")]);
+    }
+
+    /**
+     * Cómo va cada módulo y unidad de lo pedido, según los borradores de los agentes. Cada tema se guarda al terminarlo;
+     * quien lo revisa después anota en él la fecha («revisado»).
+     */
+    public function partesConEstado(): array
+    {
+        if ($this->tipo !== 'material') {
+            return [];
+        }
+        $p = $this->parte;
+        $bloque = fn ($b) => ['codigo' => $b['codigo'], 'nombre' => $b['nombre'], ...$this->estadoDe($b['codigo'])];
+
+        return collect(self::partes($this->curso))
+            ->map(fn ($m) => ! $p || $m['codigo'] === $p ? $m : [...$m, 'unidades' => array_values(array_filter($m['unidades'], fn ($u) => $u['codigo'] === $p))])
+            ->filter(fn ($m) => ! $p || $m['codigo'] === $p || $m['unidades'])
+            ->map(fn ($m) => $m['unidades']
+                ? ['codigo' => $m['codigo'], 'nombre' => $m['nombre'], 'unidades' => array_map($bloque, $m['unidades'])]
+                : [...$bloque($m), 'unidades' => []])
+            ->values()->all();
+    }
+
+    private function estadoDe(string $codigo): array
+    {
+        $ruta = config('agentes.carpeta') . "/datos/borradores/{$this->curso->codigo}/{$codigo}.json";
+        clearstatcache(true, $ruta);
+        if (! is_file($ruta)) {
+            return ['estado' => 'pendiente', 'rotulo' => 'Pendiente'];
+        }
+        // El borrador pesa cientos de KB y se consulta cada medio minuto: solo se lee cuando cambia.
+        $d = Cache::remember('borrador:' . md5($ruta . filemtime($ruta) . filesize($ruta)), 86400, function () use ($ruta) {
+            $j = json_decode((string) file_get_contents($ruta), true);
+
+            return $j ? ['completo' => ! empty($j['completo']), 'temas' => count($j['temas'] ?? []),
+                'revisado' => collect($j['temas'] ?? [])->every(fn ($t) => ! empty($t['revisado']))] : null; // null, que no se guarda: se estaba escribiendo
+        });
+        $temas = $d['temas'] ?? 0;
+        $hechos = $temas ? " · {$temas} " . ($temas === 1 ? 'tema hecho' : 'temas hechos') : '';
+
+        return match (true) {
+            $d && $d['completo'] && $d['revisado'] => ['estado' => 'revisado', 'rotulo' => 'Revisado'],
+            $d && $d['completo'] => ['estado' => 'sin_revisar', 'rotulo' => 'Terminado, sin revisar'],
+            $this->estado === 'en_curso' => ['estado' => 'en_curso', 'rotulo' => 'En curso' . $hechos],
+            default => ['estado' => 'a_medias', 'rotulo' => 'A medias' . $hechos],
+        };
     }
 
     /** Lo que se anota en la tabla: la carpeta de lo pedido y los documentos que ya hay en ella, con rutas desde materiales/. */

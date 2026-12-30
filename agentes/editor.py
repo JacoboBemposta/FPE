@@ -446,6 +446,8 @@ class Editor:
                 redactor.recordar(s['titulo'] or tema['titulo'], [*s['textos']['entrada'], *(b for p in s['textos']['puntos'] for b in p)])
             anadido = self._completar(redactor, temas, n, h, antes, pendientes=True)
         print(f'  [{self.nombre_redactor} {n + 1}] entregado y destruido', flush=True)
+        if anadido:
+            h.pop('revisado', None)
         if anadido and modelo.REVISION:
             dudas = list(h['revision']['dudas'])
             self._revisar_anadido(tema, h, anadido)
@@ -676,6 +678,7 @@ class Editor:
             elif str(n) in hechos and solo:
                 self._redactar_tema(temas, n, hechos[str(n)], solo, antes)
                 hechos[str(n)].pop('revision', None)
+                hechos[str(n)].pop('revisado', None)  # hay texto nuevo: la revisión externa que tuviera ya no vale
                 hechos[str(n)].pop('repasado', None)
             elif str(n) not in hechos:
                 continue
