@@ -446,7 +446,7 @@ class Editor:
                 redactor.recordar(s['titulo'] or tema['titulo'], [*s['textos']['entrada'], *(b for p in s['textos']['puntos'] for b in p)])
             anadido = self._completar(redactor, temas, n, h, antes, pendientes=True)
         print(f'  [{self.nombre_redactor} {n + 1}] entregado y destruido', flush=True)
-        if anadido:
+        if anadido and modelo.REVISION:
             dudas = list(h['revision']['dudas'])
             self._revisar_anadido(tema, h, anadido)
             self._repasar_anadido(temas, n, h, dudas, anadido)
@@ -603,6 +603,13 @@ class Editor:
         print(f"  [{self.nombre}] revisado el tema {n + 1}: {len(cambios)} errores corregidos, {len(dudas)} dudas en comentarios, {len(descartes)} propuestas descartadas"
               f"{', SIN REVISAR: ' + '; '.join(fallos) if fallos else ''}, {time.time() - t0:.0f} s", flush=True)
 
+    def _sin_revision(self, n, h):
+        """Con AGENTES_REVISION=0 el tema queda terminado sin que el modelo lo revise. El programa oficial sí se ha comprobado al redactar."""
+        h.pop('fases', None)
+        h.setdefault('revision', {'cambios': [], 'dudas': [], 'descartes': [], 'sin_revisar': [], 'soluciones': {'cambios': [], 'dudas': []}})
+        h['repasado'] = h['revision_externa'] = True
+        print(f'  [{self.nombre}] tema {n + 1} terminado sin revisión del modelo: queda pendiente de la revisión externa', flush=True)
+
     def _copiar_sin_revisar(self, n, h):
         """Guarda el tema tal como lo entrega el redactor, para poder evaluar la revisión."""
         f = self.borrador.with_suffix('.sin_revisar.json')
@@ -673,6 +680,10 @@ class Editor:
             elif str(n) not in hechos:
                 continue
             h = hechos[str(n)]
+            if not modelo.REVISION and ('revision' not in h or 'repasado' not in h):
+                self._sin_revision(n, h)
+                self._guardar(hechos, temas)
+                self._montar(hechos, temas)
             if 'revision' not in h:
                 self._guardar(hechos, temas)
                 self._montar(hechos, temas)
