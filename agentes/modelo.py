@@ -13,6 +13,7 @@ MODELO = os.environ.get('AGENTES_MODELO', 'qwen4:35b-a3b')  # redacta
 BUSCADOR = os.environ.get('AGENTES_BUSCADOR', 'qwen4:35b-a3b')  # busca errores y opina
 REVISOR = os.environ.get('AGENTES_REVISOR', 'qwen4:35b-a3b')  # también busca, y decide qué se corrige
 REVISION = os.environ.get('AGENTES_REVISION', '1') == '1'  # con 0, los modelos no revisan el manual: lo hace después otra persona o agente
+COBERTURA = os.environ.get('AGENTES_COBERTURA', '1') == '1'  # con 0, tampoco comprueban al terminar cada tema que esté todo el programa del BOE
 PIENSA = os.environ.get('AGENTES_PIENSA', '1') == '1'  # el revisor razona antes de contestar: más lento
 URL = os.environ.get('AGENTES_OLLAMA', 'http://127.0.0.1:11434')
 REMOTO = os.environ.get('AGENTES_REMOTO', '0') == '1'  # el modelo está en otro equipo, que puede apagarse: se espera a que vuelva
