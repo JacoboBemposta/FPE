@@ -104,6 +104,7 @@
                 li.className = 'border-top py-2';
                 const cabecera = renglon(`${s.codigo} · ${s.parte ?? 'Completo'} · ${s.tipo}`, s.estado, s.rotulo, 'fw-semibold');
                 cabecera.classList.add('flex-wrap');
+                cabecera.lastElementChild.classList.remove('flex-shrink-0'); // en el móvil, la hora de fin pasa a otra línea en vez de cortarse
                 li.append(cabecera);
                 if (s.detalle) {
                     const detalle = document.createElement('div');
