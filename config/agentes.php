@@ -7,7 +7,7 @@ return [
     'python' => env('AGENTES_PYTHON', '/opt/redfpe-agentes/.venv/bin/python'),
     // Al abrirlo, también pueden pedir material las academias y los docentes con el correo verificado. Cerrado, solo el administrador.
     'abierto' => (bool) env('AGENTES_ABIERTO', false),
-    'maximo_pendientes' => (int) env('AGENTES_MAXIMO_PENDIENTES', 3), // sin contar la que se está redactando; no limita al administrador
+    'maximo_pendientes' => (int) env('AGENTES_MAXIMO_PENDIENTES', 2), // con tantas solicitudes en espera, o tantos cursos sin terminar, no se admiten más: tampoco del administrador
     'revision' => (bool) env('AGENTES_REVISION', true), // false: el modelo local no revisa los manuales; se revisan después, aparte
     'ollama' => env('AGENTES_OLLAMA', 'http://127.0.0.1:11435'),
 ];

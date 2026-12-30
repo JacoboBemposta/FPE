@@ -247,7 +247,7 @@ PY);
 
     public function test_abierto_a_docentes_y_academias_con_limites(): void
     {
-        config(['agentes.abierto' => true]);
+        config(['agentes.abierto' => true, 'agentes.maximo_pendientes' => 3]);
         $c = $this->agentes('');
         DB::table('users')->insert(array_map(fn ($i) => ['id' => $i, 'name' => "U$i", 'email' => "u$i@example.com"], range(2, 7)));
         $pedir = function (int $id, $parte, $tipo = 'material', $rol = 'profesor') {
@@ -278,16 +278,71 @@ PY);
         $this->actingAs($this->usuario('profesor', 2))->get("/material/solicitudes/{$mia->id}/descargar")->assertForbidden();
         $this->actingAs($this->usuario('admin'))->get("/material/solicitudes/{$mia->id}/descargar")->assertOk();
         $this->get("/admin/solicitudes-material/{$mia->id}/descargar")->assertRedirect("/material/solicitudes/{$mia->id}/descargar");
-        $this->getJson('/material/solicitudes')->assertJsonPath('cola.llena', false)->assertJsonCount(5, 'solicitudes');
-        $pedir(1, null, 'material', 'admin')->assertCreated(); // el administrador no tiene límite
+        $this->getJson('/material/solicitudes')->assertJsonPath('cola.llena', true)->assertJsonCount(5, 'solicitudes');
+        $pedir(1, null, 'material', 'admin')->assertConflict(); // el límite también es para el administrador
 
         $this->actingAs($this->usuario('profesor', 2))->get('/')->assertOk()->assertSee('Generar material didáctico')->assertDontSee('Generar presentación')->assertDontSee('Certificado completo');
         $this->actingAs($this->usuario('alumno'))->get('/')->assertOk()->assertDontSee('Generar material didáctico');
     }
 
+    public function test_con_dos_pendientes_no_se_admiten_mas(): void
+    {
+        $this->agentes('');
+        $this->actingAs($this->usuario('admin'));
+        $pedir = fn ($parte) => $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => 'material', 'parte' => $parte]);
+        $pedir('MF0973_1')->assertCreated();
+        SolicitudMaterial::query()->update(['estado' => 'en_curso']); // la que se está redactando no cuenta
+        $pedir('UF0510')->assertCreated();
+        $this->getJson('/material/solicitudes')->assertJsonPath('cola.llena', false);
+        $pedir('UF0511')->assertCreated();
+        $pedir('MF0974_1')->assertConflict();
+        $this->getJson('/material/solicitudes')->assertJsonPath('cola.llena', true)
+            ->assertJsonPath('cola.texto', 'Ahora no se admiten solicitudes nuevas: hay 2 solicitudes pendientes. Lo que ya esté hecho sí se entrega.');
+        $this->assertSame(3, SolicitudMaterial::count());
+        SolicitudMaterial::where('parte', 'UF0510')->update(['estado' => 'terminada']);
+        $pedir('MF0974_1')->assertCreated();
+
+        // Con dos cursos sin terminar tampoco, aunque uno ya se esté redactando.
+        SolicitudMaterial::query()->delete();
+        DB::table('cursos')->insert([['id' => 2, 'familia_profesional_id' => 1, 'codigo' => 'ADGD0108', 'nombre' => 'Contable'], ['id' => 3, 'familia_profesional_id' => 1, 'codigo' => 'ADGD0208', 'nombre' => 'Recursos']]);
+        $pedir(null)->assertCreated();
+        SolicitudMaterial::query()->update(['estado' => 'en_curso']);
+        $curso = fn ($id) => $this->postJson('/material/solicitudes', ['curso_id' => $id, 'tipo' => 'material']);
+        $curso(2)->assertCreated();
+        $curso(3)->assertConflict()->assertJsonPath('mensaje', 'Ahora no se admiten solicitudes nuevas: hay 2 cursos sin terminar. Vuelve a intentarlo más adelante.');
+    }
+
+    public function test_muestra_el_estado_de_cada_modulo_y_unidad(): void
+    {
+        $c = $this->agentes('');
+        mkdir("$c/datos/borradores/ADGG0508", 0777, true);
+        $borrador = fn ($codigo, $completo, ...$temas) => file_put_contents("$c/datos/borradores/ADGG0508/$codigo.json", json_encode(['completo' => $completo, 'temas' => $temas]));
+        $this->actingAs($this->usuario('admin'));
+        $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => 'material'])->assertCreated();
+        $estados = fn () => collect($this->getJson('/material/solicitudes')->assertOk()->json('solicitudes.0.partes'))
+            ->flatMap(fn ($m) => $m['unidades'] ?: [$m])->pluck('rotulo', 'codigo')->all();
+        $this->assertSame(['MF0973_1' => 'Pendiente', 'UF0510' => 'Pendiente', 'UF0511' => 'Pendiente'], $estados());
+
+        SolicitudMaterial::query()->update(['estado' => 'en_curso']);
+        $borrador('MF0973_1', true, ['revisado' => '2026-12-30'], ['revisado' => '2026-12-30']);
+        $borrador('UF0510', true, ['revisado' => '2026-12-30'], ['revision_externa' => true]);
+        $borrador('UF0511', false, []);
+        $this->assertSame(['MF0973_1' => 'Revisado', 'UF0510' => 'Terminado, sin revisar', 'UF0511' => 'En curso · 1 tema hecho'], $estados());
+
+        SolicitudMaterial::query()->update(['estado' => 'terminada']);
+        $borrador('UF0511', true, ['revisado' => '2026-12-31']);
+        $this->getJson('/material/solicitudes')->assertJsonCount(1, 'solicitudes'); // sigue en la lista hasta que se revise todo
+        $borrador('UF0510', true, ['revisado' => '2026-12-31'], ['revisado' => '2026-12-31', 'x' => 1]);
+        $this->getJson('/material/solicitudes')->assertJsonCount(0, 'solicitudes');
+        $solo = fn ($parte) => array_column((new SolicitudMaterial(['curso_id' => 1, 'tipo' => 'material', 'parte' => $parte]))->partesConEstado(), 'unidades', 'codigo');
+        $this->assertSame(['UF0511'], array_column($solo('UF0511')['MF0974_1'], 'codigo'));
+        $this->assertSame(['MF0973_1'], array_keys($solo('MF0973_1')));
+    }
+
     public function test_la_espera_crece_con_lo_pendiente(): void
     {
         $this->assertSame(['más de 24 horas', 'más de 24 horas', 'más de 2 días', 'más de 4 días'], array_map([SolicitudMaterial::class, 'espera'], [0, 120, 220, 450]));
+        config(['agentes.maximo_pendientes' => 3]);
         $this->actingAs($this->usuario('admin'));
         $this->getJson('/material/solicitudes')->assertJsonPath('cola.texto', 'No hay solicitudes por delante. Puede tardar más de 24 horas.');
         foreach ([null, 'MF0974_1'] as $parte) {

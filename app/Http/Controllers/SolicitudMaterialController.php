@@ -24,18 +24,24 @@ class SolicitudMaterialController extends Controller
     {
         $admin = $request->user()->rol === 'admin';
         $solicitudes = SolicitudMaterial::with('curso:id,codigo,nombre')->where('estado', '!=', 'terminada')->when(! $admin, fn ($c) => $c->where('user_id', $request->user()->id))
-            ->latest('id')->limit(5)->get();
+            ->orderByRaw("estado = 'en_curso' desc")->latest('id')->limit(5)->get()->map(fn ($s) => [$s, $admin ? $s->partesConEstado() : []]);
+        if ($admin) { // lo terminado sigue a la vista hasta que esté revisado
+            $sinRevisar = fn ($partes) => collect($partes)->flatMap(fn ($m) => $m['unidades'] ?: [$m])->contains('estado', 'sin_revisar');
+            $solicitudes = $solicitudes->concat(SolicitudMaterial::with('curso:id,codigo,nombre')->where('estado', 'terminada')->where('tipo', 'material')->latest('id')->limit(10)->get()
+                ->unique(fn ($s) => "{$s->curso_id} {$s->parte}")->map(fn ($s) => [$s, $s->partesConEstado()])->filter(fn ($x) => $sinRevisar($x[1])))->values();
+        }
 
         return response()->json([
-            'solicitudes' => $solicitudes->map(fn ($s) => [
+            'solicitudes' => $solicitudes->mapSpread(fn ($s, $partes) => [
                 'codigo' => $s->curso->codigo,
                 'parte' => $s->parte,
                 'tipo' => SolicitudMaterial::TIPOS[$s->tipo] ?? $s->tipo,
                 'estado' => $s->estado,
                 'rotulo' => (SolicitudMaterial::ESTADOS[$s->estado] ?? $s->estado) . $this->desde($s),
-                'detalle' => ! $admin ? $this->detalle($s) : ($s->estado === 'en_curso' ? null : $s->detalle),
+                'detalle' => ! $admin ? $this->detalle($s) : (in_array($s->estado, ['en_curso', 'terminada']) ? null : $s->detalle),
+                'partes' => $partes,
             ]),
-            'cola' => $this->cola($admin),
+            'cola' => $this->cola(),
         ]);
     }
 
@@ -62,24 +68,33 @@ class SolicitudMaterialController extends Controller
         };
     }
 
-    private function cola(bool $admin): array
+    private function cola(): array
     {
         $delante = SolicitudMaterial::trabajos(['pendiente', 'en_curso']);
-        $llena = ! $admin && $this->llena();
+        $llena = $this->llena();
         $n = $delante->count();
         $espera = SolicitudMaterial::espera($delante->sum(fn ($s) => $s->horas()));
 
         return [
-            'llena' => $llena,
-            'texto' => $llena ? 'Ahora no se admiten materiales nuevos por sobrecarga: hay demasiados pendientes. Los que ya estén hechos sí se entregan.'
+            'llena' => (bool) $llena,
+            'texto' => $llena ? "Ahora no se admiten solicitudes nuevas: {$llena}. Lo que ya esté hecho sí se entrega."
                 : match ($n) { 0 => 'No hay solicitudes por delante.', 1 => 'Hay una solicitud por delante.', default => "Hay {$n} solicitudes por delante." }
                     . " Puede tardar {$espera}" . ($n ? ', según lo que haya pendiente.' : '.'),
         ];
     }
 
-    private function llena(): bool
+    /** No se admite nada nuevo si hay demasiadas solicitudes en espera o demasiados cursos sin terminar, contando el que se está haciendo. */
+    private function llena(): string
     {
-        return SolicitudMaterial::trabajos(['pendiente'])->count() >= config('agentes.maximo_pendientes');
+        $maximo = config('agentes.maximo_pendientes');
+        $cursos = SolicitudMaterial::abiertas()->distinct()->count('curso_id');
+        $espera = SolicitudMaterial::trabajos(['pendiente'])->count();
+
+        return match (true) {
+            $cursos >= $maximo => "hay {$cursos} cursos sin terminar",
+            $espera >= $maximo => "hay {$espera} solicitudes pendientes",
+            default => '',
+        };
     }
 
     /** Guarda la petición como pendiente, y la recoge «php artisan material:trabajar». Si el material ya está hecho, lo entrega en el momento. */
@@ -116,15 +131,13 @@ class SolicitudMaterialController extends Controller
                 return response()->json(['mensaje' => "{$que} ya estaba generado: te lo hemos enviado por correo."], 201);
             }
 
-            if (! $admin) {
-                $motivo = match (true) {
-                    $mias->exists() => 'Ya tienes una solicitud en marcha. Podrás hacer otra cuando termine.',
-                    $this->llena() && ! SolicitudMaterial::abiertas()->where($datos)->exists() => 'Ahora no se admiten materiales nuevos por sobrecarga: hay demasiados pendientes. Vuelve a intentarlo más tarde.',
-                    default => null,
-                };
-                if ($motivo) {
-                    return response()->json(['mensaje' => $motivo], 409);
-                }
+            $motivo = match (true) {
+                ! $admin && $mias->exists() => 'Ya tienes una solicitud en marcha. Podrás hacer otra cuando termine.',
+                $this->llena() && ! SolicitudMaterial::abiertas()->where($datos)->exists() => "Ahora no se admiten solicitudes nuevas: {$this->llena()}. Vuelve a intentarlo más adelante.",
+                default => null,
+            };
+            if ($motivo) {
+                return response()->json(['mensaje' => $motivo], 409);
             }
 
             $nueva->save();
