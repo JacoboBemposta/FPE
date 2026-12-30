@@ -182,6 +182,7 @@ ollama pull qwen4:35b-a3b
 ```
 
 - El modelo ocupa unos 36 GB entre memoria RAM y gráfica. Se puede cambiar con `AGENTES_MODELO`, `AGENTES_BUSCADOR` y `AGENTES_REVISOR`.
+- Con `AGENTES_REVISION=false` los modelos no revisan los manuales, que tardan menos de la mitad. Se sigue comprobando que tratan todo el programa del BOE, pero hay que revisarlos después.
 - Los agentes no pasan un corrector ortográfico: los Word salen marcados como texto en español para que los revise el de Word o LibreOffice.
 - Las instrucciones de cada agente (`agentes/instrucciones/*.md`) y las fichas de datos (`agentes/fichas/*.md`) se editan sin tocar código. En las instrucciones hay que conservar los huecos entre llaves, como `{contexto}`.
 
