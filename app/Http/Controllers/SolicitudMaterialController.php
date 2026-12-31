@@ -42,6 +42,7 @@ class SolicitudMaterialController extends Controller
                 'partes' => $partes,
             ]),
             'cola' => $this->cola(),
+            'generados' => SolicitudMaterial::generados(! $admin),
         ]);
     }
 
@@ -104,9 +105,12 @@ class SolicitudMaterialController extends Controller
         $datos = $request->validate([
             'curso_id' => 'required|integer|exists:cursos,id',
             'tipo' => ['required', Rule::in($admin ? array_keys(SolicitudMaterial::TIPOS) : ['material'])],
+            'hecho' => 'boolean', // elegido en «Material ya generado»: se envía, y nunca se pone a generar
             'parte' => [$admin ? 'nullable' : 'required', 'string', 'max:20'],
         ], ['parte.required' => 'Elige un módulo o una unidad: el certificado completo solo puede pedirlo el administrador.',
             'tipo.in' => 'Ese documento no está disponible.']);
+        $hecho = (bool) ($datos['hecho'] ?? false);
+        unset($datos['hecho']);
         $curso = Curso::findOrFail($datos['curso_id']);
         $datos['parte'] ??= null; // vacío: el certificado completo
         if ($datos['parte']) {
@@ -117,9 +121,9 @@ class SolicitudMaterialController extends Controller
         $que = SolicitudMaterial::TIPOS[$datos['tipo']] . ' de ' . ($datos['parte'] ? "{$datos['parte']} ({$curso->codigo})" : "{$curso->codigo} completo");
 
         // De una en una: dos personas a la vez no pueden ocupar el mismo hueco.
-        return Cache::lock('solicitar-material', 15)->block(10, function () use ($request, $datos, $admin, $que) {
+        return Cache::lock('solicitar-material', 15)->block(10, function () use ($request, $datos, $admin, $que, $hecho) {
             $mias = SolicitudMaterial::abiertas()->where('user_id', $request->user()->id);
-            if ((clone $mias)->where($datos)->exists()) {
+            if (! $hecho && (clone $mias)->where($datos)->exists()) {
                 return response()->json(['mensaje' => "{$que} ya estaba solicitado."]);
             }
 
@@ -132,6 +136,7 @@ class SolicitudMaterialController extends Controller
             }
 
             $motivo = match (true) {
+                $hecho => "{$que} ya no está disponible. Recarga la página.",
                 ! $admin && $mias->exists() => 'Ya tienes una solicitud en marcha. Podrás hacer otra cuando termine.',
                 $this->llena() && ! SolicitudMaterial::abiertas()->where($datos)->exists() => "Ahora no se admiten solicitudes nuevas: {$this->llena()}. Vuelve a intentarlo más adelante.",
                 default => null,
