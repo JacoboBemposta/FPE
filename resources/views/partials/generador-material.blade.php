@@ -4,13 +4,17 @@
     <h3 id="rf-hecho-titulo" class="h6 fw-semibold mb-2"><i class="fas fa-folder-open me-2" aria-hidden="true"></i>Material ya generado</h3>
     <p id="rf-hecho-vacio" class="small text-muted mb-0" role="status">Cargando…</p>
     <div id="rf-hecho-campos" hidden>
-        <label for="rf-hecho-curso" class="form-label small mb-1">Certificado de Profesionalidad</label>
-        <select id="rf-hecho-curso" class="form-select form-select-sm pe-5 text-truncate"></select>
+        <label for="rf-hecho-familia" class="form-label small mb-1">Familia profesional</label>
+        <select id="rf-hecho-familia" class="form-select form-select-sm pe-5 text-truncate"></select>
+        <div id="rf-hecho-certificados" class="mt-2" hidden>
+            <label for="rf-hecho-curso" class="form-label small mb-1">Certificado de Profesionalidad</label>
+            <select id="rf-hecho-curso" class="form-select form-select-sm pe-5 text-truncate"></select>
+        </div>
         <div id="rf-hecho-partes" class="mt-2" hidden>
-            <label for="rf-hecho-parte" class="form-label small mb-1">Certificado, módulo o unidad</label>
+            <label for="rf-hecho-parte" class="form-label small mb-1">Qué quieres recibir</label>
             <select id="rf-hecho-parte" class="form-select form-select-sm pe-5 text-truncate"></select>
         </div>
-        <p class="small text-muted mt-2 mb-0">Al elegirlo, te lo enviamos por correo.</p>
+        <p class="small text-muted mt-2 mb-0">Al elegir el certificado completo, un módulo o una unidad, te lo enviamos por correo.</p>
         <span id="rf-hecho-estado" class="rf-status-badge mt-2" hidden></span>
         <p id="rf-hecho-aviso" class="small mt-2 mb-0" role="status"></p>
     </div>
@@ -110,6 +114,9 @@
     // Material ya generado: al elegirlo se envía por correo, sin generarlo otra vez
     const hechoVacio = document.getElementById('rf-hecho-vacio');
     const hechoCampos = document.getElementById('rf-hecho-campos');
+    const familias = @json($familias->pluck('nombre', 'id'));
+    const hechoFamilia = document.getElementById('rf-hecho-familia');
+    const hechoCertificados = document.getElementById('rf-hecho-certificados');
     const hechoCurso = document.getElementById('rf-hecho-curso');
     const hechoPartes = document.getElementById('rf-hecho-partes');
     const hechoParte = document.getElementById('rf-hecho-parte');
@@ -132,13 +139,21 @@
         hechoPartes.hidden = !partes.length;
         mostrarHecho();
     };
+    const ponerCursos = (elegido = '', p = '') => {
+        const cursos = generados.filter(c => String(c.familia) === hechoFamilia.value);
+        hechoCurso.replaceChildren(new Option('Selecciona un certificado', ''), ...cursos.map(c => new Option(`${c.codigo} · ${c.nombre}`, c.id)));
+        hechoCurso.value = cursos.some(c => String(c.id) === elegido) ? elegido : '';
+        hechoCertificados.hidden = !cursos.length;
+        ponerPartes(p);
+    };
     const ponerGenerados = nuevos => {
         if (JSON.stringify(nuevos) === JSON.stringify(generados)) return; // sin cambios: no se toca lo que se esté eligiendo
-        const [c, p] = [hechoCurso.value, hechoParte.value];
+        const [f, c, p] = [hechoFamilia.value, hechoCurso.value, hechoParte.value];
         generados = nuevos;
-        hechoCurso.replaceChildren(new Option('Selecciona un certificado', ''), ...nuevos.map(x => new Option(`${x.codigo} · ${x.nombre}`, x.id)));
-        hechoCurso.value = nuevos.some(x => String(x.id) === c) ? c : '';
-        ponerPartes(p);
+        const suyas = [...new Set(nuevos.map(x => String(x.familia)))].sort((a, b) => (familias[a] ?? '').localeCompare(familias[b] ?? ''));
+        hechoFamilia.replaceChildren(new Option('Selecciona una familia', ''), ...suyas.map(x => new Option(familias[x] ?? 'Otra familia', x)));
+        hechoFamilia.value = suyas.includes(f) ? f : '';
+        ponerCursos(c, p);
         hechoCampos.hidden = !nuevos.length;
         hechoVacio.hidden = !!nuevos.length;
         hechoVacio.textContent = 'Todavía no hay material disponible.';
@@ -162,6 +177,7 @@
         }
     };
     let envio;
+    hechoFamilia.addEventListener('change', () => { clearTimeout(envio); avisarHecho(''); ponerCursos(); });
     hechoCurso.addEventListener('change', () => { clearTimeout(envio); avisarHecho(''); ponerPartes(); });
     hechoParte.addEventListener('change', () => {
         clearTimeout(envio);
