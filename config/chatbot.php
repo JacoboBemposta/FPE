@@ -53,6 +53,19 @@ return [
         'escribe código de programación',
     ],
 
+    // Textos fijos de App\Services\MaterialDidactico. Los estados y las horas los añade con los datos del momento.
+    'material' => [
+        'pedir' => 'Para pedir material, entra en Inicio con tu cuenta, elige la familia, el certificado y la parte, y pulsa «Generar material didáctico». Recibirás un correo al terminar. Si hay demasiadas solicitudes sin terminar, no se admiten nuevas hasta que acabe alguna.',
+        'proceso' => "El material se genera así:\n1. La solicitud entra en la cola. Se hace una cada vez.\n2. Se lee el programa oficial del certificado.\n3. Un modelo de inteligencia artificial redacta los temas de uno en uno, con explicaciones, ejemplos y actividades.\n4. Cada unidad se guarda en un documento de Word.\n5. Al terminar todo lo pedido, se avisa por correo.\n6. Cada unidad se revisa y, cuando está corregida, pasa a «Revisado».",
+        'revision' => [
+            'aparte' => "La revisión se hace después de generar cada unidad:\n1. Se lee entera y se compara con los contenidos y criterios del programa oficial.\n2. Se corrigen los errores y se añade lo que falta.\n3. Se quitan los avisos resueltos y se dejan comentarios en lo que conviene comprobar.\nMientras tanto pone «Terminado, sin revisar»; al acabar, «Revisado». También la hace una inteligencia artificial, así que un docente debe leer el material antes de usarlo en clase. No tiene una hora de fin fija.",
+            'agentes' => "Los agentes revisan cada tema al redactarlo: buscan errores y comprueban que trata los contenidos y criterios del programa oficial. Lo dudoso queda señalado con comentarios.\n«Terminado, sin revisar» significa que falta la segunda revisión; «Revisado», que ya se ha hecho. Las revisiones las hace una inteligencia artificial, así que un docente debe leer el material antes de usarlo en clase.",
+        ],
+        'uso' => 'Usa solo las unidades que pongan «Revisado», y léelas antes de llevarlas a clase: están escritas y revisadas con inteligencia artificial y pueden contener errores. Mira también los comentarios al margen, que señalan lo que conviene comprobar.',
+        'tiempos' => 'El tiempo depende de las horas de formación, de lo que haya en la cola y de que el equipo que presta el modelo esté encendido.',
+        'personas' => 'No doy información sobre quién ha pedido o descargado material.',
+    ],
+
     // id => [ejemplos (preguntas tipo), tema (descripción), respuesta (la lee el visitante), enlace (nombre de ruta)]
     'respuestas' => [
         'que_es' => [
@@ -157,10 +170,17 @@ return [
             'respuesta' => 'En el Centro de Ayuda tienes las preguntas frecuentes, un vídeo tutorial y los canales de soporte.',
             'enlace' => 'ayuda',
         ],
+        // Con permiso para pedir material contesta App\Services\MaterialDidactico; esta respuesta es para los demás.
+        'material' => [
+            'ejemplos' => ['qué material didáctico hay generado', 'qué manuales faltan por generar', 'cuánto tarda en generarse un manual', 'cómo se revisan los contenidos', 'cuándo estarán listos los apuntes del certificado', 'cómo se genera el material didáctico', 'qué contenidos están pendientes'],
+            'tema' => 'Material didáctico: qué está generado o pendiente, tiempos y revisión',
+            'respuesta' => 'La generación de material didáctico con inteligencia artificial estará disponible próximamente. De momento solo pueden usarla y consultarla las cuentas autorizadas, con la sesión iniciada.',
+            'enlace' => null,
+        ],
         'saludo' => [
             'ejemplos' => ['hola', 'buenos días', 'gracias', 'adiós'],
             'tema' => 'Saludo, despedida o agradecimiento sin ninguna pregunta',
-            'respuesta' => '¡Hola! Puedo ayudarte con el uso de RedFPE: registro, cursos, academias, docentes y tu cuenta.',
+            'respuesta' => '¡Hola! Puedo ayudarte con el uso de RedFPE: registro, cursos, academias, docentes, material didáctico y tu cuenta.',
             'enlace' => null,
         ],
     ],

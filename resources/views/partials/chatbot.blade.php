@@ -5,7 +5,7 @@
             <button type="button" class="btn-close" id="rfChatClose" aria-label="Cerrar"></button>
         </div>
         <div class="card-body small overflow-auto" id="rfChatLog" role="log" aria-live="polite" style="height: min(440px, 60vh);">
-            <p class="text-muted">Pregúntame cómo usar RedFPE o sobre los certificados de profesionalidad. No escribas datos personales.</p>
+            <p class="text-muted">Pregúntame cómo usar RedFPE o sobre los certificados de profesionalidad.@can('solicitar-material') También sobre el material didáctico: qué está hecho, qué falta, cuánto tarda y cómo se revisa.@endcan No escribas datos personales.</p>
         </div>
         <form class="card-footer d-flex gap-2" id="rfChatForm">
             <label for="rfChatInput" class="visually-hidden">Tu pregunta</label>

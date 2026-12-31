@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Http;
 /**
  * Asistente de respuestas cerradas. El modelo solo compara la pregunta con
  * frases de ejemplo y el texto sale de config/chatbot.php. Las preguntas sobre el catálogo las
- * resuelve CatalogoCertificados. No guarda las preguntas.
+ * resuelve CatalogoCertificados, y las del material didáctico, MaterialDidactico. No guarda las preguntas.
  */
 class Chatbot
 {
@@ -18,6 +18,17 @@ class Chatbot
     {
         if ($this->contieneDatosPersonales($pregunta)) {
             return $this->mensaje('personal');
+        }
+
+        try {
+            $material = app(MaterialDidactico::class)->responder($pregunta);
+        } catch (\Throwable $e) {
+            logger()->warning('Chatbot sin material: '.get_class($e));
+
+            return $this->mensaje('error');
+        }
+        if ($material !== null) {
+            return $material + ['enlace' => null];
         }
 
         // Catálogo de certificados: se responde desde la base de datos, sin modelo.
@@ -53,6 +64,16 @@ class Chatbot
 
         if ($entrada === null) {
             return $this->mensaje('fuera');
+        }
+
+        if ($id === 'material') {
+            try {
+                return app(MaterialDidactico::class)->contestar($pregunta) + ['enlace' => null];
+            } catch (\Throwable $e) {
+                logger()->warning('Chatbot sin material: '.get_class($e));
+
+                return $this->mensaje('error');
+            }
         }
 
         return [
