@@ -1,4 +1,4 @@
-{{-- Arriba, el material ya generado, que llega por correo al elegirlo. Abajo, se pide a los agentes el de un certificado. El certificado completo y las presentaciones, solo el administrador --}}
+{{-- Arriba, el material ya generado, que se envía por correo. Abajo, se pide a los agentes el de un certificado. El certificado completo y las presentaciones, solo el administrador --}}
 @php($admin = Auth::user()->rol === 'admin')
 <section id="rf-hecho" class="mt-3 pt-3 border-top" aria-labelledby="rf-hecho-titulo">
     <h3 id="rf-hecho-titulo" class="h6 fw-semibold mb-2"><i class="fas fa-folder-open me-2" aria-hidden="true"></i>Material ya generado</h3>
@@ -14,8 +14,12 @@
             <label for="rf-hecho-parte" class="form-label small mb-1">Qué quieres recibir</label>
             <select id="rf-hecho-parte" class="form-select form-select-sm pe-5 text-truncate"></select>
         </div>
-        <p class="small text-muted mt-2 mb-0">Al elegir el certificado completo, un módulo o una unidad, te lo enviamos por correo.</p>
-        <span id="rf-hecho-estado" class="rf-status-badge mt-2" hidden></span>
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+            <button type="button" id="rf-hecho-enviar" class="btn btn-primary btn-sm" disabled>
+                <i class="fas fa-envelope me-1" aria-hidden="true"></i>Enviar por correo
+            </button>
+            <span id="rf-hecho-estado" class="rf-status-badge" hidden></span>
+        </div>
         <p id="rf-hecho-aviso" class="small mt-2 mb-0" role="status"></p>
     </div>
 </section>
@@ -111,7 +115,7 @@
         caja.append(resumen, ul);
         return caja;
     };
-    // Material ya generado: al elegirlo se envía por correo, sin generarlo otra vez
+    // Material ya generado: se elige y se envía por correo, sin generarlo otra vez
     const hechoVacio = document.getElementById('rf-hecho-vacio');
     const hechoCampos = document.getElementById('rf-hecho-campos');
     const familias = @json($familias->pluck('nombre', 'id'));
@@ -120,6 +124,7 @@
     const hechoCurso = document.getElementById('rf-hecho-curso');
     const hechoPartes = document.getElementById('rf-hecho-partes');
     const hechoParte = document.getElementById('rf-hecho-parte');
+    const hechoEnviar = document.getElementById('rf-hecho-enviar');
     const hechoAviso = document.getElementById('rf-hecho-aviso');
     const hechoEstado = document.getElementById('rf-hecho-estado');
     let generados = null;
@@ -127,6 +132,7 @@
     const valorDe = p => p.codigo ?? 'todo';
     const mostrarHecho = () => {
         const p = partesHechas().find(x => valorDe(x) === hechoParte.value);
+        hechoEnviar.disabled = !p;
         hechoEstado.hidden = !p;
         hechoEstado.textContent = p ? (p.revisado ? 'Revisado' : 'Sin revisar: no lo uses aún en clase') : '';
         hechoEstado.className = `rf-status-badge rf-status-${p?.revisado ? 'success' : 'warning'}`;
@@ -134,7 +140,16 @@
     const ponerPartes = (elegida = '') => {
         const partes = partesHechas();
         const nombre = p => ({ certificado: '', modulo: `Módulo ${p.codigo} · `, unidad: `\u00a0\u00a0\u00a0\u00a0Unidad ${p.codigo} · ` })[p.tipo] + p.nombre + (p.revisado ? '' : ' (sin revisar)');
-        hechoParte.replaceChildren(new Option('Selecciona qué quieres recibir', ''), ...partes.map(p => new Option(nombre(p), valorDe(p))));
+        const opciones = [new Option('Selecciona qué quieres recibir', '')];
+        @if($admin)
+        const faltan = generados.find(c => String(c.id) === hechoCurso.value)?.faltan ?? 0;
+        if (faltan) {
+            const incompleto = new Option(`Certificado completo (${faltan === 1 ? 'falta 1 unidad' : `faltan ${faltan} unidades`} por generar)`, 'falta');
+            incompleto.disabled = true;
+            opciones.push(incompleto);
+        }
+        @endif
+        hechoParte.replaceChildren(...opciones, ...partes.map(p => new Option(nombre(p), valorDe(p))));
         hechoParte.value = partes.some(p => valorDe(p) === elegida) ? elegida : '';
         hechoPartes.hidden = !partes.length;
         mostrarHecho();
@@ -176,16 +191,16 @@
             avisarHecho('No se ha podido enviar. Recarga la página y prueba otra vez.', true);
         }
     };
-    let envio;
-    hechoFamilia.addEventListener('change', () => { clearTimeout(envio); avisarHecho(''); ponerCursos(); });
-    hechoCurso.addEventListener('change', () => { clearTimeout(envio); avisarHecho(''); ponerPartes(); });
-    hechoParte.addEventListener('change', () => {
-        clearTimeout(envio);
-        mostrarHecho();
+    hechoFamilia.addEventListener('change', () => { avisarHecho(''); ponerCursos(); });
+    hechoCurso.addEventListener('change', () => { avisarHecho(''); ponerPartes(); });
+    hechoParte.addEventListener('change', () => { avisarHecho(''); mostrarHecho(); });
+    hechoEnviar.addEventListener('click', async () => {
         const p = hechoParte.value;
-        avisarHecho(p ? 'Enviando…' : '');
-        // Con las flechas del teclado se pasa por varias opciones: solo se envía la última.
-        if (p) envio = setTimeout(enviarHecho, 1500, { curso_id: hechoCurso.value, parte: p === 'todo' ? null : p });
+        if (!p) return;
+        hechoEnviar.disabled = true;
+        avisarHecho('Enviando…');
+        await enviarHecho({ curso_id: hechoCurso.value, parte: p === 'todo' ? null : p });
+        mostrarHecho();
     });
     const actualizar = async () => {
         try {

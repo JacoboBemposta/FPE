@@ -101,8 +101,16 @@ class SolicitudMaterial extends Model
         $codigos = array_map('basename', glob(config('agentes.carpeta') . '/datos/borradores/*', GLOB_ONLYDIR) ?: []);
 
         return Curso::whereIn('codigo', $codigos)->orderBy('codigo')->get()->unique('codigo')
-            ->map(fn ($c) => ['id' => $c->id, 'familia' => $c->familia_profesional_id, 'codigo' => $c->codigo, 'nombre' => $c->nombre, 'partes' => self::generadoDe($c, $soloRevisado)])
+            ->map(fn ($c) => ['id' => $c->id, 'faltan' => $soloRevisado ? 0 : self::faltan($c), 'familia' => $c->familia_profesional_id, 'codigo' => $c->codigo, 'nombre' => $c->nombre, 'partes' => self::generadoDe($c, $soloRevisado)])
             ->filter(fn ($c) => $c['partes'])->values()->all();
+    }
+
+    /** Unidades, o módulos sin unidades, que faltan para poder entregar el certificado completo. */
+    private static function faltan(Curso $curso): int
+    {
+        $todas = collect(self::partes($curso))->flatMap(fn ($m) => $m['unidades'] ?: [$m])->pluck('codigo')->unique();
+
+        return $todas->diff(array_column(self::generadoDe($curso), 'codigo'))->count();
     }
 
     public static function generadoDe(Curso $curso, bool $soloRevisado = false): array

@@ -60,7 +60,7 @@ class SolicitudMaterialTest extends TestCase
             $this->actingAs($this->usuario($rol))->get('/')->assertOk()->assertDontSee('Generar material didáctico');
         }
         $this->actingAs($this->usuario('admin'))->get('/')->assertOk()
-            ->assertSee('Generar material didáctico')->assertSee('Generar presentación')
+            ->assertSee('Generar material didáctico')->assertSee('Generar presentación')->assertSee('Enviar por correo')
             ->assertSee('Administración y gestión')->assertDontSee('Familia sin cursos');
     }
 
@@ -357,7 +357,7 @@ PY);
         $hacer('UF0510', 'MF0974_1_Tratamiento/UF0510_Textos', true, $rev);
         $hacer('UF0511', 'MF0974_1_Tratamiento/UF0511_Datos', false, $rev); // a medias
         $this->assertSame(['UF0510'], $hechas());
-        $this->assertSame(1, $this->getJson('/material/solicitudes')->json('generados.0.familia'));
+        $this->assertSame([1, 2], [$this->getJson('/material/solicitudes')->json('generados.0.familia'), $this->getJson('/material/solicitudes')->json('generados.0.faltan')]);
         $pide = fn ($parte) => $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => 'material', 'parte' => $parte, 'hecho' => true]);
         $pide('UF0510')->assertCreated();
         Mail::assertQueued(SolicitudMaterialMail::class, 1);
@@ -374,6 +374,7 @@ PY);
         $this->get('/material/solicitudes/2/descargar')->assertOk()->assertDownload('ADGG0508_MF0974_1_manuales.zip');
         $hacer('MF0973_1', 'MF0973_1_Grabación', true, $rev);
         $this->assertSame(['todo', 'MF0973_1', 'MF0974_1', 'UF0510', 'UF0511'], $hechas());
+        $this->assertSame(0, $this->getJson('/material/solicitudes')->json('generados.0.faltan'));
         $pide(null)->assertCreated();
         $this->get('/material/solicitudes/3/descargar')->assertOk()->assertDownload('ADGG0508_manuales.zip');
         Mail::assertQueued(SolicitudMaterialMail::class, 3);
