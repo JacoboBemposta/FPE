@@ -101,7 +101,7 @@ class SolicitudMaterial extends Model
         $codigos = array_map('basename', glob(config('agentes.carpeta') . '/datos/borradores/*', GLOB_ONLYDIR) ?: []);
 
         return Curso::whereIn('codigo', $codigos)->orderBy('codigo')->get()->unique('codigo')
-            ->map(fn ($c) => ['id' => $c->id, 'codigo' => $c->codigo, 'nombre' => $c->nombre, 'partes' => self::generadoDe($c, $soloRevisado)])
+            ->map(fn ($c) => ['id' => $c->id, 'familia' => $c->familia_profesional_id, 'codigo' => $c->codigo, 'nombre' => $c->nombre, 'partes' => self::generadoDe($c, $soloRevisado)])
             ->filter(fn ($c) => $c['partes'])->values()->all();
     }
 

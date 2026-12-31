@@ -357,6 +357,7 @@ PY);
         $hacer('UF0510', 'MF0974_1_Tratamiento/UF0510_Textos', true, $rev);
         $hacer('UF0511', 'MF0974_1_Tratamiento/UF0511_Datos', false, $rev); // a medias
         $this->assertSame(['UF0510'], $hechas());
+        $this->assertSame(1, $this->getJson('/material/solicitudes')->json('generados.0.familia'));
         $pide = fn ($parte) => $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => 'material', 'parte' => $parte, 'hecho' => true]);
         $pide('UF0510')->assertCreated();
         Mail::assertQueued(SolicitudMaterialMail::class, 1);
