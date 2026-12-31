@@ -339,6 +339,52 @@ PY);
         $this->assertSame(['MF0973_1'], array_keys($solo('MF0973_1')));
     }
 
+    public function test_lo_generado_se_elige_y_llega_por_correo(): void
+    {
+        $c = $this->agentes('');
+        mkdir("$c/datos/borradores/ADGG0508", 0777, true);
+        $hacer = function ($codigo, $carpeta, $completo, ...$temas) use ($c) {
+            file_put_contents("$c/datos/borradores/ADGG0508/$codigo.json", json_encode(['completo' => $completo, 'temas' => $temas]));
+            $d = "$c/materiales/Administración y gestión/ADGG0508_Operaciones/$carpeta";
+            is_dir($d) || mkdir($d, 0777, true);
+            file_put_contents("$d/{$codigo}_manual.docx", $codigo);
+        };
+        $rev = ['revisado' => '2026-12-31'];
+        $hechas = fn () => array_map(fn ($p) => $p['codigo'] ?? 'todo', $this->getJson('/material/solicitudes')->assertOk()->json('generados.0.partes') ?? []);
+        $this->actingAs($this->usuario('admin'));
+        $this->assertSame([], $hechas());
+
+        $hacer('UF0510', 'MF0974_1_Tratamiento/UF0510_Textos', true, $rev);
+        $hacer('UF0511', 'MF0974_1_Tratamiento/UF0511_Datos', false, $rev); // a medias
+        $this->assertSame(['UF0510'], $hechas());
+        $pide = fn ($parte) => $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => 'material', 'parte' => $parte, 'hecho' => true]);
+        $pide('UF0510')->assertCreated();
+        Mail::assertQueued(SolicitudMaterialMail::class, 1);
+        $this->get('/material/solicitudes/1/descargar')->assertOk()->assertDownload('ADGG0508_UF0510_manuales.zip');
+        foreach (['UF0511', 'MF0974_1', 'MF0973_1', null] as $no) {
+            $pide($no)->assertConflict(); // lo que falta no se pone a generar
+        }
+        $this->assertSame(['terminada'], SolicitudMaterial::pluck('estado')->all());
+
+        $hacer('UF0511', 'MF0974_1_Tratamiento/UF0511_Datos', true, $rev, []); // terminada, sin revisar
+        $this->assertSame(['MF0974_1', 'UF0510', 'UF0511'], $hechas());
+        $this->assertSame([false, true, false], array_column($this->getJson('/material/solicitudes')->json('generados.0.partes'), 'revisado'));
+        $pide('MF0974_1')->assertCreated();
+        $this->get('/material/solicitudes/2/descargar')->assertOk()->assertDownload('ADGG0508_MF0974_1_manuales.zip');
+        $hacer('MF0973_1', 'MF0973_1_Grabación', true, $rev);
+        $this->assertSame(['todo', 'MF0973_1', 'MF0974_1', 'UF0510', 'UF0511'], $hechas());
+        $pide(null)->assertCreated();
+        $this->get('/material/solicitudes/3/descargar')->assertOk()->assertDownload('ADGG0508_manuales.zip');
+        Mail::assertQueued(SolicitudMaterialMail::class, 3);
+
+        // A los demás, solo lo revisado, y nada mientras esté cerrado.
+        $this->actingAs($this->usuario('profesor'));
+        $pide('UF0510')->assertForbidden();
+        config(['agentes.abierto' => true]);
+        $this->assertSame(['MF0973_1', 'UF0510'], $hechas());
+        $pide('UF0510')->assertCreated();
+    }
+
     public function test_el_asistente_responde_sobre_el_material(): void
     {
         \Illuminate\Support\Facades\Http::fake(); // ninguna de estas preguntas necesita el modelo

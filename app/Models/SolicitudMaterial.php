@@ -53,7 +53,7 @@ class SolicitudMaterial extends Model
             }
 
             // Terminado como parte de algo mayor, o por unidades: se entregan sus manuales. Una unidad repetida en varios módulos, una vez.
-            return $this->tieneMaterial() ? collect($this->documentos('_manual.docx'))->unique(fn ($f) => basename($f))->values()->all() : [];
+            return $this->tieneMaterial() || in_array($this->parte, array_column(self::generadoDe($this->curso), 'codigo'), true) ? $this->manuales() : [];
         }
 
         return $this->documentos('_presentacion.pptx');
@@ -89,6 +89,55 @@ class SolicitudMaterial extends Model
                 ? ['codigo' => $m['codigo'], 'nombre' => $m['nombre'], 'unidades' => array_map($bloque, $m['unidades'])]
                 : [...$bloque($m), 'unidades' => []])
             ->values()->all();
+    }
+
+    /**
+     * Certificados con algo ya generado y, de cada uno, lo que se puede entregar: las unidades terminadas, los módulos con todas
+     * las suyas y el certificado si no falta nada. Con $soloRevisado (quien no es administrador),
+     * únicamente lo que ya está revisado, y sin el certificado completo.
+     */
+    public static function generados(bool $soloRevisado = false): array
+    {
+        $codigos = array_map('basename', glob(config('agentes.carpeta') . '/datos/borradores/*', GLOB_ONLYDIR) ?: []);
+
+        return Curso::whereIn('codigo', $codigos)->orderBy('codigo')->get()->unique('codigo')
+            ->map(fn ($c) => ['id' => $c->id, 'codigo' => $c->codigo, 'nombre' => $c->nombre, 'partes' => self::generadoDe($c, $soloRevisado)])
+            ->filter(fn ($c) => $c['partes'])->values()->all();
+    }
+
+    public static function generadoDe(Curso $curso, bool $soloRevisado = false): array
+    {
+        $todo = (new self(['curso_id' => $curso->id, 'tipo' => 'material']))->setRelation('curso', $curso);
+        $sirve = fn ($b) => ($b['estado'] === 'revisado' || (! $soloRevisado && $b['estado'] === 'sin_revisar'))
+            && (new self(['curso_id' => $curso->id, 'tipo' => 'material', 'parte' => $b['codigo']]))->setRelation('curso', $curso)->manuales();
+        $dato = fn ($tipo, $codigo, $nombre, $bloques) => ['tipo' => $tipo, 'codigo' => $codigo, 'nombre' => $nombre,
+            'revisado' => collect($bloques)->every(fn ($b) => $b['estado'] === 'revisado')];
+        $partes = [];
+        $bloques = [];
+        $completo = true;
+        foreach ($todo->partesConEstado() as $m) {
+            $suyos = $m['unidades'] ?: [$m];
+            $hechos = array_values(array_filter($suyos, $sirve));
+            $entero = count($hechos) === count($suyos);
+            $completo = $completo && $entero;
+            $bloques = [...$bloques, ...$hechos];
+            if ($entero) {
+                $partes[] = $dato('modulo', $m['codigo'], $m['nombre'], $hechos);
+            }
+            if ($m['unidades']) {
+                foreach ($hechos as $u) {
+                    $partes[] = $dato('unidad', $u['codigo'], $u['nombre'], [$u]);
+                }
+            }
+        }
+
+        return $completo && $bloques && ! $soloRevisado ? [$dato('certificado', null, 'Certificado completo', $bloques), ...$partes] : $partes;
+    }
+
+    /** Manuales de lo pedido, aunque el resto del certificado siga sin terminar. Una unidad repetida en varios módulos, una vez. */
+    public function manuales(): array
+    {
+        return collect($this->documentos('_manual.docx'))->unique(fn ($f) => basename($f))->values()->all();
     }
 
     private function estadoDe(string $codigo): array
