@@ -18,7 +18,6 @@
             <button type="button" id="rf-hecho-enviar" class="btn btn-primary btn-sm" disabled>
                 <i class="fas fa-envelope me-1" aria-hidden="true"></i>Enviar por correo
             </button>
-            <span id="rf-hecho-estado" class="rf-status-badge" hidden></span>
         </div>
         <p id="rf-hecho-aviso" class="small mt-2 mb-0" role="status"></p>
     </div>
@@ -126,16 +125,12 @@
     const hechoParte = document.getElementById('rf-hecho-parte');
     const hechoEnviar = document.getElementById('rf-hecho-enviar');
     const hechoAviso = document.getElementById('rf-hecho-aviso');
-    const hechoEstado = document.getElementById('rf-hecho-estado');
     let generados = null;
     const partesHechas = () => generados?.find(c => String(c.id) === hechoCurso.value)?.partes ?? [];
     const valorDe = p => p.codigo ?? 'todo';
     const mostrarHecho = () => {
         const p = partesHechas().find(x => valorDe(x) === hechoParte.value);
         hechoEnviar.disabled = !p;
-        hechoEstado.hidden = !p;
-        hechoEstado.textContent = p ? (p.revisado ? 'Revisado' : 'Sin revisar: no lo uses aún en clase') : '';
-        hechoEstado.className = `rf-status-badge rf-status-${p?.revisado ? 'success' : 'warning'}`;
     };
     const ponerPartes = (elegida = '') => {
         const partes = partesHechas();
