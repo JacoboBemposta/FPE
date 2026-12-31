@@ -339,6 +339,71 @@ PY);
         $this->assertSame(['MF0973_1'], array_keys($solo('MF0973_1')));
     }
 
+    public function test_el_asistente_responde_sobre_el_material(): void
+    {
+        \Illuminate\Support\Facades\Http::fake(); // ninguna de estas preguntas necesita el modelo
+        config(['chatbot.activo' => true, 'agentes.revision' => false]);
+        $this->travelTo(now()->setTime(10, 0));
+        $c = $this->agentes('');
+        mkdir("$c/datos/borradores/ADGG0508", 0777, true);
+        $borrador = fn ($codigo, $completo, ...$temas) => file_put_contents("$c/datos/borradores/ADGG0508/$codigo.json", json_encode(['completo' => $completo, 'temas' => $temas]));
+        $borrador('MF0973_1', true, ['revisado' => '2026-12-30']);
+        $borrador('UF0510', true, ['revision_externa' => true]);
+        DB::table('cursos')->insert([['id' => 2, 'familia_profesional_id' => 1, 'codigo' => 'ADGD0108', 'nombre' => 'Contabilidad'], ['id' => 3, 'familia_profesional_id' => 1, 'codigo' => 'ADGD0208', 'nombre' => 'Recursos humanos']]);
+        DB::table('curso_modulo')->insert([['curso_id' => 2, 'modulo_id' => 1], ['curso_id' => 3, 'modulo_id' => 1]]);
+        DB::table('users')->insert(['id' => 2, 'name' => 'Otra', 'email' => 'otra@example.com', 'rol' => 'academia', 'email_verified_at' => now()]);
+        SolicitudMaterial::insert([
+            ['curso_id' => 1, 'user_id' => 1, 'tipo' => 'material', 'estado' => 'en_curso', 'iniciada_en' => now()->subHours(6)],
+            ['curso_id' => 2, 'user_id' => 2, 'tipo' => 'material', 'estado' => 'pendiente', 'iniciada_en' => null],
+        ]);
+        file_put_contents("$c/datos/estado.json", json_encode(['trabajo' => 'ADGG0508 --manuales', 'acaba' => now()->addHours(2)->timestamp]));
+        touch("$c/datos/estado.json", now()->timestamp + 86400);
+        $preguntar = fn ($p) => $this->postJson('/chatbot', ['pregunta' => $p])->assertOk();
+
+        // Sin permiso no se cuenta nada de lo que hay.
+        foreach ([null, 'alumno', 'academia'] as $rol) {
+            if ($rol) {
+                $this->actingAs($this->usuario($rol));
+            }
+            $preguntar('qué manuales hay generados')->assertJsonPath('respuesta', config('chatbot.respuestas.material.respuesta'))->assertJsonMissingPath('tablas.0');
+        }
+
+        $this->actingAs($this->usuario('admin'));
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->assertSame([['MF0973_1', 'Grabación', 'Revisado'], ['UF0510', 'Textos', 'Terminado, sin revisar'], ['UF0511', 'Datos', 'Pendiente']],
+            $preguntar('cómo va el material de ADGG0508')->json('tablas.0.filas'));
+        $this->assertSame(['ADGG0508', 'Operaciones de grabación', 'Generadas: 2 de 3 partes. Revisadas: 1'], $preguntar('qué material está pendiente de generar')->json('tablas.0.filas.0'));
+        $this->assertCount(1, $preguntar('qué manuales están generados')->json('tablas.0.filas'));
+        // 240 h de formación en 8 horas: las 90 h del siguiente son 3 horas más.
+        $r = $preguntar('cuánto tarda en generarse el material')->json('respuesta');
+        $this->assertStringContainsString('ADGG0508: en marcha, fin aproximado hoy hacia las 12:00', $r);
+        $this->assertStringContainsString('ADGD0108: en espera, fin aproximado hoy hacia las 15:00', $r);
+        $this->assertStringContainsString('unas 17 horas', $r);
+        $this->assertStringContainsString('No se ha solicitado', $preguntar('cuándo estará el manual de recursos humanos')->json('respuesta'));
+        $this->assertSame('UF0510', $preguntar('está terminada la UF0510')->json('tablas.0.filas.0.0'));
+        $preguntar('cómo es el proceso de revisión')->assertJsonPath('respuesta', config('chatbot.material.revision.aparte'));
+        $preguntar('cómo se genera el material didáctico')->assertJsonPath('respuesta', config('chatbot.material.proceso'));
+        $preguntar('quién ha pedido el material')->assertJsonPath('respuesta', config('chatbot.material.personas'));
+
+        foreach (['¿y cuándo acaba?', 'qué hay en la cola', 'qué certificados tienen material'] as $p) {
+            $this->assertStringContainsString('ADGG0508: en marcha', $preguntar($p)->json('respuesta'), $p);
+        }
+        $this->assertStringContainsString('No encuentro un certificado', $preguntar('hay material de fontanería')->json('respuesta'));
+
+        // Las demás personas autorizadas solo ven lo suyo.
+        config(['agentes.abierto' => true]);
+        $this->actingAs($this->usuario('academia', 2));
+        $r = $preguntar('qué manuales hay');
+        $this->assertSame(['ADGD0108'], array_column($r->json('tablas.0.filas'), 0));
+        $this->assertStringNotContainsString('ADGG0508', $r->json('respuesta'));
+
+        // Lo que no es del material sigue su camino.
+        foreach (['horas del certificado de corte de materiales', 'manual de usuario de la web', 'quiero generar una factura', 'mantenimiento de material rodante', 'cómo me registro', 'módulos del certificado ADGG0508'] as $p) {
+            $this->assertNull(app(\App\Services\MaterialDidactico::class)->responder($p), $p);
+        }
+        \Illuminate\Support\Facades\Http::assertNothingSent();
+    }
+
     public function test_la_espera_crece_con_lo_pendiente(): void
     {
         $this->assertSame(['más de 24 horas', 'más de 24 horas', 'más de 2 días', 'más de 4 días'], array_map([SolicitudMaterial::class, 'espera'], [0, 120, 220, 450]));

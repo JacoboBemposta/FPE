@@ -225,6 +225,20 @@ class CatalogoCertificados
         return $familias->count() === 1 ? $familias->first() : null;
     }
 
+    /** ¿Queda en el texto alguna palabra con significado? */
+    public function nombra(string $texto): bool
+    {
+        return $this->claves($this->normalizar($texto)) !== [];
+    }
+
+    /** Certificados cuyo nombre contiene todas las palabras con significado del texto. */
+    public function porNombre(string $texto): Collection
+    {
+        $claves = $this->claves($this->normalizar($texto));
+
+        return $claves === [] ? collect() : $this->buscarCertificados($claves, true);
+    }
+
     private function buscarCertificados(array $claves, bool $preferirExacto): Collection
     {
         $todos = Curso::orderBy('codigo')->get()->filter(fn ($curso) => $this->contieneTodas($curso->nombre, $claves));

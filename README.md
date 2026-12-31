@@ -94,6 +94,7 @@ Es un proyecto personal, diseñado y desarrollado íntegramente por **Jacobo Bem
 
 **Asistente virtual**
 - Responde sobre la web y el catálogo sin usar servicios externos de IA. Un modelo local (`bge-m3`) compara la pregunta con ejemplos y elige una respuesta escrita de antemano: **no redacta texto propio**.
+- A quien puede pedir material didáctico le dice qué está generado, en curso, pendiente o revisado, la hora de fin aproximada y cómo se genera y se revisa. Los datos salen de las solicitudes y de los borradores; cada persona ve solo lo suyo y el administrador, todo.
 - No consulta datos de usuarios, no guarda las preguntas y descarta los mensajes en los que detecta correos, teléfonos o DNI.
 
 ## Material didáctico con IA
