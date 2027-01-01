@@ -192,4 +192,6 @@ def leer_certificado(codigo):
             estado = _campo(b, estado, t)
     for x in (y for m in cert['modulos'] for y in [m, *m['unidades']]):
         x['nombre'] = x['nombre'].strip(' .')
+        if x['codigo'] == 'UF0348':  # errata del decreto de 2009, corregida por el Real Decreto 645/2011
+            x['nombre'] = x['nombre'].replace('DATOS RELACIONES', 'DATOS RELACIONALES')
     return cert
