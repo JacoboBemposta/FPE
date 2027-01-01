@@ -176,7 +176,8 @@ class MaterialDidactico
         $partes = array_filter([
             $n('revisado') ? "revisadas: {$n('revisado')}" : null,
             $n('sin_revisar') ? "terminadas sin revisar: {$n('sin_revisar')}" : null,
-            $n('en_curso', 'a_medias') ? "empezadas: {$n('en_curso', 'a_medias')}" : null,
+            $n('en_curso') ? "empezadas: {$n('en_curso')}" : null,
+            $n('en_cola') ? "en cola: {$n('en_cola')}" : null,
             $n('pendiente') ? "pendientes: {$n('pendiente')}" : null,
         ]);
 

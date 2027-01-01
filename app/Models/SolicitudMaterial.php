@@ -95,7 +95,7 @@ class SolicitudMaterial extends Model
 
     /**
      * Antes de guardar nada de un manual, los agentes preparan la lista de lo que exige el programa oficial, y tardan varios minutos.
-     * Si no hay ningún otro a medias, el primero sin empezar es el que están preparando.
+     * Si no hay ningún otro empezado ni en cola en otro equipo, el primero sin empezar es el que están preparando.
      */
     private function marcarElQueToca(array $modulos): array
     {
@@ -103,7 +103,7 @@ class SolicitudMaterial extends Model
         foreach ($modulos as $i => $m) {
             foreach ($m['unidades'] ?: [null] as $j => $u) {
                 $estado = ($u ?? $m)['estado'];
-                if ($estado === 'en_curso') {
+                if (in_array($estado, ['en_curso', 'en_cola'], true)) {
                     return $modulos;
                 }
                 if ($estado === 'pendiente') {
@@ -203,13 +203,13 @@ class SolicitudMaterial extends Model
             $d && $d['completo'] && $d['revisado'] => ['estado' => 'revisado', 'rotulo' => 'Revisado'],
             $d && $d['completo'] => ['estado' => 'sin_revisar', 'rotulo' => 'Terminado, sin revisar'],
             $fuera !== null => $fuera, // el borrador del servidor se quedó a medias y sigue en otro equipo
-            $this->estado === 'en_curso' => ['estado' => 'en_curso', 'rotulo' => 'En curso' . $hechos],
-            default => ['estado' => 'a_medias', 'rotulo' => 'A medias' . $hechos],
+            default => ['estado' => 'en_curso', 'rotulo' => 'En curso' . $hechos],
         };
     }
 
     /**
-     * Lo que se está redactando en otro equipo, que envía su avance en datos/avance_externo.json: {certificado: {bloque: {temas, completo}}}.
+     * Lo que se está redactando en otro equipo, que envía su avance en datos/avance_externo.json: {certificado: {bloque: {temas, completo, empezado}}}.
+     * Sin temas hechos está en cola, salvo que «empezado» diga que ya se trabaja en el primero.
      * Terminado allí no es entregable: hasta que se revisa y se sube, sigue en curso.
      */
     private function avanceExterno(string $codigo): ?array
@@ -221,9 +221,12 @@ class SolicitudMaterial extends Model
         }
         $temas = (int) ($a['temas'] ?? 0);
         $hechos = $temas ? " · {$temas} " . ($temas === 1 ? 'tema hecho' : 'temas hechos') : '';
-        [$estado, $rotulo] = $this->estado === 'en_curso' ? ['en_curso', 'En curso'] : ['a_medias', 'A medias'];
 
-        return ['estado' => $estado, 'rotulo' => ! empty($a['completo']) ? 'Redactado, en revisión' : $rotulo . $hechos];
+        return match (true) {
+            ! empty($a['completo']) => ['estado' => 'en_curso', 'rotulo' => 'Redactado, en revisión'],
+            ! $temas && empty($a['empezado']) => ['estado' => 'en_cola', 'rotulo' => 'En cola'],
+            default => ['estado' => 'en_curso', 'rotulo' => 'En curso' . $hechos],
+        };
     }
 
     /** Lo que se anota en la tabla: la carpeta de lo pedido y los documentos que ya hay en ella, con rutas desde materiales/. */
