@@ -186,8 +186,8 @@ ollama pull qwen4:35b-a3b
 
 - El modelo ocupa unos 36 GB entre memoria RAM y gráfica. Se puede cambiar con `AGENTES_MODELO`, `AGENTES_BUSCADOR` y `AGENTES_REVISOR`.
 - **Redactar con Claude Haiku:** con `AGENTES_MOTOR=claude`, en un equipo con Claude Code y la sesión iniciada. `AGENTES_CLAUDE` cambia el modelo. Cada apartado se pide entero, con cuentas, actividad y solución, y se añaden los datos legales comprobados de `agentes/vigente.txt`.
-- **Reparto según el consumo:** `python consumo.py 80` mira la suscripción cada minuto y anota en `relevo.txt` quién redacta: Haiku por debajo del 80 % y Qwen desde ahí. Para que los agentes lo sigan, `AGENTES_RELEVO` debe llevar la ruta completa de ese archivo.
-- **Fecha límite:** desde la indicada en `AGENTES_CLAUDE_HASTA` (por defecto, el fin de la promoción de doble consumo, el 4 de enero de 2027 a la 1:00 en España) no empieza ningún manual con Claude. Vacía, no hay límite.
+- **Reparto según el consumo:** `python consumo.py 80` mira la suscripción cada minuto y anota en `relevo.txt` quién redacta: Haiku por debajo del 80 % (de la sesión y de la semana), Qwen desde ahí y otra vez Haiku cuando se renueva. Para que los agentes lo sigan, `AGENTES_RELEVO` debe llevar la ruta completa de ese archivo.
+- **Fecha límite:** desde la indicada en `AGENTES_CLAUDE_HASTA` no empieza ningún manual con Claude. Por defecto está vacía: no hay límite.
 - Con `AGENTES_REVISION=false` los modelos no revisan los manuales, que tardan menos de la mitad. Se sigue comprobando que tratan todo el programa del BOE, pero hay que revisarlos después.
 - Con `AGENTES_COBERTURA=false` tampoco se hace esa comprobación al terminar cada tema. El redactor sigue recibiendo la lista de lo que exige el BOE, y el Word avisa de que falta comprobarlo.
 - Los agentes no pasan un corrector ortográfico: los Word salen marcados como texto en español para que los revise el de Word o LibreOffice.
