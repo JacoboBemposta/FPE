@@ -73,7 +73,7 @@
     };
 
     const lista = document.getElementById('rf-gen-lista');
-    const colores = { pendiente: 'neutral', en_curso: 'warning', error: 'warning', sin_revisar: 'warning', a_medias: 'warning', revisado: 'success', terminada: 'success' };
+    const colores = { pendiente: 'neutral', en_curso: 'warning', error: 'warning', sin_revisar: 'warning', en_cola: 'neutral', revisado: 'success', terminada: 'success' };
     const renglon = (texto, estado, rotulo, clase) => {
         const fila = document.createElement('div');
         fila.className = 'd-flex align-items-center justify-content-between gap-2';

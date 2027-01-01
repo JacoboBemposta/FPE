@@ -362,6 +362,17 @@ PY);
 
         $borrador('UF0510', true, ['revisado' => '2026-12-31']); // ya subido
         $this->assertSame('Revisado', $estados()['UF0510']);
+
+        // Sin temas hechos está en cola, salvo que ya se trabaje en el primero. Da igual que la solicitud siga pendiente, y no se marca otro como «preparando».
+        unlink("$c/datos/borradores/ADGG0508/MF0973_1.json");
+        $avance = fn (array $uf0511) => file_put_contents("$c/datos/avance_externo.json", json_encode(['ADGG0508' => ['UF0511' => ['temas' => 0, 'completo' => false, ...$uf0511]]]));
+        foreach (['pendiente', 'en_curso'] as $estado) {
+            SolicitudMaterial::query()->update(['estado' => $estado]);
+            foreach ([[[], 'En cola'], [['empezado' => true], 'En curso'], [['temas' => 2], 'En curso · 2 temas hechos']] as [$dato, $rotulo]) {
+                $avance($dato);
+                $this->assertSame(['MF0973_1' => 'Pendiente', 'UF0510' => 'Revisado', 'UF0511' => $rotulo], $estados());
+            }
+        }
     }
 
     public function test_lo_generado_se_elige_y_llega_por_correo(): void
