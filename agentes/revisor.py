@@ -22,6 +22,12 @@ LEIDAS = {
                        'formadores, y suprime el punto «Formación a distancia» de las orientaciones metodológicas.',
     'BOE-A-2010-20148': 'Cambia los requisitos y criterios de acceso de los alumnos y un título en las prescripciones de los formadores.',
 }
+# Cambios leídos para un solo certificado: en los demás, la misma norma puede cambiar otra cosa.
+LEIDAS_EN = {
+    ('ADGD0208', 'BOE-A-2011-9930'): 'Sustituye la UF0348 por la del anexo V (ADGG0308). Comparadas línea a línea el 31/12/2026: mismas horas, '
+                                     'capacidades, criterios y contenidos; solo corrige el título («relacionales», no «relaciones»). El resto son '
+                                     'horas a distancia y formadores.',
+}
 
 
 def _norm(t):
@@ -211,8 +217,8 @@ def _revisar_modificaciones(cert, v):
     xml = boe.documento(cert['boe_id'])
     for ref, cuerpo in re.findall(r'<posterior referencia="([^"]+)"[^>]*>(.*?)</posterior>', xml, re.S):
         resumen = boe.limpiar(cuerpo.replace('</palabra>', ' </palabra>'))
-        if ref in LEIDAS:
-            v['comprobado'].append(f'{ref} ({resumen}) no cambia los contenidos ni los criterios. {LEIDAS[ref]}')
+        if leida := LEIDAS_EN.get((cert['codigo'], ref)) or LEIDAS.get(ref):
+            v['comprobado'].append(f'{ref} ({resumen}) no cambia los contenidos ni los criterios. {leida}')
             continue
         try:
             texto = pasajes(boe.documento(ref), cert)
