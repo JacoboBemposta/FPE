@@ -34,6 +34,12 @@ def _misma(a, b):
     return difflib.SequenceMatcher(None, a, b, autojunk=False).ratio() >= IGUAL
 
 
+def _mismos_puntos(suya, tabla):
+    """Los mismos puntos, en el mismo orden y en los mismos temas, aunque un decreto ponga alguno un nivel más arriba (UF0321)."""
+    llana = lambda t: [(c.split('.')[0], x.split(' (dentro de «')[0]) for c, x in t]
+    return len(suya) == len(tabla) and all(a == b and _misma(x, y) for (a, x), (b, y) in zip(llana(suya), llana(tabla)))
+
+
 def _otros(codigo_cert, codigo):
     """[(certificado, bloque)] de los demás certificados preparados que tienen ese módulo o unidad."""
     for f in sorted((boe.DATOS / 'certificados').glob('*.json')):
@@ -98,12 +104,17 @@ def manual(cert, bloque, temario, con_ejercicios=False):
         if any(e['tipo'] != 'propuesta' for h in hechos.values() for s in h['subtemas'] for e in s['ejercicios']) != con_ejercicios:
             continue
         suya = [x for n, t in enumerate(temas_b) for x in cobertura.contenidos(t, n)]
-        if [c for c, _ in suya] != [c for c, _ in tabla] or not all(_misma(x, y) for (_, x), (_, y) in zip(suya, tabla)):
+        igual = [c for c, _ in suya] == [c for c, _ in tabla] and all(_misma(x, y) for (_, x), (_, y) in zip(suya, tabla))
+        # Con otros niveles solo vale entero y ya revisado: se copia su Word y no hay que redactar nada dentro
+        if not igual and not (_mismos_puntos(suya, tabla) and all(h.get('revisado') for h in hechos.values())):
             print(f"[reutilizar] {bloque['codigo']} está hecho en {otro['codigo']}, pero su tabla de contenidos es distinta: no se aprovecha", flush=True)
             continue
         partes = {n: _adaptar(h, int(n), b, temas_b, bloque, temas) for n, h in hechos.items()}
         nuevos = [c for _, x in partes.values() for c in x]
         total = sum(len(h['criterios']) for h, _ in partes.values())
+        if nuevos and not igual:
+            print(f"[reutilizar] {bloque['codigo']} está hecho en {otro['codigo']}, pero cambian los niveles de la tabla y algún criterio: no se aprovecha", flush=True)
+            continue
         if len(nuevos) > NUEVOS * max(total, 1):
             print(f"[reutilizar] {bloque['codigo']} está hecho en {otro['codigo']}, pero cambian {len(nuevos)} de {total} criterios: no se aprovecha", flush=True)
             continue
