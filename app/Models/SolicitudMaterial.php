@@ -74,7 +74,7 @@ class SolicitudMaterial extends Model
      * Cómo va cada módulo y unidad de lo pedido, según los borradores de los agentes. Cada tema se guarda al terminarlo;
      * quien lo revisa después anota en él la fecha («revisado»).
      */
-    public function partesConEstado(): array
+    public function partesConEstado(bool $preparando = true): array
     {
         if ($this->tipo !== 'material') {
             return [];
@@ -82,13 +82,46 @@ class SolicitudMaterial extends Model
         $p = $this->parte;
         $bloque = fn ($b) => ['codigo' => $b['codigo'], 'nombre' => $b['nombre'], ...$this->estadoDe($b['codigo'])];
 
-        return collect(self::partes($this->curso))
+        $modulos = collect(self::partes($this->curso))
             ->map(fn ($m) => ! $p || $m['codigo'] === $p ? $m : [...$m, 'unidades' => array_values(array_filter($m['unidades'], fn ($u) => $u['codigo'] === $p))])
             ->filter(fn ($m) => ! $p || $m['codigo'] === $p || $m['unidades'])
             ->map(fn ($m) => $m['unidades']
                 ? ['codigo' => $m['codigo'], 'nombre' => $m['nombre'], 'unidades' => array_map($bloque, $m['unidades'])]
                 : [...$bloque($m), 'unidades' => []])
             ->values()->all();
+
+        return $preparando && $this->estado === 'en_curso' ? $this->marcarElQueToca($modulos) : $modulos;
+    }
+
+    /**
+     * Antes de guardar nada de un manual, los agentes preparan la lista de lo que exige el programa oficial, y tardan varios minutos.
+     * Si no hay ningún otro a medias, el primero sin empezar es el que están preparando.
+     */
+    private function marcarElQueToca(array $modulos): array
+    {
+        $toca = null;
+        foreach ($modulos as $i => $m) {
+            foreach ($m['unidades'] ?: [null] as $j => $u) {
+                $estado = ($u ?? $m)['estado'];
+                if ($estado === 'en_curso') {
+                    return $modulos;
+                }
+                if ($estado === 'pendiente') {
+                    $toca ??= [$i, $u ? $j : null];
+                }
+            }
+        }
+        if ($toca) {
+            $marca = ['estado' => 'en_curso', 'rotulo' => 'En curso · preparando'];
+            [$i, $j] = $toca;
+            if ($j === null) {
+                $modulos[$i] = [...$modulos[$i], ...$marca];
+            } else {
+                $modulos[$i]['unidades'][$j] = [...$modulos[$i]['unidades'][$j], ...$marca];
+            }
+        }
+
+        return $modulos;
     }
 
     /**

@@ -153,6 +153,7 @@ class MaterialDidactico
     {
         $suyas = $solicitudes->where('curso_id', $curso->id);
         $todo = (new SolicitudMaterial(['tipo' => 'material', 'estado' => $suyas->contains('estado', 'en_curso') ? 'en_curso' : 'terminada']))->setRelation('curso', $curso);
+        $entero = $suyas->contains(fn ($s) => $s->estado === 'en_curso' && ! $s->parte); // si se pidió una parte suelta, el primero sin empezar no es el que toca
         $marcar = function ($b, $modulo) use ($suyas) {
             $pedido = $suyas->contains(fn ($s) => ! $s->parte || in_array($s->parte, [$b['codigo'], $modulo], true));
             $sinPedir = ($b['estado'] ?? '') === 'pendiente' && ! $pedido;
@@ -160,7 +161,7 @@ class MaterialDidactico
             return $sinPedir ? [...$b, 'estado' => 'sin_solicitar', 'rotulo' => 'Sin solicitar'] : $b;
         };
 
-        return array_map(fn ($m) => [...$marcar($m, $m['codigo']), 'unidades' => array_map(fn ($u) => $marcar($u, $m['codigo']), $m['unidades'])], $todo->partesConEstado());
+        return array_map(fn ($m) => [...$marcar($m, $m['codigo']), 'unidades' => array_map(fn ($u) => $marcar($u, $m['codigo']), $m['unidades'])], $todo->partesConEstado($entero));
     }
 
     /** Lo que se redacta: las unidades, y los módulos que no tienen. Una unidad repetida en varios módulos cuenta una vez. */

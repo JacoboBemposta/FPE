@@ -324,7 +324,9 @@ PY);
         $this->assertSame(['MF0973_1' => 'Pendiente', 'UF0510' => 'Pendiente', 'UF0511' => 'Pendiente'], $estados());
 
         SolicitudMaterial::query()->update(['estado' => 'en_curso']);
+        $this->assertSame(['MF0973_1' => 'En curso · preparando', 'UF0510' => 'Pendiente', 'UF0511' => 'Pendiente'], $estados()); // aún no han guardado nada
         $borrador('MF0973_1', true, ['revisado' => '2026-12-30'], ['revisado' => '2026-12-30']);
+        $this->assertSame(['MF0973_1' => 'Revisado', 'UF0510' => 'En curso · preparando', 'UF0511' => 'Pendiente'], $estados());
         $borrador('UF0510', true, ['revisado' => '2026-12-30'], ['revision_externa' => true]);
         $borrador('UF0511', false, []);
         $this->assertSame(['MF0973_1' => 'Revisado', 'UF0510' => 'Terminado, sin revisar', 'UF0511' => 'En curso · 1 tema hecho'], $estados());
@@ -418,7 +420,7 @@ PY);
 
         $this->actingAs($this->usuario('admin'));
         $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
-        $this->assertSame([['MF0973_1', 'Grabación', 'Revisado'], ['UF0510', 'Textos', 'Terminado, sin revisar'], ['UF0511', 'Datos', 'Pendiente']],
+        $this->assertSame([['MF0973_1', 'Grabación', 'Revisado'], ['UF0510', 'Textos', 'Terminado, sin revisar'], ['UF0511', 'Datos', 'En curso · preparando']],
             $preguntar('cómo va el material de ADGG0508')->json('tablas.0.filas'));
         $this->assertSame(['ADGG0508', 'Operaciones de grabación', 'Generadas: 2 de 3 partes. Revisadas: 1'], $preguntar('qué material está pendiente de generar')->json('tablas.0.filas.0'));
         $this->assertCount(1, $preguntar('qué manuales están generados')->json('tablas.0.filas'));
