@@ -12,8 +12,8 @@ import time
 AQUI = pathlib.Path(__file__).parent
 CLAUDE = shutil.which('claude')
 MODELO = os.environ.get('AGENTES_CLAUDE', 'haiku')
-# Fin de la promoción de doble consumo (3 ene 2027, 16:00 en California). Desde entonces no empieza ninguna unidad con Claude hasta decidir qué redactor conviene.
-HASTA = os.environ.get('AGENTES_CLAUDE_HASTA', '2027-01-04T01:00+01:00')
+# Fecha opcional (ISO, con zona horaria) desde la que no empieza ningún manual con Claude. Vacía, decide solo el consumo (consumo.py).
+HASTA = os.environ.get('AGENTES_CLAUDE_HASTA', '')
 VIGENTE = AQUI / 'vigente.txt'
 GASTO = AQUI / 'datos' / 'gasto.jsonl'  # tiempo y consumo de cada petición
 # Sin las variables de otra sesión ni claves de API: así solo puede gastar lo que incluye la suscripción
@@ -29,7 +29,7 @@ def falta():
     if not CLAUDE:
         return 'no está instalado Claude Code'
     if HASTA and datetime.datetime.now(datetime.timezone.utc) >= datetime.datetime.fromisoformat(HASTA):
-        return f'la promoción de Claude acabó ({HASTA}): decide el redactor y cambia AGENTES_CLAUDE_HASTA'
+        return f'pasó la fecha límite de AGENTES_CLAUDE_HASTA ({HASTA})'
     return ''
 
 
