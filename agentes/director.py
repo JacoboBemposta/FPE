@@ -17,6 +17,7 @@ import documento
 import editor
 import estadisticas
 import estructura
+import modelo
 import notas
 import paquete
 import presentacion
@@ -145,6 +146,8 @@ if __name__ == '__main__':
     codigo = a.codigo.strip().upper()
     if not re.fullmatch(r'[A-Z]{4}\d{4}', codigo):
         sys.exit('El código debe tener 4 letras y 4 números, por ejemplo ADGG0508.')
+    if a.manuales and modelo.MOTOR == 'claude' and (problema := modelo.falta()):
+        sys.exit(f'[director] No se puede redactar con Claude: {problema}')
     try:
         preparado = dirigir(codigo)
         if not preparado:

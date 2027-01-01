@@ -7,6 +7,12 @@ import traceback
 
 import requests
 
+import claude_cli
+
+# Quién redacta: «claude» (Claude Code con la suscripción, en el equipo donde está la sesión iniciada) u «ollama» (modelo local)
+MOTOR = os.environ.get('AGENTES_MOTOR', 'ollama')
+RELEVO = os.environ.get('AGENTES_RELEVO', '')  # archivo donde otro programa anota quién redacta ahora, según el consumo de la suscripción
+
 # Medido con el tema 5 (dic. 2026), cruzando los dos modelos: Qwen 4 redacta con menos errores y ejercicios más sólidos, y como
 # revisor vio invenciones que a Gemma (gemma4:26b-a4b-it-qat) se le escaparon, en la mitad de tiempo o menos.
 MODELO = os.environ.get('AGENTES_MODELO', 'qwen4:35b-a3b')  # redacta
@@ -27,6 +33,10 @@ class SinRespuesta(Exception):
     pass
 
 
+class CambioDeMotor(Exception):
+    """Se acabó el consumo a mitad de un apartado entero: lo escribe el modelo local, por partes."""
+
+
 class NoCabe(SinRespuesta):
     """La consulta no cabe en el contexto. Ollama recortaría el principio sin avisar, así que no se envía."""
 
@@ -34,6 +44,64 @@ class NoCabe(SinRespuesta):
 # Lo que puede fallar al tratar UNA respuesta. Se marca esa parte y se sigue: un ejercicio raro no debe parar el manual entero.
 FALLO = (SinRespuesta, LookupError, ValueError, TypeError, AttributeError)
 LATIDO = pathlib.Path(__file__).parent / 'datos' / 'latido'
+
+
+_turno = None
+
+
+def _tomar_turno():
+    """El modelo local atiende una petición cada vez: con varias unidades a la vez se estorban y alguna no llega a entrar.
+
+    Solo trabaja una; las demás esperan. Si mientras tanto vuelve Claude, dejan de esperar. El turno se suelta solo si el programa se cierra."""
+    global _turno
+    if not RELEVO or _turno:
+        return
+    import msvcrt
+    f, avisado = open(RELEVO + '.turno', 'a+'), False
+    while True:
+        try:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            _turno = f
+            print(f'      Turno del modelo local a las {time.strftime("%H:%M")}', flush=True)
+            return
+        except OSError:
+            if not avisado:
+                print(f'      {time.strftime("%H:%M")} Esperando: el modelo local está con otra unidad', flush=True)
+            avisado = True
+            _latir()
+            time.sleep(10)
+            if _anotado() == 'claude':
+                f.close()
+                return
+
+
+def _anotado():
+    try:
+        return pathlib.Path(RELEVO).read_text(encoding='utf-8').strip() if RELEVO else MOTOR
+    except OSError:
+        return MOTOR
+
+
+def relevar():
+    """Se llama al empezar cada apartado, nunca a mitad. Devuelve si redacta Claude."""
+    global MOTOR, _turno
+    if _anotado() == 'ollama':
+        _tomar_turno()
+    nuevo = _anotado()
+    if nuevo == 'claude' and _turno:
+        _turno.close()
+        _turno = None
+    if nuevo in ('claude', 'ollama') and nuevo != MOTOR:
+        print(f'      RELEVO {time.strftime("%H:%M")}: sigue {"Claude" if nuevo == "claude" else "el modelo local"}', flush=True)
+        MOTOR = nuevo
+    return MOTOR == 'claude'
+
+
+def _latir():
+    """El vigilante sabe así que el trabajo avanza."""
+    LATIDO.parent.mkdir(exist_ok=True)
+    LATIDO.touch()
 
 
 def anotar(e, donde):
@@ -55,6 +123,8 @@ def espacio(mensajes, contexto, respuesta):
 
 def falta():
     """Qué impide usar el modelo: vacío si responde y están descargados los que hacen falta."""
+    if MOTOR == 'claude':
+        return claude_cli.falta()
     try:
         hay = {m['name'] for m in requests.get(URL + '/api/tags', timeout=15).json()['models']}
     except (requests.RequestException, KeyError, ValueError):
@@ -108,6 +178,19 @@ def _leer(texto):
 
 def conversar_json(mensajes, esquema, contexto=16384, maximo=4000, temperatura=0.3, modelo=None, piensa=False):
     """Respuesta que cumple el esquema JSON. El bloque think vacío evita que qwen3 gaste el cupo razonando."""
+    global MOTOR
+    if MOTOR == 'claude':
+        try:
+            r = claude_cli.conversar(mensajes, esquema, _latir, bool(RELEVO))
+            if r is None:
+                raise SinRespuesta('Claude no ha dado una respuesta válida.')
+            return r
+        except claude_cli.Agotado as e:
+            print(f'      Consumo agotado: {e}. Sigue el modelo local', flush=True)
+            MOTOR = 'ollama'
+            _tomar_turno()
+            if {'actividad', 'faltan'} & set(esquema['properties']):  # demasiado para el modelo local de una vez
+                raise CambioDeMotor from e
     modelo = modelo or MODELO
     if piensa:  # a veces da vueltas hasta agotar el cupo: entonces se repite sin razonar
         try:

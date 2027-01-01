@@ -75,6 +75,44 @@ class Redactor:
         esquema = {'type': 'object', 'required': ['bloques'], 'properties': {'bloques': BLOQUES}}
         return _limpiar(self._pedir(pedido, esquema, fuente, aviso)['bloques'])
 
+    def apartado_entero(self, titulo, puntos, propios, exigido, criterios, usados, lugar, persona, previo='', fuente='', aviso=''):
+        """Explicación, ejemplo, actividad resuelta y preguntas en una sola petición: cuesta la mitad que por partes y todo encaja."""
+        n = len(puntos)
+        esquema = {'type': 'object', 'required': ['entrada', 'puntos', 'ejemplo', 'actividad', 'preguntas'], 'properties': {
+            'entrada': BLOQUES, 'puntos': {'type': 'array', 'minItems': n, 'maxItems': n, 'items': {'type': 'object', 'required': ['punto', 'bloques'], 'properties': {'punto': TXT, 'bloques': BLOQUES}}},
+            'ejemplo': TXT, 'preguntas': {**TEXTOS, 'minItems': 2, 'maxItems': 2},
+            'actividad': {'type': 'object', 'required': ['titulo', 'criterio', 'otros_criterios', 'enunciado', 'prepara', 'solucion', 'simplificar', 'subir'], 'properties': {
+                'titulo': TXT, 'criterio': {'type': 'string', 'enum': [c for c, _ in criterios] or ['ninguno']}, 'otros_criterios': TEXTOS,
+                'enunciado': TXT, 'prepara': TXT, 'solucion': TXT, 'simplificar': TXT, 'subir': TXT}}}}
+        pedido = (f'Escribe entero el apartado «{titulo}».\n'
+                  + (f'Tiene {n} puntos, en este orden: {"; ".join(puntos)}.\n- "entrada": 40 a 80 palabras que presentan el apartado.\n- "puntos": la explicación de cada punto, entre 120 y 300 palabras según lo que pida.\n' if n else
+                     '- "entrada": la explicación completa, entre 350 y 650 palabras.\n- "puntos": lista vacía.\n')
+                  + '- "ejemplo": un caso de trabajo de 60 a 100 palabras, en un párrafo, que aplica lo explicado. Si el tema lleva cuentas, con cifras correctas y la operación a la vista. '
+                  f'Sucede en: {lugar}. Protagonista: {persona}.\n'
+                  '- "actividad": un caso práctico que se pueda hacer en clase sin más material que el que se da.\n'
+                  '   "titulo": de 3 a 9 palabras. "criterio": el criterio oficial que más trabaja; elige uno de los que aún no tienen actividad. "otros_criterios": códigos de otros que también trabaja.\n'
+                  '   "enunciado": entre 90 y 200 palabras, en un solo párrafo, tratando de «tú»: primero el caso con TODOS los datos que hacen falta y después las tareas numeradas 1), 2), 3)... Cada exigencia del criterio tiene su tarea.\n'
+                  '   "prepara": qué material hace falta, en menos de 20 palabras. "solucion": la respuesta a cada tarea, para el docente, con las operaciones. Resuelve tú el caso antes de escribirlo y comprueba cada cuenta.\n'
+                  '   "simplificar" y "subir": una forma concreta de hacerlo más fácil y otra de hacerlo más difícil, de 10 a 30 palabras, empezando por un verbo en imperativo dirigido al docente.\n'
+                  '- "preguntas": dos preguntas abiertas y breves de reflexión, sin respuesta.\n')
+        if propios:
+            pedido += f'Conceptos de este apartado: {"; ".join(propios)}.\n'
+        if exigido:
+            pedido += 'Tiene que quedar explicado de verdad, no solo nombrado: ' + '; '.join(exigido) + '.\n'
+        if usados:
+            pedido += f'Criterios que ya tienen actividad: {", ".join(usados)}.\n'
+        if previo:
+            pedido += f'Esto es lo que ya hay en el tema. No lo repitas; puedes continuar sus casos:\n{previo}\n'
+        return self._pedir(pedido, esquema, fuente, aviso)
+
+    def rematar(self, texto, apartados, exigencias):
+        """Con el tema entero delante, devuelve lo que pide el programa oficial y falta o solo se nombra."""
+        esquema = {'type': 'object', 'required': ['faltan'], 'properties': {'faltan': {'type': 'array', 'items': {'type': 'object', 'required': ['codigo', 'apartado', 'bloques'], 'properties': {
+            'codigo': TXT, 'apartado': {'type': 'string', 'enum': apartados}, 'bloques': BLOQUES}}}}}
+        return self._pedir('Este es el tema terminado:\n<<<\n' + texto + '\n>>>\nY esto es lo que exige el programa oficial, con su código:\n' + exigencias
+                           + '\nCompruébalo punto por punto. En "faltan" pon solo lo que no está o se nombra sin explicarlo: el código, el apartado donde encaja mejor y el texto que hay que añadir, '
+                           'entre 60 y 200 palabras por cada cosa. No menciones el programa ni los criterios. Si no falta nada, devuelve la lista vacía.', esquema, '', '')['faltan']
+
     def completar(self, apartado, criterio, que_falta, fuente='', aviso=''):
         """Añade a un apartado ya escrito lo que exige un criterio oficial y no estaba."""
         pedido = (f'Al apartado «{apartado}» le falta algo del programa oficial: «{criterio}». En concreto: {que_falta}\n'
