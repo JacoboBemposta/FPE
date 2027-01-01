@@ -341,6 +341,29 @@ PY);
         $this->assertSame(['MF0973_1'], array_keys($solo('MF0973_1')));
     }
 
+    public function test_muestra_el_avance_de_lo_que_se_redacta_en_otro_equipo(): void
+    {
+        $c = $this->agentes('');
+        mkdir("$c/datos/borradores/ADGG0508", 0777, true);
+        $borrador = fn ($codigo, $completo, ...$temas) => file_put_contents("$c/datos/borradores/ADGG0508/$codigo.json", json_encode(['completo' => $completo, 'temas' => $temas]));
+        $this->actingAs($this->usuario('admin'));
+        $this->postJson('/material/solicitudes', ['curso_id' => 1, 'tipo' => 'material'])->assertCreated();
+        SolicitudMaterial::query()->update(['estado' => 'en_curso']);
+        $estados = fn () => collect($this->getJson('/material/solicitudes')->assertOk()->json('solicitudes.0.partes'))
+            ->flatMap(fn ($m) => $m['unidades'] ?: [$m])->pluck('rotulo', 'codigo')->all();
+
+        $borrador('MF0973_1', true, ['revisado' => '2026-12-30']);
+        $borrador('UF0510', false); // se quedó a medias en el servidor
+        file_put_contents("$c/datos/avance_externo.json", json_encode(['ADGG0508' => [
+            'MF0973_1' => ['temas' => 1, 'completo' => true], 'UF0510' => ['temas' => 7, 'completo' => true], 'UF0511' => ['temas' => 1, 'completo' => false],
+        ]]));
+        $this->assertSame(['MF0973_1' => 'Revisado', 'UF0510' => 'Redactado, en revisión', 'UF0511' => 'En curso · 1 tema hecho'], $estados());
+        $this->assertNotContains('UF0510', array_column($this->getJson('/material/solicitudes')->json('generados.0.partes') ?? [], 'codigo')); // no se entrega hasta que se sube
+
+        $borrador('UF0510', true, ['revisado' => '2026-12-31']); // ya subido
+        $this->assertSame('Revisado', $estados()['UF0510']);
+    }
+
     public function test_lo_generado_se_elige_y_llega_por_correo(): void
     {
         $c = $this->agentes('');

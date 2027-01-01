@@ -185,8 +185,9 @@ class SolicitudMaterial extends Model
     {
         $ruta = config('agentes.carpeta') . "/datos/borradores/{$this->curso->codigo}/{$codigo}.json";
         clearstatcache(true, $ruta);
+        $fuera = $this->avanceExterno($codigo);
         if (! is_file($ruta)) {
-            return ['estado' => 'pendiente', 'rotulo' => 'Pendiente'];
+            return $fuera ?? ['estado' => 'pendiente', 'rotulo' => 'Pendiente'];
         }
         // El borrador pesa cientos de KB y se consulta cada medio minuto: solo se lee cuando cambia.
         $d = Cache::remember('borrador:' . md5($ruta . filemtime($ruta) . filesize($ruta)), 86400, function () use ($ruta) {
@@ -201,9 +202,28 @@ class SolicitudMaterial extends Model
         return match (true) {
             $d && $d['completo'] && $d['revisado'] => ['estado' => 'revisado', 'rotulo' => 'Revisado'],
             $d && $d['completo'] => ['estado' => 'sin_revisar', 'rotulo' => 'Terminado, sin revisar'],
+            $fuera !== null => $fuera, // el borrador del servidor se quedó a medias y sigue en otro equipo
             $this->estado === 'en_curso' => ['estado' => 'en_curso', 'rotulo' => 'En curso' . $hechos],
             default => ['estado' => 'a_medias', 'rotulo' => 'A medias' . $hechos],
         };
+    }
+
+    /**
+     * Lo que se está redactando en otro equipo, que envía su avance en datos/avance_externo.json: {certificado: {bloque: {temas, completo}}}.
+     * Terminado allí no es entregable: hasta que se revisa y se sube, sigue en curso.
+     */
+    private function avanceExterno(string $codigo): ?array
+    {
+        $ruta = config('agentes.carpeta') . '/datos/avance_externo.json';
+        $a = is_file($ruta) ? (json_decode((string) file_get_contents($ruta), true)[$this->curso->codigo][$codigo] ?? null) : null;
+        if (! is_array($a)) {
+            return null;
+        }
+        $temas = (int) ($a['temas'] ?? 0);
+        $hechos = $temas ? " · {$temas} " . ($temas === 1 ? 'tema hecho' : 'temas hechos') : '';
+        [$estado, $rotulo] = $this->estado === 'en_curso' ? ['en_curso', 'En curso'] : ['a_medias', 'A medias'];
+
+        return ['estado' => $estado, 'rotulo' => ! empty($a['completo']) ? 'Redactado, en revisión' : $rotulo . $hechos];
     }
 
     /** Lo que se anota en la tabla: la carpeta de lo pedido y los documentos que ya hay en ella, con rutas desde materiales/. */
