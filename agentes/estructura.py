@@ -61,13 +61,14 @@ def recuperar(cert):
     del_pdf = json.loads(DEL_PDF.read_text(encoding='utf-8')).get(cert['boe_id'], {}) if sin else {}
     pendientes = []
     for b in sin:
-        suyos = _utiles(b['contenidos'])
-        for otros in map(_utiles, marcadas.get(b['codigo'], [])):
+        iguales = [(b['contenidos'], x) for x in marcadas.get(b['codigo'], [])]  # primero enteros: «Contenidos» puede ser un punto de verdad (UF0319)
+        for suyos, otros in [*iguales, *((_utiles(x), _utiles(y)) for x, y in iguales)]:
             if len(otros) == len(suyos) and all(reutilizar._misma(x['texto'], y['texto']) for x, y in zip(suyos, otros)):
                 b['contenidos'] = [{**x, 'nivel': y['nivel']} for x, y in zip(suyos, otros)]
                 print(f"[estructura] {b['codigo']}: temas y apartados tomados de otro decreto que publica el mismo programa", flush=True)
                 break
         else:
+            suyos = _utiles(b['contenidos'])
             pdf = del_pdf.get(b['codigo'])
             if pdf and len(pdf['niveles']) == len(suyos) and pdf['huella'] == huella(suyos):
                 b['contenidos'] = [{**x, 'nivel': int(n)} for x, n in zip(suyos, pdf['niveles'])]

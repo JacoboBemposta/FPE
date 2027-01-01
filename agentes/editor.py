@@ -656,6 +656,13 @@ class Editor:
             previo = r[0]
             print(f"[{self.nombre}] {self.bloque['codigo']} ya está hecho en {r[1]} con el mismo programa oficial: se aprovecha"
                   + (f", y se redacta solo lo nuevo: {', '.join(r[2])}" if r[2] else ' entero'), flush=True)
+            # Ya corregido por la revisión externa: el Word se copia tal cual, con sus comentarios y su aviso
+            if not r[2] and all(h.get('revisado') for h in previo['temas'].values()) and reutilizar.copiar_word(self.cert, self.modulo, self.bloque, r[1], self.ruta):
+                self.reparto, self.huella = previo['reparto'], lector.huella(self.ruta)
+                previo['docx'] = self.huella
+                self.hechos, self.temas = previo['temas'], temas
+                self._guardar(previo['temas'], temas)
+                print(f"[{self.nombre}] {self.ruta.name}: copiado de {r[1]}, ya revisado", flush=True)
         hechos, self.huella = previo.get('temas', {}), previo.get('docx', '')
         self.con_ejercicios |= any(e['tipo'] != 'propuesta' for h in hechos.values() for s in h['subtemas'] for e in s['ejercicios'])  # no se mezclan
         self.hechos, self.temas, a_medias = hechos, temas, previo.get('en_curso', {})

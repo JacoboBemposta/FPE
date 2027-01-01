@@ -172,6 +172,8 @@ def leer_certificado(codigo):
             continue
         elif junto.startswith('capacidadesycriterios') and len(t) < 60:
             estado = 'capacidades'
+        elif estado == 'contenidos' and b['contenidos'] and re.match(r'contenidos\.?$', junto):
+            b['contenidos'].append({'nivel': _nivel(clase, t), 'texto': re.sub('^' + VINETA, '', t)})  # es un punto del programa, no el rótulo (UF0319)
         elif re.match(r'(\d\.?)?contenidos?(te[óo]ric|pr[áa]ctic|b[áa]sic|formativ|[.:]?$)', junto) and len(t) < 60:
             estado = 'contenidos'
         elif re.match(r'(Orientaciones (metod|pedag)|Criterios de acceso)', t, re.I):

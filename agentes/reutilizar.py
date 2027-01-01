@@ -9,8 +9,12 @@ import difflib
 import json
 import re
 
+import docx
+from docx.oxml.ns import qn
+
 import boe
 import cobertura
+import erratas
 
 BORRADORES = boe.DATOS / 'borradores'
 IGUAL = 0.9  # parecido mínimo entre dos frases del BOE para darlas por la misma
@@ -45,16 +49,22 @@ def _adaptar(h, n, origen, temas_origen, bloque, temas):
     """El tema con los códigos de criterio de este certificado. Devuelve (tema, criterios nuevos)."""
     h = copy.deepcopy(h)
     antes = cobertura.criterios(origen, temas_origen, n)
-    hechos, exigencias = {x['codigo']: x for x in h.get('criterios', [])}, h.get('exigencias', {})
+    exigencias = h.get('exigencias', {})
     cambio, criterios, nuevos = {}, [], []
-    libres = dict(antes)
-    fijas = {c: v for c, v in exigencias.items() if c not in libres}  # las de la tabla de contenidos
+    # En lista y no por código: algún programa del BOE repite la numeración (UF0323 tiene dos CE1.3 distintos)
+    suyos = h.get('criterios', [])
+    if [x['codigo'] for x in suyos] == [c for c, _ in antes]:
+        libres = [(c, t, x) for (c, t), x in zip(antes, suyos)]
+    else:
+        libres = [(c, t, x) for c, t in antes if (x := next((x for x in suyos if x['codigo'] == c and _misma(x['criterio'], t)), None))]
+    fijas = {c: v for c, v in exigencias.items() if c not in dict(antes)}  # las de la tabla de contenidos
     for codigo, texto in cobertura.criterios(bloque, temas, n):
-        viejo = next((c for c in ([codigo] if codigo in libres else []) + list(libres) if _misma(libres[c], texto)), None)
-        if viejo and viejo in hechos:
-            del libres[viejo]
-            cambio[viejo] = codigo
-            criterios.append({**hechos[viejo], 'codigo': codigo, 'criterio': texto})
+        igual = next((x for x in sorted(libres, key=lambda x: x[0] != codigo) if _misma(x[1], texto)), None)
+        if igual:
+            libres.remove(igual)
+            viejo = igual[0]
+            cambio.setdefault(viejo, codigo)
+            criterios.append({**igual[2], 'codigo': codigo, 'criterio': texto})
             if viejo in exigencias:
                 fijas[codigo] = exigencias[viejo]
         else:
@@ -101,6 +111,33 @@ def manual(cert, bloque, temario, con_ejercicios=False):
             mejor = {'completo': not nuevos, 'reparto': d['reparto'], 'docx': '', 'reutilizado_de': otro['codigo'],
                      'temas': {n: h for n, (h, _) in partes.items()}, 'en_curso': {}}, otro['codigo'], nuevos
     return mejor
+
+
+def copiar_word(cert, modulo, bloque, origen, ruta):
+    """Copia el Word revisado del certificado `origen` cambiando solo la portada y el pie. False si no se puede: entonces se monta de nuevo."""
+    otro = json.loads((boe.DATOS / 'certificados' / f'{origen}.json').read_text(encoding='utf-8'))
+    suyo = next((m for m in otro['modulos'] if bloque['codigo'] in (m['codigo'], *(u['codigo'] for u in m['unidades']))), None)
+    # materiales/familia/certificado/módulo[/unidad]/archivo
+    materiales = ruta.parents[3 if bloque['codigo'] == modulo['codigo'] else 4]
+    f = next(materiales.glob(f"*/{origen}_*/**/{bloque['codigo']}_manual.docx"), None)
+    if not f or not suyo:
+        return False
+    doc = docx.Document(str(f))
+    cambios = {f"{otro['codigo']} {otro['nombre']}": f"{cert['codigo']} {cert['nombre']}"}
+    if bloque['codigo'] != modulo['codigo']:
+        cambios[f"{suyo['codigo']} {erratas.sin_erratas(suyo)['nombre']}"] = f"{modulo['codigo']} {modulo['nombre']}"
+    hechos = set()
+    for t in doc.tables[0]._tbl.iter(qn('w:t')):
+        if t.text in cambios:
+            hechos.add(t.text)
+            t.text = cambios[t.text]
+    pies = [t for s in doc.sections for t in s.footer._element.iter(qn('w:t')) if t.text.startswith(f"{origen} · ")]
+    if hechos != set(cambios) or not pies:
+        return False
+    for t in pies:
+        t.text = t.text.replace(origen, cert['codigo'], 1)
+    doc.save(str(ruta))
+    return True
 
 
 def presentacion(cert, bloque):
