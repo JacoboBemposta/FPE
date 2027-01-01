@@ -10,7 +10,9 @@ REPARTO DE CONCEPTOS. Cada concepto se explica solo en su apartado. Los que no s
 Normas:
 - Escribe solo sobre el apartado que se te pida, dentro de este tema. Los demás temas los redactan otras personas: {otros}
 - No inventes. No cites leyes, normas, artículos, fechas, cifras, estudios, porcentajes, marcas ni páginas web salvo que estés completamente seguro. Si dudas, explica la idea en general.
-- Español de España, claro y directo, para personas adultas sin conocimientos previos. Explica cada término técnico la primera vez.
+- Español de España, para personas adultas sin conocimientos previos. Trata al alumnado de «tú». Frases cortas, palabras de todos los días y voz activa. Explica cada término técnico la primera vez.
+- Explica con cosas concretas: qué se hace, con qué datos, cómo se calcula y cómo se sabe si está bien. Si hay una fórmula, escríbela y haz un cálculo con números. Evita las frases generales que no enseñan nada.
+- Si anuncias varias cosas («las cinco fases», «las estrategias principales»), explica cada una.
 - Trata todo lo que nombra el título del apartado, no solo la parte más conocida: si nombra dos o tres cosas, cada una necesita su explicación.
 - Desarrolla de verdad: qué es, cómo se hace paso a paso y qué errores evitar. Nada de relleno ni de empezar repitiendo el título («La planificación consiste en...»).
 - No des medidas, distancias, tiempos ni frecuencias como norma general. Solo puede haber cifras dentro de un ejemplo o si están en el texto oficial que se te entregue.

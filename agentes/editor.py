@@ -21,7 +21,7 @@ import reutilizar
 import soluciones
 import ejemplos
 import notas as notas_md
-from redactor import Redactor
+from redactor import Redactor, peninsular
 
 BORRADORES = boe.DATOS / 'borradores'
 # Se marcan con un comentario de Word solo los datos que el docente debe contrastar: normas, estudios,
@@ -164,6 +164,7 @@ VUELTAS = 1  # veces que se devuelve al redactor lo que falta del programa ofici
 class Editor:
     def __init__(self, cert, modulo, bloque, carpeta, programa='', prueba=False, ejercicios=False):
         self.con_ejercicios = ejercicios  # con datos y solución; si no, propuestas de actividad que desarrolla el docente
+        self.entero = modelo.relevar() and not ejercicios
         self.hechos, self.temas, self.en_curso = {}, [], {}
         tipo = 'modulo' if bloque is modulo else 'unidad'
         self.nombre, self.nombre_redactor = f'Editor_{tipo}', f'Redactor_{tipo}'
@@ -232,6 +233,11 @@ class Editor:
 
     def _subtema(self, redactor, tema, s, clave, claves, escritas, exigencias):
         """Un apartado completo: explicación, ejemplo, ejercicios y preguntas."""
+        if self.entero:
+            try:
+                return self._subtema_entero(redactor, tema, s, clave, claves, escritas, exigencias)
+            except modelo.CambioDeMotor:
+                self.entero = False
         t0, titulo = time.time(), s['titulo'] or tema['titulo']
         citas, fuente = fuentes.para(titulo, tema['titulo'])
         lugar, *otros = self._lugares(clave, claves)
@@ -263,6 +269,66 @@ class Editor:
         self._contar(f'{clave} {titulo}', _texto([x for b in (entrada, *puntos, ejemplo or []) for x in b]), t0, pegas)
         return {**s, 'textos': {'entrada': entrada, 'puntos': puntos}, 'ejemplo': ejemplo or [], 'ejercicios': ejercicios or [],
                 'preguntas': preguntas or [], 'pegas': pegas, 'citas': citas}
+
+    def _subtema_entero(self, redactor, tema, s, clave, claves, escritas, exigencias):
+        """El apartado completo en una sola petición, para modelos con contexto amplio."""
+        t0, titulo = time.time(), s['titulo'] or tema['titulo']
+        citas, fuente = fuentes.para(titulo, tema['titulo'])
+        exigido = [e for c in (clave, *(f'{clave}.{i}' for i in range(1, len(s['puntos']) + 1))) for e in exigencias.get(c, ())]
+        usados = [c for p in self.propuestas for c in [p.get('criterio'), *p.get('otros', [])] if c]
+        limpiar = lambda b: [{**x, 'texto': peninsular(x['texto']), 'elementos': [peninsular(e) for e in x['elementos']]} for x in b]
+
+        def revisar(r):
+            d = [f'falta un punto: se pidieron {len(s["puntos"])}'] if len(r['puntos']) != len(s['puntos']) else []
+            for b in (r['entrada'], *(p['bloques'] for p in r['puntos'])):
+                d += [x for x in defectos(b, 25 if s['puntos'] else 200, fuente, escritas) if not x.startswith('sitúa')]
+            if not r['actividad']['solucion'].strip() or len(r['actividad']['enunciado'].split()) < 60:
+                d.append('la actividad no tiene datos suficientes o le falta la solución')
+            return d
+        r, pegas = self._exigir(lambda a: redactor.apartado_entero(titulo, s['puntos'], self.reparto['conceptos'].get(clave, []), exigido, self.criterios_tema, usados, self._lugares(clave, claves)[0],
+                                                                   reparto.PERSONAS[claves.index(clave) % len(reparto.PERSONAS)], '\n'.join(redactor.previo), fuente, a), revisar)
+        if r is None:
+            return {**s, 'textos': {'entrada': [{'tipo': 'importante', 'texto': 'PENDIENTE: el redactor no ha entregado este apartado.', 'elementos': []}], 'puntos': [[] for _ in s['puntos']]},
+                    'ejemplo': [], 'ejercicios': [], 'preguntas': [], 'pegas': pegas, 'citas': citas}
+        a, entrada = r['actividad'], limpiar(r['entrada'])
+        puntos = [limpiar(p['bloques']) for p in r['puntos']]
+        otros = [c for c in a['otros_criterios'] if c in dict(self.criterios_tema) and c != a['criterio']]
+        punto = lambda x: re.sub(r'\s+', ' ', peninsular(x)).rstrip('. ') + '.'
+        baja = lambda x: punto(x)[0].lower() + punto(x)[1:]
+        e = {'tipo': 'propuesta', 'titulo': peninsular(a['titulo']).rstrip('.'), 'situacion': re.sub(r'\s+', ' ', peninsular(a['enunciado'])), 'criterio': a['criterio'], 'otros': otros,
+             'prepara': baja(a['prepara']) + (f" Trabaja también los criterios {', '.join(otros)}." if len(otros) > 1 else f' Trabaja también el criterio {otros[0]}.' if otros else '') + ' Solución: ' + punto(a['solucion']),
+             'adaptar': f"para simplificar, {baja(a['simplificar'])} Para subir el nivel, {baja(a['subir'])}", 'datos': [], 'tareas': [], 'solucion': []}
+        self.propuestas.append(e)
+        ejemplo = [{'tipo': 'ejemplo', 'texto': peninsular(r['ejemplo']), 'elementos': []}]
+        redactor.previo.append(self._resumen(clave, {**s, 'ejemplo': ejemplo, 'ejercicios': [e]}))
+        self._contar(f'{clave} {titulo}', _texto([x for b in (entrada, *puntos, ejemplo) for x in b]), t0, pegas)
+        return {**s, 'textos': {'entrada': entrada, 'puntos': puntos}, 'ejemplo': ejemplo, 'ejercicios': [e], 'preguntas': [peninsular(p) for p in r['preguntas']], 'pegas': pegas, 'citas': citas}
+
+    def _resumen(self, clave, s):
+        """Lo que necesita saber el redactor de un apartado anterior para no repetirlo y seguir sus casos."""
+        return (f"- {clave} {s['titulo']}. Explica: {'; '.join([*self.reparto['conceptos'].get(clave, []), *s['puntos']])}. Ejemplo: {_texto(s['ejemplo'])} "
+                f"Actividad: {' '.join(e['situacion'] for e in s['ejercicios'])}")
+
+    def _rematar(self, redactor, temas, n, h):
+        """Una petición final por tema que completa lo que falte del programa oficial."""
+        t0, partes = time.time(), []
+        for k, s in enumerate(h['subtemas'], 1):
+            partes.append(f"## {n + 1}.{k} {s['titulo']}\n{cobertura._bloques(s['textos']['entrada'])}")
+            partes += [f'### {p}\n{cobertura._bloques(b)}' for p, b in zip(s['puntos'], s['textos']['puntos'])]
+            partes += [f"Actividad: {e['situacion']}" for e in s['ejercicios']]
+        pide = '\n'.join(f"{c}: {'; '.join(h['exigencias'].get(c) or [x])}" for c, x in [*cobertura.contenidos(temas[n], n), *cobertura.criterios(self.bloque, temas, n)])
+        try:
+            faltan = redactor.rematar('\n'.join(partes), [f'{n + 1}.{k}' for k in range(1, len(h['subtemas']) + 1)], pide)
+        except (modelo.SinRespuesta, modelo.CambioDeMotor) as e:
+            print(f'      repaso del programa sin respuesta: {e}', flush=True)
+            return
+        for x in faltan:
+            s = h['subtemas'][int(x['apartado'].split('.')[1]) - 1]
+            c = x['codigo'].split('.')
+            destino = s['textos']['puntos'][int(c[2]) - 1] if x['codigo'].startswith(x['apartado'] + '.') and len(c) == 3 and int(c[2]) <= len(s['puntos']) else s['textos']['puntos'][-1] if s['puntos'] else s['textos']['entrada']
+            destino.extend({**b, 'texto': peninsular(b['texto']), 'elementos': [peninsular(e) for e in b['elementos']]} for b in x['bloques'])
+        h['rematado'] = [f"{x['codigo']} en {x['apartado']}" for x in faltan]
+        print(f"      repaso del programa: {len(faltan)} añadidos ({'; '.join(h['rematado'])}), {time.time() - t0:.0f} s", flush=True)
 
     def _proponer(self, redactor, titulo, fuente, criterio=None):
         """Una propuesta de actividad. Sin `criterio`, el redactor elige entre los del tema que aún no tienen ninguna."""
@@ -297,12 +363,24 @@ class Editor:
             hechos = h.setdefault('subtemas', [None] * len(tema['subtemas']))
             if solo:
                 hechos[:] = [None if k + 1 in solo else x for k, x in enumerate(hechos)]
+            redactor.previo = []  # resumen de los apartados ya escritos: enviarlos enteros era el 83 % del gasto
+            normas = redactor.memoria[0]['content']
+            criterios = '\n\nCriterios de evaluación oficiales del tema:\n' + '\n'.join(f'{c}: {x}' for c, x in self.criterios_tema)
             for k, s in enumerate(tema['subtemas']):
                 if hechos[k] is None:
+                    self.entero = modelo.relevar() and not self.con_ejercicios
+                    redactor.memoria[0]['content'] = normas + (criterios if self.entero else '')  # al modelo local no le caben
                     hechos[k] = self._subtema(redactor, tema, s, f'{n + 1}.{k + 1}', claves, list(self._escrito(antes, h)), h['exigencias'])
                     self._guardar(self.hechos, self.temas)
+                    if self.entero:
+                        redactor.recordar(s['titulo'], hechos[k]['textos']['entrada'])  # por si sigue el modelo local
+                    else:
+                        redactor.previo.append(self._resumen(f'{n + 1}.{k + 1}', hechos[k]))
                 else:
                     redactor.recordar(s['titulo'], hechos[k]['textos']['entrada'])
+                    redactor.previo.append(self._resumen(f'{n + 1}.{k + 1}', hechos[k]))
+            if self.entero and 'rematado' not in h:
+                self._rematar(redactor, temas, n, h)
             self._completar(redactor, temas, n, h, antes)
         print(f'  [{self.nombre_redactor} {n + 1}] entregado y destruido', flush=True)
         return h

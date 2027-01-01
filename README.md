@@ -101,7 +101,7 @@ Es un proyecto personal, diseñado y desarrollado íntegramente por **Jacobo Bem
 
 > **En fase beta.** Solo puede solicitarlo el administrador. Todo lo que genera es un borrador que un docente debe revisar.
 
-La carpeta [`agentes/`](agentes) contiene un sistema en Python que redacta el manual de un certificado, un módulo o una unidad formativa a partir de su programa oficial en el BOE. Después puede convertirlo en una presentación. Usa un modelo local, sin enviar los textos a ninguna API de IA externa.
+La carpeta [`agentes/`](agentes) contiene un sistema en Python que redacta el manual de un certificado, un módulo o una unidad formativa a partir de su programa oficial en el BOE. Después puede convertirlo en una presentación. En el servidor usa un modelo local (Qwen 4). Desde el PC también puede redactar Claude Haiku, con la suscripción de Claude Code y sin claves de API: en ese caso, el encargo y el texto se envían a Anthropic.
 
 ### Del botón al documento
 
@@ -117,6 +117,8 @@ flowchart LR
 ```
 
 El servidor no tiene capacidad para ejecutar el modelo, así que lo presta un PC a través de un túnel SSH que solo abre el propio PC. Si se apaga, el trabajo espera y continúa donde estaba. Los detalles están en [`deploy/README.md`](deploy/README.md).
+
+En el servidor no hay ninguna sesión de Claude: con Haiku se redacta en el PC, y la web muestra el avance.
 
 ### Cómo trabajan los agentes
 
@@ -183,6 +185,9 @@ ollama pull qwen4:35b-a3b
 ```
 
 - El modelo ocupa unos 36 GB entre memoria RAM y gráfica. Se puede cambiar con `AGENTES_MODELO`, `AGENTES_BUSCADOR` y `AGENTES_REVISOR`.
+- **Redactar con Claude Haiku:** con `AGENTES_MOTOR=claude`, en un equipo con Claude Code y la sesión iniciada. `AGENTES_CLAUDE` cambia el modelo. Cada apartado se pide entero, con cuentas, actividad y solución, y se añaden los datos legales comprobados de `agentes/vigente.txt`.
+- **Reparto según el consumo:** `python consumo.py 80` mira la suscripción cada minuto y anota en `relevo.txt` quién redacta: Haiku por debajo del 80 % y Qwen desde ahí. Para que los agentes lo sigan, `AGENTES_RELEVO` debe llevar la ruta completa de ese archivo.
+- **Fecha límite:** desde la indicada en `AGENTES_CLAUDE_HASTA` (por defecto, el fin de la promoción de doble consumo, el 4 de enero de 2027 a la 1:00 en España) no empieza ningún manual con Claude. Vacía, no hay límite.
 - Con `AGENTES_REVISION=false` los modelos no revisan los manuales, que tardan menos de la mitad. Se sigue comprobando que tratan todo el programa del BOE, pero hay que revisarlos después.
 - Con `AGENTES_COBERTURA=false` tampoco se hace esa comprobación al terminar cada tema. El redactor sigue recibiendo la lista de lo que exige el BOE, y el Word avisa de que falta comprobarlo.
 - Los agentes no pasan un corrector ortográfico: los Word salen marcados como texto en español para que los revise el de Word o LibreOffice.
@@ -207,7 +212,7 @@ ollama pull qwen4:35b-a3b
 | **Datos** | MySQL 8.0 |
 | **Integraciones** | Google OAuth 2.0 (Socialite), Stripe Checkout y webhooks |
 | **Analítica web** | Cloudflare Web Analytics, sin cookies, consultada desde el panel con su API GraphQL |
-| **IA** | Python 3, Ollama, Qwen 4, `bge-m3` |
+| **IA** | Python 3, Ollama, Qwen 4, Claude Haiku (Claude Code), `bge-m3` |
 | **Documentos** | `pypdf`, `python-docx`, `python-pptx` |
 | **Infraestructura** | Oracle Cloud (Ubuntu, ARM), Nginx, PHP-FPM, systemd, Let's Encrypt |
 | **Pruebas** | PHPUnit |
