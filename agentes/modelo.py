@@ -71,7 +71,7 @@ def _tomar_turno():
             avisado = True
             _latir()
             time.sleep(10)
-            if _anotado() == 'claude':
+            if _anotado() != 'ollama':
                 f.close()
                 return
 
@@ -83,12 +83,27 @@ def _anotado():
         return MOTOR
 
 
+def _esperar_revisor():
+    """Sin consumo para que Opus revise, tampoco se redacta: se espera a que se renueve y se sigue por donde iba."""
+    if _anotado() != 'parado':
+        return
+    print(f'      {time.strftime("%H:%M")} PARADO: no queda consumo para revisar. Se sigue cuando se renueve', flush=True)
+    while _anotado() == 'parado':
+        _latir()
+        time.sleep(20)
+    print(f'      {time.strftime("%H:%M")} Se reanuda la redacción', flush=True)
+
+
 def relevar():
     """Se llama al empezar cada apartado, nunca a mitad. Devuelve si redacta Claude."""
     global MOTOR, _turno
-    if _anotado() == 'ollama':
-        _tomar_turno()
-    nuevo = _anotado()
+    while True:
+        _esperar_revisor()
+        if _anotado() == 'ollama':
+            _tomar_turno()
+        nuevo = _anotado()
+        if nuevo != 'parado':
+            break
     if nuevo == 'claude' and _turno:
         _turno.close()
         _turno = None
@@ -204,6 +219,9 @@ def conversar_json(mensajes, esquema, contexto=16384, maximo=4000, temperatura=0
 
 def _conversar(mensajes, esquema, contexto, maximo, temperatura, modelo, piensa):
     respuesta = maximo + 3000 * piensa
+    if RELEVO and claude_cli.VIGENTE.exists():  # los mismos datos legales comprobados que recibe Claude
+        v, hay = claude_cli.VIGENTE.read_text(encoding='utf-8'), mensajes[0]['role'] == 'system'  # un solo mensaje de sistema, al principio
+        mensajes = [{'role': 'system', 'content': (mensajes[0]['content'] + '\n\n' if hay else '') + v}, *mensajes[hay:]]
     opciones = {'num_ctx': espacio(mensajes, contexto, respuesta), 'num_predict': respuesta, 'temperature': temperatura}
     if not modelo.startswith('qwen3:'):
         r = _pedir('/api/chat', {'model': modelo, 'messages': mensajes, 'stream': False, 'think': piensa,
