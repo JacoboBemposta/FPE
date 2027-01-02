@@ -83,27 +83,16 @@ def _anotado():
         return MOTOR
 
 
-def _esperar_revisor():
-    """Sin consumo para que Opus revise, tampoco se redacta: se espera a que se renueve y se sigue por donde iba."""
-    if _anotado() != 'parado':
-        return
-    print(f'      {time.strftime("%H:%M")} PARADO: no queda consumo para revisar. Se sigue cuando se renueve', flush=True)
-    while _anotado() == 'parado':
-        _latir()
-        time.sleep(20)
-    print(f'      {time.strftime("%H:%M")} Se reanuda la redacción', flush=True)
+def relevar(tema_nuevo=True):
+    """Se llama al empezar cada apartado, nunca a mitad. Devuelve si redacta Claude.
 
-
-def relevar():
-    """Se llama al empezar cada apartado, nunca a mitad. Devuelve si redacta Claude."""
+    El modelo local puede entrar en cualquier apartado, pero Claude solo vuelve al empezar un tema: el que empieza el modelo local, lo acaba."""
     global MOTOR, _turno
-    while True:
-        _esperar_revisor()
-        if _anotado() == 'ollama':
-            _tomar_turno()
-        nuevo = _anotado()
-        if nuevo != 'parado':
-            break
+    if MOTOR == 'ollama' and RELEVO and _turno and not tema_nuevo:
+        return False
+    if _anotado() == 'ollama':
+        _tomar_turno()
+    nuevo = _anotado()
     if nuevo == 'claude' and _turno:
         _turno.close()
         _turno = None
