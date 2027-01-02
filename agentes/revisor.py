@@ -27,6 +27,8 @@ LEIDAS_EN = {
     ('ADGD0208', 'BOE-A-2011-9930'): 'Sustituye la UF0348 por la del anexo V (ADGG0308). Comparadas línea a línea el 31/12/2026: mismas horas, '
                                      'capacidades, criterios y contenidos; solo corrige el título («relacionales», no «relaciones»). El resto son '
                                      'horas a distancia y formadores.',
+    ('ADGG0108', 'BOE-A-2011-9930'): 'Leído el 02/01/2027: sustituye las unidades de competencia UC0983_3, UC0984_3 y UC0985_2 (perfil profesional), la '
+                                     'tabla de formadores y los espacios. No toca los módulos formativos: ni horas, ni capacidades, criterios o contenidos.',
 }
 
 
