@@ -351,6 +351,7 @@ class Editor:
         fuente, claves = fuentes.para('', tema['titulo'])[1], [c for c, _ in reparto.claves(temas)]
         if not solo:
             self.en_curso = {str(n): h}  # se va guardando: si se corta, sigue por el apartado que tocaba
+        modelo.relevar('introduccion' not in h)  # Haiku solo entra al empezar un tema
         self._fijar_exigencias(temas, n, h)
         self._preparar_propuestas(temas, n, h)
         with Redactor(self.nombre_redactor, self._encargo(temas, n)) as redactor:
@@ -368,7 +369,7 @@ class Editor:
             criterios = '\n\nCriterios de evaluación oficiales del tema:\n' + '\n'.join(f'{c}: {x}' for c, x in self.criterios_tema)
             for k, s in enumerate(tema['subtemas']):
                 if hechos[k] is None:
-                    self.entero = modelo.relevar() and not self.con_ejercicios
+                    self.entero = modelo.relevar(tema_nuevo=False) and not self.con_ejercicios
                     redactor.memoria[0]['content'] = normas + (criterios if self.entero else '')  # al modelo local no le caben
                     hechos[k] = self._subtema(redactor, tema, s, f'{n + 1}.{k + 1}', claves, list(self._escrito(antes, h)), h['exigencias'])
                     self._guardar(self.hechos, self.temas)

@@ -71,7 +71,7 @@ def _tomar_turno():
             avisado = True
             _latir()
             time.sleep(10)
-            if _anotado() == 'claude':
+            if _anotado() != 'ollama':
                 f.close()
                 return
 
@@ -83,9 +83,13 @@ def _anotado():
         return MOTOR
 
 
-def relevar():
-    """Se llama al empezar cada apartado, nunca a mitad. Devuelve si redacta Claude."""
+def relevar(tema_nuevo=True):
+    """Se llama al empezar cada apartado, nunca a mitad. Devuelve si redacta Claude.
+
+    El modelo local puede entrar en cualquier apartado, pero Claude solo vuelve al empezar un tema: el que empieza el modelo local, lo acaba."""
     global MOTOR, _turno
+    if MOTOR == 'ollama' and RELEVO and _turno and not tema_nuevo:
+        return False
     if _anotado() == 'ollama':
         _tomar_turno()
     nuevo = _anotado()
@@ -204,6 +208,9 @@ def conversar_json(mensajes, esquema, contexto=16384, maximo=4000, temperatura=0
 
 def _conversar(mensajes, esquema, contexto, maximo, temperatura, modelo, piensa):
     respuesta = maximo + 3000 * piensa
+    if RELEVO and claude_cli.VIGENTE.exists():  # los mismos datos legales comprobados que recibe Claude
+        v, hay = claude_cli.VIGENTE.read_text(encoding='utf-8'), mensajes[0]['role'] == 'system'  # un solo mensaje de sistema, al principio
+        mensajes = [{'role': 'system', 'content': (mensajes[0]['content'] + '\n\n' if hay else '') + v}, *mensajes[hay:]]
     opciones = {'num_ctx': espacio(mensajes, contexto, respuesta), 'num_predict': respuesta, 'temperature': temperatura}
     if not modelo.startswith('qwen3:'):
         r = _pedir('/api/chat', {'model': modelo, 'messages': mensajes, 'stream': False, 'think': piensa,
